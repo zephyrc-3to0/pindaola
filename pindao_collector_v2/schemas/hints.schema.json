@@ -1,0 +1,63 @@
+{
+  "description": "人工补充线索。全部可选；不得被当作自动发现结果。",
+  "properties": {
+    "event_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Name"
+    },
+    "expected_product_names": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "可选：仅用于辅助匹配，不作为强制清单或发现结果",
+      "title": "Expected Product Names"
+    },
+    "known_detail_urls": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "可选：人工确认的商品详情页 URL，name -> url",
+      "title": "Known Detail Urls"
+    },
+    "locale": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Locale"
+    }
+  },
+  "title": "Hints",
+  "type": "object"
+}

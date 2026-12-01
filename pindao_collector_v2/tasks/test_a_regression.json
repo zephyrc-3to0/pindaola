@@ -1,0 +1,15 @@
+{
+  "task_id": "test_a_regression",
+  "source_url": "https://m.smtownandstore.com/product/list_thumb.html?cate_no=3150",
+  "source_type": "official_store_category",
+  "submitted_by": "qa_test",
+  "hints": {
+    "event_name": "WELCOME, DREAMERS"
+  },
+  "options": {
+    "max_products": 200,
+    "request_interval_ms": 400,
+    "page_timeout_ms": 45000,
+    "image_timeout_ms": 25000
+  }
+}

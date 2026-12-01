@@ -1,0 +1,11 @@
+# 采集器（阶段 1A）
+playwright
+pillow
+pydantic>=2
+# 后端（阶段 1B）
+fastapi
+uvicorn
+sqlalchemy>=2.0
+psycopg
+# 测试（TestClient）
+httpx

@@ -1,0 +1,233 @@
+{
+  "$defs": {
+    "CollectionOptions": {
+      "description": "采集限制。所有字段均有默认值，调用方可覆盖。",
+      "properties": {
+        "max_products": {
+          "default": 200,
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Max Products",
+          "type": "integer"
+        },
+        "max_image_bytes": {
+          "default": 10485760,
+          "minimum": 1024,
+          "title": "Max Image Bytes",
+          "type": "integer"
+        },
+        "min_image_bytes": {
+          "default": 30000,
+          "minimum": 0,
+          "title": "Min Image Bytes",
+          "type": "integer"
+        },
+        "min_image_width": {
+          "default": 500,
+          "minimum": 0,
+          "title": "Min Image Width",
+          "type": "integer"
+        },
+        "min_image_height": {
+          "default": 900,
+          "minimum": 0,
+          "title": "Min Image Height",
+          "type": "integer"
+        },
+        "min_aspect_ratio": {
+          "default": 1.25,
+          "minimum": 0.0,
+          "title": "Min Aspect Ratio",
+          "type": "number"
+        },
+        "page_timeout_ms": {
+          "default": 45000,
+          "minimum": 1000,
+          "title": "Page Timeout Ms",
+          "type": "integer"
+        },
+        "image_timeout_ms": {
+          "default": 25000,
+          "minimum": 1000,
+          "title": "Image Timeout Ms",
+          "type": "integer"
+        },
+        "request_interval_ms": {
+          "default": 600,
+          "minimum": 0,
+          "title": "Request Interval Ms",
+          "type": "integer"
+        },
+        "max_redirects": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Max Redirects",
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 3,
+          "maximum": 6,
+          "minimum": 0,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "max_retries": {
+          "default": 2,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        },
+        "concurrency": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "headless": {
+          "default": true,
+          "title": "Headless",
+          "type": "boolean"
+        }
+      },
+      "title": "CollectionOptions",
+      "type": "object"
+    },
+    "Hints": {
+      "description": "人工补充线索。全部可选；不得被当作自动发现结果。",
+      "properties": {
+        "event_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Name"
+        },
+        "expected_product_names": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "可选：仅用于辅助匹配，不作为强制清单或发现结果",
+          "title": "Expected Product Names"
+        },
+        "known_detail_urls": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "可选：人工确认的商品详情页 URL，name -> url",
+          "title": "Known Detail Urls"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locale"
+        }
+      },
+      "title": "Hints",
+      "type": "object"
+    }
+  },
+  "description": "统一任务入口。",
+  "properties": {
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    },
+    "source_url": {
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "official_post",
+        "official_store_category",
+        "official_product",
+        "official_notice"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "submitted_by": {
+      "minLength": 1,
+      "title": "Submitted By",
+      "type": "string"
+    },
+    "confirmed_category_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "可选：已确认的官方商城分类页 URL（贴文无法访问时的回退）",
+      "title": "Confirmed Category Url"
+    },
+    "hints": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Hints"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "options": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CollectionOptions"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "task_id",
+    "source_url",
+    "source_type",
+    "submitted_by"
+  ],
+  "title": "CollectionRequest",
+  "type": "object"
+}

@@ -1,0 +1,10 @@
+{
+  "task_id": "test_x_post_graceful",
+  "source_url": "https://x.com/NCTsmtown",
+  "source_type": "official_post",
+  "submitted_by": "qa_test",
+  "options": {
+    "page_timeout_ms": 20000,
+    "max_redirects": 3
+  }
+}

@@ -1,0 +1,378 @@
+{
+  "$defs": {
+    "DiscoveredProduct": {
+      "properties": {
+        "product_key": {
+          "description": "稳定键：source_domain|official_product_id",
+          "title": "Product Key",
+          "type": "string"
+        },
+        "source_domain": {
+          "title": "Source Domain",
+          "type": "string"
+        },
+        "official_product_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Official Product Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "detail_page_url": {
+          "title": "Detail Page Url",
+          "type": "string"
+        },
+        "discovered_from": {
+          "title": "Discovered From",
+          "type": "string"
+        },
+        "discovery_depth": {
+          "default": 0,
+          "title": "Discovery Depth",
+          "type": "integer"
+        },
+        "price_krw": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Krw"
+        },
+        "status": {
+          "default": "discovered",
+          "enum": [
+            "discovered",
+            "images_ok",
+            "images_missing",
+            "images_failed",
+            "parse_not_run",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "parse_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "解析阶段状态，如 parse_not_run / parsed / parse_failed",
+          "title": "Parse Status"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/ProductImage"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "parse_fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          },
+          "title": "Parse Fields",
+          "type": "object"
+        },
+        "fields_unable_to_confirm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields Unable To Confirm",
+          "type": "array"
+        },
+        "errors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Errors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "product_key",
+        "source_domain",
+        "detail_page_url",
+        "discovered_from"
+      ],
+      "title": "DiscoveredProduct",
+      "type": "object"
+    },
+    "FieldValue": {
+      "description": "单个已解析字段，必须携带证据与置信度；无法确认时显式标记。",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "unable_to_confirm": {
+          "default": true,
+          "title": "Unable To Confirm",
+          "type": "boolean"
+        }
+      },
+      "title": "FieldValue",
+      "type": "object"
+    },
+    "ProductImage": {
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "local_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Path"
+        },
+        "public_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Public Url"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "width": {
+          "default": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "bytes": {
+          "default": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "status": {
+          "default": "downloaded",
+          "enum": [
+            "downloaded",
+            "error",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "suspected_shared": {
+          "default": false,
+          "title": "Suspected Shared",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "index",
+        "source_url",
+        "sha256"
+      ],
+      "title": "ProductImage",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    },
+    "source_url": {
+      "title": "Source Url",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "collecting",
+        "completed",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "finished_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Finished At"
+    },
+    "event_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Name"
+    },
+    "confirmed_category_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirmed Category Url"
+    },
+    "products": {
+      "items": {
+        "$ref": "#/$defs/DiscoveredProduct"
+      },
+      "title": "Products",
+      "type": "array"
+    },
+    "stats": {
+      "additionalProperties": true,
+      "title": "Stats",
+      "type": "object"
+    },
+    "errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "discovery_notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Discovery Notes",
+      "type": "array"
+    },
+    "output_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Dir"
+    }
+  },
+  "required": [
+    "task_id",
+    "source_url",
+    "status",
+    "started_at"
+  ],
+  "title": "CollectionResult",
+  "type": "object"
+}

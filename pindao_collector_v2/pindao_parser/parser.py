@@ -1,0 +1,171 @@
+"""解析编排：准备图块 -> 调模型 -> 解析 JSON -> 确定性校验 -> ParsedProduct。
+
+不直接访问数据库；worker 负责读取采集结果、调用本模块、回写持久化。
+
+图片预处理使用分段裁切（image_prep.prepare_tiles），避免把超长详情图整体压缩到
+最长边 1024 导致规格文字不可读。每个图块记录原图 ID 与裁切位置，随解析结果一并持久化。
+
+阶段 2.5 新增：自动读取 DiscoveredProduct.html_evidence_path 指向的 JSON-LD 文件，
+在 validator 返回后做 conflict-aware 注入，不影响原有调用方签名。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Optional
+
+from .html_injection import apply_html_structured
+from .image_prep import (
+    DEFAULT_MAX_SOURCE_IMAGES,
+    DEFAULT_MAX_TILES,
+    DEFAULT_TILE_HEIGHT,
+    DEFAULT_TILE_MAX_HEIGHT,
+    DEFAULT_TILE_MAX_WIDTH,
+    DEFAULT_TILE_MIN_WIDTH,
+    DEFAULT_TILE_OVERLAP,
+    prepare_tiles,
+)
+from .model_client import (
+    ImageInput,
+    ModelClient,
+    ModelCallError,
+    encode_image_file,
+)
+from .prompt import PROMPT_VERSION, build_system_prompt, build_user_prompt
+from .validator import validate_product
+
+
+class InvalidModelOutput(Exception):
+    """模型返回了内容但不是合法 JSON / 顶层结构缺失。"""
+
+
+def prepare_images(
+    product,
+    max_images: int = 2,
+    max_long_side: int = 1024,
+) -> tuple[list[ImageInput], list[str]]:
+    """（旧路径，保留兼容）整图等比缩放编码。
+
+    新流程请使用 prepare_tiles（分段裁切），本函数仅供历史测试/对比使用。
+    """
+    warnings: list[str] = []
+    prepared: list[ImageInput] = []
+    images = getattr(product, "images", None)
+    if images is None and isinstance(product, dict):
+        images = product.get("images") or []
+    downloaded = [
+        im for im in (images or [])
+        if (im.get("status") if isinstance(im, dict) else getattr(im, "status", None)) == "downloaded"
+        and (im.get("local_path") if isinstance(im, dict) else getattr(im, "local_path", None))
+        and (im.get("sha256") if isinstance(im, dict) else getattr(im, "sha256", None))
+    ]
+    for idx, im in enumerate(downloaded[:max_images], start=1):
+        local_path = im.get("local_path") if isinstance(im, dict) else getattr(im, "local_path", None)
+        source_url = im.get("source_url") if isinstance(im, dict) else getattr(im, "source_url", None)
+        sha = im.get("sha256") if isinstance(im, dict) else getattr(im, "sha256", None)
+        try:
+            data_url = encode_image_file(local_path, max_long_side)
+        except Exception as e:  # 图片损坏/不可读
+            warnings.append(f"image unreadable (index {idx}): {type(e).__name__}: {e}")
+            continue
+        prepared.append(ImageInput(
+            index=idx, data_url=data_url, source_url=source_url, sha256=sha,
+            source_image_index=idx))
+    return prepared, warnings
+
+
+def _tile_manifest(tiles: list[ImageInput]) -> list[dict]:
+    return [
+        {
+            "tile_index": t.index,
+            "source_image_index": t.source_image_index,
+            "source_url": t.source_url,
+            "sha256": t.sha256,
+            "crop": t.crop,
+            "label": t.label,
+        }
+        for t in tiles
+    ]
+
+
+def parse_product(
+    product,
+    model_client: ModelClient,
+    *,
+    task_id: str,
+    model_name: str = "",
+    prompt_version: str = PROMPT_VERSION,
+    # 新：分段裁切参数
+    max_source_images: int = DEFAULT_MAX_SOURCE_IMAGES,
+    max_tiles: int = DEFAULT_MAX_TILES,
+    tile_height: int = DEFAULT_TILE_HEIGHT,
+    tile_overlap: int = DEFAULT_TILE_OVERLAP,
+    tile_max_width: int = DEFAULT_TILE_MAX_WIDTH,
+    tile_min_width: int = DEFAULT_TILE_MIN_WIDTH,
+    tile_max_height: int = DEFAULT_TILE_MAX_HEIGHT,
+) -> object:
+    """解析单商品，返回 ParsedProduct。
+
+    可能抛：ModelCallError（调用失败）、InvalidModelOutput（输出非合法 JSON）。
+    校验失败（字段错误）不抛异常，而是在 ParsedProduct 内标记 conflict/pending。
+    """
+    full_name = product.get("name") if isinstance(product, dict) else getattr(product, "name", None)
+    detail_url = (product.get("detail_page_url") if isinstance(product, dict)
+                  else getattr(product, "detail_page_url", None))
+
+    tiles, warnings, coverage = prepare_tiles(
+        product,
+        max_source_images=max_source_images,
+        max_tiles=max_tiles,
+        tile_height=tile_height,
+        overlap=tile_overlap,
+        tile_max_width=tile_max_width,
+        tile_min_width=tile_min_width,
+        tile_max_height=tile_max_height,
+    )
+    tile_labels = [t.label or f"image:{t.index}" for t in tiles]
+    src_count = len({t.source_image_index for t in tiles if t.source_image_index})
+    system = build_system_prompt()
+    user = build_user_prompt(full_name, detail_url, len(tiles),
+                             tile_labels=tile_labels or None,
+                             source_image_count=src_count)
+
+    resp = model_client.complete(
+        system=system, user_text=user, images=tiles)
+
+    text = resp.text or ""
+    try:
+        data = json.loads(text)
+    except Exception as e:
+        raise InvalidModelOutput(
+            f"model response is not valid JSON: {e}; excerpt={text[:200]!r}")
+
+    parsed = validate_product(
+        data, product, tiles,
+        task_id=task_id,
+        model_name=resp.model or model_name,
+        prompt_version=prompt_version,
+        input_tokens=resp.input_tokens,
+        output_tokens=resp.output_tokens,
+        cost_estimate=resp.cost_estimate,
+        raw_excerpt=text[:500],
+        warnings=warnings,
+        tile_manifest=_tile_manifest(tiles),
+        image_coverage=coverage,
+    )
+
+    # --- 阶段 2.5：HTML 结构化证据自动注入 ---
+    # 从 product.html_evidence_path 自动加载 JSON-LD 文件，无需 worker 额外传递
+    _g = lambda k: product.get(k) if isinstance(product, dict) else getattr(product, k, None)
+    html_path = _g("html_evidence_path")
+    if html_path:
+        try:
+            p = Path(html_path)
+            if p.exists():
+                html = json.loads(p.read_text(encoding="utf-8"))
+                parsed = apply_html_structured(parsed, html)
+        except Exception as e:
+            # JSON-LD 加载失败不阻断解析；只记 warning
+            parsed.image_warnings.append(f"html_structured_load_failed: {type(e).__name__}: {str(e)[:120]}")
+
+    return parsed
