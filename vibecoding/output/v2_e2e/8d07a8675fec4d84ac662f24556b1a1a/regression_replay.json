@@ -1,0 +1,99 @@
+{
+  "replay_input": {
+    "model": "Qwen/Qwen3.5-35B-A3B",
+    "prompt_version": "2026-11-27-v1",
+    "detail_image_refs_defect": "bare list [1, 2] (auto-wrapped)",
+    "source_images": 2
+  },
+  "no_model_call": true,
+  "bare_list": {
+    "detail_image_refs": {
+      "value": [
+        1,
+        2
+      ],
+      "source": "model_output_list",
+      "evidence": "model returned a bare index array (auto-wrapped)",
+      "confidence": 0.0,
+      "verification_status": "pending_review",
+      "field_errors": [],
+      "machine_check_status": "passed",
+      "human_review_status": "pending"
+    },
+    "machine_check_status": "failed",
+    "model_status": "parsed",
+    "validation_errors": [],
+    "image_warnings": [
+      "needs_review_triggers: ['has_conflicts', 'has_variants_but_selection_rule_missing']"
+    ],
+    "needs_review": true,
+    "html_injected": true,
+    "html_price_verified": true,
+    "conflicts": [
+      {
+        "field": "shown_variants",
+        "model_value": "83z Ver. / SJ Ver.",
+        "html_value": "(single Product, no hasVariant enum)",
+        "resolution": "pending_human_review",
+        "reason": "html_jsonld_product_has_no_variant_enum_model_may_be_hallucinating_or_may_have_extracted_from_images",
+        "note": "保留模型输出作为候选，需人工对比图片+官方文本确认"
+      }
+    ]
+  },
+  "missing_refs": {
+    "detail_image_refs": {
+      "value": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "source": "collection_manifest",
+      "evidence": "derived from collection manifest: tiles=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], source_images=[1, 2]",
+      "confidence": 1.0,
+      "verification_status": "confirmed",
+      "field_errors": [],
+      "machine_check_status": "passed",
+      "human_review_status": "pending"
+    },
+    "machine_check_status": "failed",
+    "validation_errors": [],
+    "image_warnings": [
+      "detail_image_refs unavailable from model (NoneType); recovered from collection manifest tiles=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
+      "needs_review_triggers: ['has_conflicts', 'has_variants_but_selection_rule_missing']"
+    ]
+  },
+  "db_unchanged": {
+    "before": {
+      "parse_result": "f704920a5856f5ec",
+      "draft": "0f06b21c253127c1",
+      "field_states": "9f4c0bc1018cd7af",
+      "published": [
+        {
+          "version": 1,
+          "status": "published",
+          "payload": "619ae2a0dc4e7c41"
+        }
+      ]
+    },
+    "after": {
+      "parse_result": "f704920a5856f5ec",
+      "draft": "0f06b21c253127c1",
+      "field_states": "9f4c0bc1018cd7af",
+      "published": [
+        {
+          "version": 1,
+          "status": "published",
+          "payload": "619ae2a0dc4e7c41"
+        }
+      ]
+    },
+    "identical": true
+  }
+}

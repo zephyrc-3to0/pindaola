@@ -1,0 +1,121 @@
+{
+  "task_id": "8d07a8675fec4d84ac662f24556b1a1a",
+  "source_url": "https://m.smtownandstore.com/product/2026-27-super-junior-83z-pre-order-fancon-tour-1983-digital-code-set-8/29724/category/264/display/1/",
+  "status": "completed",
+  "started_at": "2026-11-27T13:46:05.462225+00:00",
+  "finished_at": "2026-11-27T13:47:02.429224+00:00",
+  "event_name": null,
+  "confirmed_category_url": null,
+  "products": [
+    {
+      "product_key": "m.smtownandstore.com|29724",
+      "source_domain": "m.smtownandstore.com",
+      "official_product_id": "29724",
+      "name": "2026-27 SUPER JUNIOR-83z [PRE-ORDER] FANCON TOUR [1983] DIGITAL CODE SET [83z Ver. + SJ Ver]",
+      "detail_page_url": "https://m.smtownandstore.com/product/2026-27-super-junior-83z-pre-order-fancon-tour-1983-digital-code-set-8/29724/category/3150/display/1/",
+      "discovered_from": "https://m.smtownandstore.com/product/2026-27-super-junior-83z-pre-order-fancon-tour-1983-digital-code-set-8/29724/category/264/display/1/",
+      "discovery_depth": 0,
+      "price_krw": null,
+      "html_evidence_path": "d:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\output\\v2_e2e\\8d07a8675fec4d84ac662f24556b1a1a\\images\\jsonld.json",
+      "status": "images_ok",
+      "parse_status": "parse_not_run",
+      "images": [
+        {
+          "index": 1,
+          "local_path": "d:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\output\\v2_e2e\\8d07a8675fec4d84ac662f24556b1a1a\\images\\m.smtownandstore.com_29724\\01.jpg",
+          "public_url": null,
+          "source_url": "https://m.smtownandstore.com/web/product/261111/8800339143896/detail/01_Detail.jpg",
+          "sha256": "7bd3524bcbf3175ae9a8c4708afe7c2439109d9978544c94ada6bf04b4ae5c98",
+          "width": 720,
+          "height": 4579,
+          "bytes": 2619749,
+          "format": "JPEG",
+          "status": "downloaded",
+          "suspected_shared": false,
+          "error": null
+        },
+        {
+          "index": 2,
+          "local_path": "d:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\output\\v2_e2e\\8d07a8675fec4d84ac662f24556b1a1a\\images\\m.smtownandstore.com_29724\\02.jpg",
+          "public_url": null,
+          "source_url": "https://m.smtownandstore.com/web/product/261111/8800339143896/detail/02_Detail.jpg",
+          "sha256": "08a685fac89b0bfbc3fbcca48dbc534aeeb7f492ca2b56ce0deadf14e62d1840",
+          "width": 720,
+          "height": 4579,
+          "bytes": 2762025,
+          "format": "JPEG",
+          "status": "downloaded",
+          "suspected_shared": false,
+          "error": null
+        }
+      ],
+      "parse_fields": {
+        "name": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "price_krw": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "package_contents": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "shown_variants": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "selection_rule": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "material_size_weight": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        },
+        "business_type": {
+          "value": null,
+          "evidence": null,
+          "confidence": 0.0,
+          "unable_to_confirm": true
+        }
+      },
+      "fields_unable_to_confirm": [
+        "name",
+        "price_krw",
+        "package_contents",
+        "shown_variants",
+        "selection_rule",
+        "material_size_weight",
+        "business_type"
+      ],
+      "errors": []
+    }
+  ],
+  "stats": {
+    "discovered": 1,
+    "with_images": 1,
+    "images_missing": 0,
+    "images_failed": 0,
+    "products_reused": 0,
+    "images_downloaded_this_run": 2,
+    "images_suspected_shared": 0,
+    "parsed": 1
+  },
+  "errors": [],
+  "discovery_notes": [],
+  "output_dir": "d:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\output\\v2_e2e\\8d07a8675fec4d84ac662f24556b1a1a"
+}

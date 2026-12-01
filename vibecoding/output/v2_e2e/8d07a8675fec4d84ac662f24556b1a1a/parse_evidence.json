@@ -1,0 +1,235 @@
+{
+  "started_at": "2026-11-27T14:26:18.112819+00:00",
+  "key_present": {
+    "MODELSCOPE_API_KEY": true,
+    "DASHSCOPE_API_KEY": false,
+    "OPENAI_API_KEY": false
+  },
+  "client": {
+    "type": "OpenAIClient",
+    "base_url": "https://api-inference.modelscope.cn/v1",
+    "model": "Qwen/Qwen3.5-35B-A3B",
+    "timeout": 180.0,
+    "max_tokens": 4000
+  },
+  "settings": {
+    "output_root": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\output\\v2_e2e",
+    "parse_model": "Qwen/Qwen3.5-35B-A3B",
+    "parse_timeout_seconds": 180.0,
+    "parse_max_tokens": 2000,
+    "parse_max_tiles": 10,
+    "parse_tile_height": 1100
+  },
+  "queued_before": [
+    {
+      "id": "bff2c42206634835a85753fa39c95ef2",
+      "product_key": "m.smtownandstore.com|29724",
+      "status": "queued",
+      "attempts": 1,
+      "model": "gpt-4o"
+    }
+  ],
+  "runs": [
+    {
+      "parse_id": "bff2c42206634835a85753fa39c95ef2",
+      "elapsed_s": 19.26
+    },
+    {
+      "parse_id": null,
+      "elapsed_s": 0.0
+    }
+  ],
+  "total_elapsed_s": 19.26,
+  "finished_at": "2026-11-27T14:26:37.588605+00:00",
+  "parse": {
+    "id": "bff2c42206634835a85753fa39c95ef2",
+    "product_key": "m.smtownandstore.com|29724",
+    "status": "completed",
+    "attempts": 2,
+    "max_attempts": 5,
+    "model": "Qwen/Qwen3.5-35B-A3B",
+    "prompt_version": "2026-11-27-v1",
+    "input_tokens": 8030,
+    "output_tokens": 2363,
+    "cost_estimate": 0.043705,
+    "error": "detail_image_refs: field is not an object",
+    "started_at": "2026-11-27 22:26:18.334888+08:00",
+    "finished_at": "2026-11-27 22:26:37.582424+08:00"
+  },
+  "fields": {
+    "name": {
+      "value": "SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE SET",
+      "source": "page_text",
+      "confidence": 0.95,
+      "verification_status": "confirmed",
+      "machine_check_status": "passed",
+      "field_errors": [],
+      "evidence": "2026-27 SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE SET"
+    },
+    "price_krw": {
+      "value": 90000,
+      "source": "html_jsonld",
+      "confidence": 0.0,
+      "verification_status": "pending_review",
+      "machine_check_status": "not_applicable",
+      "field_errors": [],
+      "evidence": "html_jsonld_offers_price=90000"
+    },
+    "package_contents": {
+      "value": [
+        {
+          "item": "OUTBOX",
+          "quantity": null
+        },
+        {
+          "item": "BUS BELL KEYRING",
+          "quantity": null
+        },
+        {
+          "item": "DIGITAL CODE CARD",
+          "quantity": 1
+        },
+        {
+          "item": "DIGITAL CODE PAPER",
+          "quantity": 1
+        },
+        {
+          "item": "DECO STICKER",
+          "quantity": 1
+        },
+        {
+          "item": "POSTCARD SET",
+          "quantity": 1
+        },
+        {
+          "item": "PHOTOCARD SET",
+          "quantity": 1
+        }
+      ],
+      "source": "image:1,image:6",
+      "confidence": 0.9,
+      "verification_status": "confirmed",
+      "machine_check_status": "passed",
+      "field_errors": [],
+      "evidence": "CONTENTS LIST OUTBOX / BUS BELL KEYRING DIGITAL CODE CARD / DIGITAL CODE PAPER DECO STICKER / POSTCARD SET / PHOTOCARD SET"
+    },
+    "shown_variants": {
+      "value": [
+        "83z Ver.",
+        "SJ Ver."
+      ],
+      "source": "image:1,image:6",
+      "confidence": 0.95,
+      "verification_status": "confirmed",
+      "machine_check_status": "passed",
+      "field_errors": [
+        "model reports variants but html_jsonld has no hasVariant; verify against official page"
+      ],
+      "evidence": "83z Ver. (Image 1), SJ Ver. (Image 6)"
+    },
+    "random_attribute": {
+      "value": null,
+      "source": null,
+      "confidence": 0.0,
+      "verification_status": "pending_review",
+      "machine_check_status": "not_applicable",
+      "field_errors": [],
+      "evidence": ""
+    },
+    "selection_rule": {
+      "value": null,
+      "source": null,
+      "confidence": 0.0,
+      "verification_status": "pending_review",
+      "machine_check_status": "not_applicable",
+      "field_errors": [],
+      "evidence": ""
+    },
+    "material_size_spec": {
+      "value": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set",
+      "source": "image:1,image:2,image:3,image:4,image:5,image:6,image:7,image:8,image:9,image:10",
+      "confidence": 0.95,
+      "verification_status": "confirmed",
+      "machine_check_status": "passed",
+      "field_errors": [],
+      "evidence": "OUTBOX 110x136x35mm (Image 1); BUS BELL KEYRING 45x116mm (Image 2); DIGITAL CODE CARD 65x57mm / 1ea, about 162mins (Image 3); DIGITAL CODE PAPER 300x115mm / 1ea (Image 3); DECO STICKER 58x100mm / 1ea (Image 4); POSTCARD SET 100x70mm / 7ea 1set (Image 4); PHOTOCARD SET 55x85mm / 2ea 1set (Image 5)"
+    }
+  },
+  "meta": {
+    "official_product_id": "29724",
+    "overall_status": "completed",
+    "model_status": "parsed",
+    "machine_check_status": "failed",
+    "human_review_status": "pending",
+    "validation_errors": [
+      "detail_image_refs: field is not an object"
+    ],
+    "image_coverage": {
+      "complete": true,
+      "uncovered": [],
+      "sent_tiles": 10,
+      "planned_tiles": 10,
+      "tile_height_used": 1100,
+      "skipped_source_images": []
+    },
+    "image_warnings": [
+      "html_structured_load_failed: AttributeError: 'list' object has no attribute 'split'"
+    ],
+    "needs_review": true,
+    "html_price_verified": true,
+    "html_variants_source": null,
+    "conflicts": [
+      {
+        "note": "保留模型输出作为候选，需人工对比图片+官方文本确认",
+        "field": "shown_variants",
+        "reason": "html_jsonld_product_has_no_variant_enum_model_may_be_hallucinating_or_may_have_extracted_from_images",
+        "html_value": "(single Product, no hasVariant enum)",
+        "resolution": "pending_human_review",
+        "model_value": "['83z Ver.', 'SJ Ver.']"
+      }
+    ]
+  },
+  "tile_manifest_count": 10,
+  "task": {
+    "collection_status": "completed",
+    "parse_status": "completed",
+    "stats": {
+      "parsed": 1,
+      "discovered": 1,
+      "with_images": 1,
+      "images_failed": 0,
+      "images_missing": 0,
+      "products_reused": 0,
+      "images_suspected_shared": 0,
+      "images_downloaded_this_run": 2
+    }
+  },
+  "submission": {
+    "status": "parsing",
+    "review_status": null,
+    "review_task_id": null,
+    "published_version": null
+  },
+  "attempts": [
+    {
+      "status": "success",
+      "model": "Qwen/Qwen3.5-35B-A3B",
+      "prompt_version": "2026-11-27-v1",
+      "input_tokens": 8030,
+      "output_tokens": 2363,
+      "cost_estimate": 0.043705,
+      "error": null,
+      "created_at": "2026-11-27 22:26:37.571839+08:00"
+    },
+    {
+      "status": "blocked",
+      "model": "gpt-4o",
+      "prompt_version": "2026-11-27-v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_estimate": 0.0,
+      "error": "model not configured: no model api key configured (set MODELSCOPE_API_KEY / DASHSCOPE_API_KEY / OPENAI_API_KEY)",
+      "created_at": "2026-11-27 21:47:45.827186+08:00"
+    }
+  ]
+}

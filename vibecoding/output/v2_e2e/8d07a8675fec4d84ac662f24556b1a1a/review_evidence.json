@@ -1,0 +1,474 @@
+{
+  "submission": {
+    "id": "sub_464fdb27f2f54fbab5f1",
+    "status": "published",
+    "review_status": "None",
+    "collection_task_id": "8d07a8675fec4d84ac662f24556b1a1a",
+    "review_task_id": "rt_352f754f0d6d4af1a4b0",
+    "accepted_at": "2026-11-27 21:45:53.531929+08:00",
+    "collected_at": "2026-11-27 21:47:02.435972+08:00",
+    "parsed_at": "2026-11-27 22:26:37.585562+08:00",
+    "published_at": "2026-11-27 22:28:39.262636+08:00"
+  },
+  "collection": {
+    "collection_status": "completed",
+    "parse_status": "completed",
+    "stats": {
+      "parsed": 1,
+      "discovered": 1,
+      "with_images": 1,
+      "images_failed": 0,
+      "images_missing": 0,
+      "products_reused": 0,
+      "images_suspected_shared": 0,
+      "images_downloaded_this_run": 2
+    },
+    "started": "2026-11-27 21:45:53.515630+08:00",
+    "finished": "2026-11-27 21:47:02.435972+08:00"
+  },
+  "parse": [
+    {
+      "id": "bff2c42206634835a85753fa39c95ef2",
+      "status": "completed",
+      "attempts": "2",
+      "model": "Qwen/Qwen3.5-35B-A3B",
+      "prompt_version": "2026-11-27-v1",
+      "input_tokens": "8030",
+      "output_tokens": "2363",
+      "cost_estimate": "0.043705",
+      "error": "detail_image_refs: field is not an object",
+      "started_at": "2026-11-27 22:26:18.334888+08:00",
+      "finished_at": "2026-11-27 22:26:37.582424+08:00"
+    }
+  ],
+  "attempts": [
+    {
+      "status": "blocked",
+      "model": "gpt-4o",
+      "prompt_version": "2026-11-27-v1",
+      "input_tokens": "0",
+      "output_tokens": "0",
+      "cost_estimate": "0.0",
+      "error": "model not configured: no model api key configured (set MODELSCOPE_API_KEY / DASHSCOPE_API_KEY / OPENAI_API_KEY)",
+      "created_at": "2026-11-27 21:47:45.827186+08:00"
+    },
+    {
+      "status": "success",
+      "model": "Qwen/Qwen3.5-35B-A3B",
+      "prompt_version": "2026-11-27-v1",
+      "input_tokens": "8030",
+      "output_tokens": "2363",
+      "cost_estimate": "0.043705",
+      "error": "None",
+      "created_at": "2026-11-27 22:26:37.571839+08:00"
+    }
+  ],
+  "review_task": {
+    "id": "rt_352f754f0d6d4af1a4b0",
+    "status": "published",
+    "reviewer_id": "admin-local",
+    "approved_at": "2026-11-27 22:28:30.966973+08:00",
+    "published_version": "1",
+    "published_at": "2026-11-27 22:28:39.262636+08:00"
+  },
+  "draft": [
+    {
+      "product_key": "m.smtownandstore.com|29724",
+      "status": "approved",
+      "draft": {
+        "name": "2026-27 SUPER JUNIOR-83z [PRE-ORDER] FANCON TOUR [1983] DIGITAL CODE SET [83z Ver. + SJ Ver]",
+        "price_krw": 90000,
+        "selection_rule": "同一订单仅可购买 2026-27 SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE 系列商品；仅购买 SET [83z Ver. + SJ Ver.] 时赠送“PHOTOCARD SET 2种”（初版限定），单版本购买不赠送。",
+        "shown_variants": [
+          "83z Ver.",
+          "SJ Ver."
+        ],
+        "package_contents": [
+          {
+            "item": "OUTBOX",
+            "quantity": null
+          },
+          {
+            "item": "BUS BELL KEYRING",
+            "quantity": null
+          },
+          {
+            "item": "DIGITAL CODE CARD",
+            "quantity": 1
+          },
+          {
+            "item": "DIGITAL CODE PAPER",
+            "quantity": 1
+          },
+          {
+            "item": "DECO STICKER",
+            "quantity": 1
+          },
+          {
+            "item": "POSTCARD SET",
+            "quantity": 1
+          },
+          {
+            "item": "PHOTOCARD SET",
+            "quantity": 1
+          }
+        ],
+        "random_attribute": null,
+        "material_size_spec": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set"
+      },
+      "field_states": {
+        "name": {
+          "status": "revised",
+          "high_risk": false,
+          "updated_at": "2026-11-27T14:28:15.930608+00:00"
+        },
+        "price_krw": {
+          "status": "confirmed",
+          "high_risk": false,
+          "updated_at": "2026-11-27T14:28:15.930648+00:00"
+        },
+        "selection_rule": {
+          "status": "revised",
+          "high_risk": true,
+          "updated_at": "2026-11-27T14:28:15.930760+00:00"
+        },
+        "shown_variants": {
+          "status": "confirmed",
+          "high_risk": true,
+          "updated_at": "2026-11-27T14:28:15.930706+00:00"
+        },
+        "package_contents": {
+          "status": "confirmed",
+          "high_risk": false,
+          "updated_at": "2026-11-27T14:28:15.930678+00:00"
+        },
+        "random_attribute": {
+          "status": "unverifiable",
+          "high_risk": true,
+          "updated_at": "2026-11-27T14:28:15.930734+00:00"
+        },
+        "material_size_spec": {
+          "status": "confirmed",
+          "high_risk": false,
+          "updated_at": "2026-11-27T14:28:15.930792+00:00"
+        }
+      },
+      "ai_model": "Qwen/Qwen3.5-35B-A3B",
+      "conflicts": [
+        {
+          "note": "保留模型输出作为候选，需人工对比图片+官方文本确认",
+          "field": "shown_variants",
+          "reason": "html_jsonld_product_has_no_variant_enum_model_may_be_hallucinating_or_may_have_extracted_from_images",
+          "html_value": "(single Product, no hasVariant enum)",
+          "resolution": "pending_human_review",
+          "model_value": "['83z Ver.', 'SJ Ver.']"
+        }
+      ]
+    }
+  ],
+  "revisions": [
+    {
+      "field_name": "name",
+      "action": "revise",
+      "ai_original_value": "SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE SET",
+      "previous_value": "SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE SET",
+      "revised_value": "2026-27 SUPER JUNIOR-83z [PRE-ORDER] FANCON TOUR [1983] DIGITAL CODE SET [83z Ver. + SJ Ver]",
+      "correction_reason": "AI 输出缺少年份、PRE-ORDER 与双版本后缀，按官方 JSON-LD name_clean 补全",
+      "correction_category": "name_error",
+      "evidence_reference": "jsonld.name_clean",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "price_krw",
+      "action": "confirm",
+      "ai_original_value": 90000,
+      "previous_value": 90000,
+      "revised_value": 90000,
+      "correction_reason": "官方 JSON-LD offers 价格 90000 KRW，price_consistent=true",
+      "correction_category": "other",
+      "evidence_reference": "jsonld.offers_prices=[90000]",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "package_contents",
+      "action": "confirm",
+      "ai_original_value": [
+        {
+          "item": "OUTBOX",
+          "quantity": null
+        },
+        {
+          "item": "BUS BELL KEYRING",
+          "quantity": null
+        },
+        {
+          "item": "DIGITAL CODE CARD",
+          "quantity": 1
+        },
+        {
+          "item": "DIGITAL CODE PAPER",
+          "quantity": 1
+        },
+        {
+          "item": "DECO STICKER",
+          "quantity": 1
+        },
+        {
+          "item": "POSTCARD SET",
+          "quantity": 1
+        },
+        {
+          "item": "PHOTOCARD SET",
+          "quantity": 1
+        }
+      ],
+      "previous_value": [
+        {
+          "item": "OUTBOX",
+          "quantity": null
+        },
+        {
+          "item": "BUS BELL KEYRING",
+          "quantity": null
+        },
+        {
+          "item": "DIGITAL CODE CARD",
+          "quantity": 1
+        },
+        {
+          "item": "DIGITAL CODE PAPER",
+          "quantity": 1
+        },
+        {
+          "item": "DECO STICKER",
+          "quantity": 1
+        },
+        {
+          "item": "POSTCARD SET",
+          "quantity": 1
+        },
+        {
+          "item": "PHOTOCARD SET",
+          "quantity": 1
+        }
+      ],
+      "revised_value": [
+        {
+          "item": "OUTBOX",
+          "quantity": null
+        },
+        {
+          "item": "BUS BELL KEYRING",
+          "quantity": null
+        },
+        {
+          "item": "DIGITAL CODE CARD",
+          "quantity": 1
+        },
+        {
+          "item": "DIGITAL CODE PAPER",
+          "quantity": 1
+        },
+        {
+          "item": "DECO STICKER",
+          "quantity": 1
+        },
+        {
+          "item": "POSTCARD SET",
+          "quantity": 1
+        },
+        {
+          "item": "PHOTOCARD SET",
+          "quantity": 1
+        }
+      ],
+      "correction_reason": "与官方详情图 CONTENTS LIST 一致（OUTBOX / BUS BELL KEYRING / DIGITAL CODE CARD / DIGITAL CODE PAPER / DECO STICKER / POSTCARD SET / PHOTOCARD SET）",
+      "correction_category": "other",
+      "evidence_reference": "detail image 1 & 2 CONTENTS LIST",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "shown_variants",
+      "action": "confirm",
+      "ai_original_value": [
+        "83z Ver.",
+        "SJ Ver."
+      ],
+      "previous_value": [
+        "83z Ver.",
+        "SJ Ver."
+      ],
+      "revised_value": [
+        "83z Ver.",
+        "SJ Ver."
+      ],
+      "correction_reason": "官方 JSON-LD 名称含 [83z Ver. + SJ Ver]，两张详情图分别标注 83z Ver. 与 SJ Ver.，冲突可解除",
+      "correction_category": "other",
+      "evidence_reference": "jsonld.name_clean + detail image 1 (83z Ver.) / image 2 (SJ Ver.)",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "random_attribute",
+      "action": "unverifiable",
+      "ai_original_value": null,
+      "previous_value": null,
+      "revised_value": null,
+      "correction_reason": "官方页面未标注随机属性，套装为固定版本",
+      "correction_category": "random_misjudge",
+      "evidence_reference": "jsonld.description",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "selection_rule",
+      "action": "revise",
+      "ai_original_value": null,
+      "previous_value": null,
+      "revised_value": "同一订单仅可购买 2026-27 SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE 系列商品；仅购买 SET [83z Ver. + SJ Ver.] 时赠送“PHOTOCARD SET 2种”（初版限定），单版本购买不赠送。",
+      "correction_reason": "AI 未提取购买规则，依据官方 JSON-LD description 的中英文购买限制补全",
+      "correction_category": "selection_rule_unsupported",
+      "evidence_reference": "jsonld.description",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    },
+    {
+      "field_name": "material_size_spec",
+      "action": "confirm",
+      "ai_original_value": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set",
+      "previous_value": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set",
+      "revised_value": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set",
+      "correction_reason": "与详情图规格标注一致",
+      "correction_category": "other",
+      "evidence_reference": "detail image 1-5 size labels",
+      "reviewer_id": "admin-local",
+      "created_at": "2026-11-27 22:28:15.928808+08:00"
+    }
+  ],
+  "human_revised_fields": [
+    "name",
+    "selection_rule"
+  ],
+  "human_confirmed_fields": [
+    "price_krw",
+    "package_contents",
+    "shown_variants",
+    "material_size_spec"
+  ],
+  "human_unverifiable_fields": [
+    "random_attribute"
+  ],
+  "published": [
+    {
+      "version": 1,
+      "status": "published",
+      "payload": {
+        "name": "2026-27 SUPER JUNIOR-83z [PRE-ORDER] FANCON TOUR [1983] DIGITAL CODE SET [83z Ver. + SJ Ver]",
+        "source": "human_reviewed_draft",
+        "ai_model": "Qwen/Qwen3.5-35B-A3B",
+        "price_krw": 90000,
+        "product_key": "m.smtownandstore.com|29724",
+        "reviewed_at": "2026-11-27T22:28:30.885630+08:00",
+        "reviewed_by": "admin-local",
+        "evidence_hash": "aa17b449608e4d289e02afa441654595da8c9859e1fb234591ef2108b2493a72",
+        "selection_rule": "同一订单仅可购买 2026-27 SUPER JUNIOR-83z FANCON TOUR [1983] DIGITAL CODE 系列商品；仅购买 SET [83z Ver. + SJ Ver.] 时赠送“PHOTOCARD SET 2种”（初版限定），单版本购买不赠送。",
+        "shown_variants": [
+          "83z Ver.",
+          "SJ Ver."
+        ],
+        "unknown_fields": [
+          "random_attribute"
+        ],
+        "package_contents": [
+          {
+            "item": "OUTBOX",
+            "quantity": null
+          },
+          {
+            "item": "BUS BELL KEYRING",
+            "quantity": null
+          },
+          {
+            "item": "DIGITAL CODE CARD",
+            "quantity": 1
+          },
+          {
+            "item": "DIGITAL CODE PAPER",
+            "quantity": 1
+          },
+          {
+            "item": "DECO STICKER",
+            "quantity": 1
+          },
+          {
+            "item": "POSTCARD SET",
+            "quantity": 1
+          },
+          {
+            "item": "PHOTOCARD SET",
+            "quantity": 1
+          }
+        ],
+        "random_attribute": null,
+        "ai_prompt_version": "2026-11-27-v1",
+        "material_size_spec": "OUTBOX 110x136x35mm; BUS BELL KEYRING 45x116mm; DIGITAL CODE CARD 65x57mm / 1ea, about 162mins; DIGITAL CODE PAPER 300x115mm / 1ea; DECO STICKER 58x100mm / 1ea; POSTCARD SET 100x70mm / 7ea 1set; PHOTOCARD SET 55x85mm / 2ea 1set",
+        "human_review_status": "approved",
+        "official_product_id": "29724",
+        "machine_check_status": "failed"
+      },
+      "published_by": "local-admin",
+      "published_at": "2026-11-27 22:28:39.260717+08:00"
+    }
+  ],
+  "audit_log": [
+    {
+      "action": "review_task_created",
+      "created_at": "2026-11-27 22:27:19.218945+08:00",
+      "detail": {
+        "product_count": 1,
+        "collection_task_id": "8d07a8675fec4d84ac662f24556b1a1a"
+      }
+    },
+    {
+      "action": "fields_decided",
+      "created_at": "2026-11-27 22:28:15.928808+08:00",
+      "detail": {
+        "count": 7,
+        "fields": [
+          "name",
+          "price_krw",
+          "package_contents",
+          "shown_variants",
+          "random_attribute",
+          "selection_rule",
+          "material_size_spec"
+        ]
+      }
+    },
+    {
+      "action": "product_approved",
+      "created_at": "2026-11-27 22:28:30.883688+08:00",
+      "detail": {
+        "note": "字段核对完成：名称/购买规则已修订，其余确认"
+      }
+    },
+    {
+      "action": "task_approved",
+      "created_at": "2026-11-27 22:28:30.964746+08:00",
+      "detail": {
+        "note": "字段核对完成：名称/购买规则已修订，其余确认"
+      }
+    },
+    {
+      "action": "task_published",
+      "created_at": "2026-11-27 22:28:39.260717+08:00",
+      "detail": {
+        "version": 1,
+        "product_count": 1
+      }
+    }
+  ]
+}
