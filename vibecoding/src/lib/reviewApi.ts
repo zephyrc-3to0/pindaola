@@ -188,9 +188,7 @@ export interface FieldDecision {
 }
 
 export function imageUrl(reviewTaskId: string, productKey: string, index: number): string {
-  return apiUrl(
-    `/api/review/tasks/${encodeURIComponent(reviewTaskId)}/products/${encodeURIComponent(productKey)}/images/${index}`,
-  )
+  return `/api/review/tasks/${encodeURIComponent(reviewTaskId)}/products/${encodeURIComponent(productKey)}/images/${index}`
 }
 
 export const reviewApi = {

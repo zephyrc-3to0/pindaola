@@ -6,6 +6,6 @@ pydantic>=2
 fastapi
 uvicorn
 sqlalchemy>=2.0
-psycopg
+psycopg[binary]
 # 测试（TestClient）
 httpx
