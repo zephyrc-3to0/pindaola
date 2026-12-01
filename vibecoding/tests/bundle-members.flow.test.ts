@@ -133,7 +133,7 @@ function bundleInput(params: {
     openItems,
     guarantees: { fullSetOrdered: true, memberDesign: true },
     fallbackRule: '未凑齐时车主会补齐缺失的成员位，仍按整套下单。',
-    deadline: '2026-12-01T18:00',
+    deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
     internationalFreight: 120,
     minAmount: 0,
     maxPackageItems: 0,
