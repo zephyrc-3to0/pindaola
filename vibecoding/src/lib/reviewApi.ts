@@ -6,6 +6,8 @@
  * 本地开发默认令牌为 dev-admin-token-local-only（后端同样会标记 dev_mode）。
  */
 
+import { apiUrl } from './apiBase'
+
 const TOKEN_KEY = 'pindao-review-admin-token'
 export const DEV_ADMIN_TOKEN = 'dev-admin-token-local-only'
 
@@ -36,7 +38,7 @@ export class ReviewApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAdminToken()
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -186,7 +188,9 @@ export interface FieldDecision {
 }
 
 export function imageUrl(reviewTaskId: string, productKey: string, index: number): string {
-  return `/api/review/tasks/${encodeURIComponent(reviewTaskId)}/products/${encodeURIComponent(productKey)}/images/${index}`
+  return apiUrl(
+    `/api/review/tasks/${encodeURIComponent(reviewTaskId)}/products/${encodeURIComponent(productKey)}/images/${index}`,
+  )
 }
 
 export const reviewApi = {

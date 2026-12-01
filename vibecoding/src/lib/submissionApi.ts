@@ -6,6 +6,7 @@
  * - 仅在 localStorage 保存投稿编号，用于刷新后从服务端恢复状态（不保存业务数据副本）。
  */
 import { getAdminToken } from './reviewApi'
+import { apiUrl } from './apiBase'
 
 export type SubmissionStatus =
   | 'submitted'
@@ -145,7 +146,7 @@ function detailOf(body: unknown, fallback: string): string {
 async function publicRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, {
+    res = await fetch(apiUrl(path), {
       ...init,
       headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     })
@@ -168,7 +169,7 @@ async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAdminToken()
   let res: Response
   try {
-    res = await fetch(path, {
+    res = await fetch(apiUrl(path), {
       ...init,
       headers: {
         'Content-Type': 'application/json',

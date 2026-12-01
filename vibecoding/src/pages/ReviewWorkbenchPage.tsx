@@ -14,6 +14,7 @@ import {
   reviewApi,
   setAdminToken,
 } from '../lib/reviewApi'
+import { apiUrl } from '../lib/apiBase'
 import { formatFullDateTime, getRoute } from '../utils'
 
 const FIELD_LABELS: Record<ReviewField, string> = {
@@ -97,7 +98,7 @@ function EvidenceImage({ path, label, caption, onZoom }: {
     let cancelled = false
     setUrl(null)
     setFailed(false)
-    fetch(path, { headers: token ? { 'X-Admin-Token': token } : {} })
+    fetch(apiUrl(path), { headers: token ? { 'X-Admin-Token': token } : {} })
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.blob()

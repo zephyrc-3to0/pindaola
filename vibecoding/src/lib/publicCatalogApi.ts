@@ -4,6 +4,7 @@
  * 数据来源：pindao_collector_v2 的 /api/public/*（已发布版本，无管理员令牌）。
  * 与管理员审核 API 不同，这些接口不需要鉴权，但只返回已发布数据。
  */
+import { apiUrl } from './apiBase'
 
 export interface PublicEvent {
   event_id: string
@@ -58,7 +59,7 @@ export class PublicCatalogApiError extends Error {
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(path)
+  const res = await fetch(apiUrl(path))
   if (!res.ok) throw new PublicCatalogApiError(res.status)
   return res.json()
 }
@@ -74,5 +75,7 @@ export const publicCatalogApi = {
 }
 
 export function publicImageUrl(eventId: string, productKey: string, index: number): string {
-  return `/api/public/events/${encodeURIComponent(eventId)}/products/${encodeURIComponent(productKey)}/images/${index}`
+  return apiUrl(
+    `/api/public/events/${encodeURIComponent(eventId)}/products/${encodeURIComponent(productKey)}/images/${index}`,
+  )
 }

@@ -5,6 +5,7 @@ API 进程只做 DB 读写，不阻塞、不依赖 BackgroundTasks。
 """
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -78,9 +79,14 @@ def create_app() -> FastAPI:
     app.state.engine = engine
     app.state.settings = settings
 
-    # 阶段 3：本地开发允许 React（vite dev server）跨域访问审核 API；仅本机来源
+    # 阶段 3：本地开发允许 React（vite dev server）跨域访问审核 API；仅本机来源。
+    # 阶段 5（上线）：生产来源通过环境变量 PINDAO_CORS_ORIGINS 注入（逗号分隔），
+    # 未设置时行为与原配置一致（仅放行 localhost / 127.0.0.1）。
+    cors_origins = os.environ.get("PINDAO_CORS_ORIGINS", "")
+    allow_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
+        allow_origins=allow_origins,
         allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],

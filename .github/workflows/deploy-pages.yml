@@ -35,6 +35,10 @@ jobs:
         run: npm run test:all
       - name: Build site
         run: npm run build -- --mode github-pages
+        env:
+          # 仓库变量（Settings → Secrets and variables → Actions → Variables）
+          # 未设置时为空字符串，前端走相对路径，与现有本地代理行为一致。
+          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
