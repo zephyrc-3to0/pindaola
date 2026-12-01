@@ -1,0 +1,62 @@
+{
+  "source": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-peek-up-/29739/category/3150/display/1/",
+  "product_name": "PEEK-UP FIGURE",
+  "type": "ProductGroup",
+  "name_raw": "<em>NCT ​D​REAM ​[DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] </em>[PRE-ORDER] PEEK-UP FIGURE",
+  "name_clean": "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE",
+  "price_krw": 15000,
+  "variants_count": 6,
+  "member_names": [
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE RENJUN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE JENO",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE HAECHAN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE JAEMIN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE CHENLE",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PEEK-UP FIGURE JISUNG"
+  ],
+  "member_names_short": [
+    "RENJUN",
+    "JENO",
+    "HAECHAN",
+    "JAEMIN",
+    "CHENLE",
+    "JISUNG"
+  ],
+  "variant_prices": [
+    {
+      "variant": "RENJUN",
+      "price": 15000
+    },
+    {
+      "variant": "JENO",
+      "price": 15000
+    },
+    {
+      "variant": "HAECHAN",
+      "price": 15000
+    },
+    {
+      "variant": "JAEMIN",
+      "price": 15000
+    },
+    {
+      "variant": "CHENLE",
+      "price": 15000
+    },
+    {
+      "variant": "JISUNG",
+      "price": 15000
+    }
+  ],
+  "price_consistent": true,
+  "offers_prices": [
+    15000,
+    15000,
+    15000,
+    15000,
+    15000,
+    15000
+  ],
+  "hash": "6f57e732440f",
+  "collected_at": "2026-11-27T08:04:38.068043+00:00"
+}

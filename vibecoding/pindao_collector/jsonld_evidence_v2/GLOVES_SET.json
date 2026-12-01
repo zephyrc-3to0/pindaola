@@ -1,0 +1,62 @@
+{
+  "source": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-gloves-s/29745/category/3150/display/1/",
+  "product_name": "GLOVES SET",
+  "type": "ProductGroup",
+  "name_raw": "<em>NCT ​D​REAM ​[DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] </em>[PRE-ORDER] GLOVES SET",
+  "name_clean": "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET",
+  "price_krw": 28000,
+  "variants_count": 6,
+  "member_names": [
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET RENJUN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET JENO",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET HAECHAN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET JAEMIN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET CHENLE",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] GLOVES SET JISUNG"
+  ],
+  "member_names_short": [
+    "RENJUN",
+    "JENO",
+    "HAECHAN",
+    "JAEMIN",
+    "CHENLE",
+    "JISUNG"
+  ],
+  "variant_prices": [
+    {
+      "variant": "RENJUN",
+      "price": 28000
+    },
+    {
+      "variant": "JENO",
+      "price": 28000
+    },
+    {
+      "variant": "HAECHAN",
+      "price": 28000
+    },
+    {
+      "variant": "JAEMIN",
+      "price": 28000
+    },
+    {
+      "variant": "CHENLE",
+      "price": 28000
+    },
+    {
+      "variant": "JISUNG",
+      "price": 28000
+    }
+  ],
+  "price_consistent": true,
+  "offers_prices": [
+    28000,
+    28000,
+    28000,
+    28000,
+    28000,
+    28000
+  ],
+  "hash": "4319a2a92c7e",
+  "collected_at": "2026-11-27T08:07:17.899252+00:00"
+}

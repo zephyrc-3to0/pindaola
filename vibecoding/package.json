@@ -1,0 +1,57 @@
+{
+  "name": "fan-carpool-mvp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "esbuild tests/logistics.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/flow.mjs --log-level=warning && node .tmp-test/flow.mjs",
+    "test:reputation": "esbuild tests/reputation.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/reputation.mjs --log-level=warning && node .tmp-test/reputation.mjs",
+    "test:share": "esbuild tests/share.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/share.mjs --log-level=warning && node .tmp-test/share.mjs",
+    "test:ia": "esbuild tests/ia.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/ia.mjs --log-level=warning && node .tmp-test/ia.mjs",
+    "test:v2": "esbuild tests/v2.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/v2.mjs --log-level=warning && node .tmp-test/v2.mjs",
+    "test:render": "esbuild tests/render.smoke.test.tsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/render.cjs --log-level=warning && node .tmp-test/render.cjs",
+    "test:incremental": "esbuild tests/incremental-fixes.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/incremental-fixes.cjs --log-level=warning && node .tmp-test/incremental-fixes.cjs",
+    "test:group": "esbuild tests/group-square.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/group-square.cjs --log-level=warning && node .tmp-test/group-square.cjs",
+    "test:bundle": "esbuild tests/bundle-members.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/bundle-members.cjs --log-level=warning && node .tmp-test/bundle-members.cjs",
+    "test:proof": "esbuild tests/order-proof.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/order-proof.cjs --log-level=warning && node .tmp-test/order-proof.cjs",
+    "test:retired": "esbuild tests/retired-seed.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/retired-seed.cjs --log-level=warning && node .tmp-test/retired-seed.cjs",
+    "test:chat-sync": "esbuild tests/chat-sync.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/chat-sync.cjs --log-level=warning && node .tmp-test/chat-sync.cjs",
+    "test:published": "esbuild tests/published-catalog.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/published-catalog.mjs --log-level=warning && node .tmp-test/published-catalog.mjs",
+    "test:all": "npm test && npm run test:reputation && npm run test:share && npm run test:v2 && npm run test:ia && npm run test:render && npm run test:incremental && npm run test:group && npm run test:bundle && npm run test:proof && npm run test:retired && npm run test:chat-sync && npm run test:published"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "playwright": "^1.65.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7"
+  },
+  "description": "一个帮助粉丝发起、寻找和加入偶像周边拼车的可运行网页项目。V2.0 在原有项目上增量升级：引入「团体 / 活动 / 活动商品」目录，把一级导航收敛为 **拼车广场 / 车主管理 / 消息 / 个人中心**，并把车主优先自购、整套凑套自动截团、普通拼邮满额自动截团、国际运费 AA 自动分摊、清关后地址收集、国内费用结算与异常处理补成完整闭环。V2.2 进一步把重要进程、收款、信息收集与邮寄状态以车主身份自动同步到群聊。业务数据保存在浏览器 `localStorage`，已发布的水印凭证图片 Blob 保存在 IndexedDB；项目不依赖后端，不接入真实支付、物流、短信或身份认证服务。",
+  "main": "postcss.config.js",
+  "directories": {
+    "test": "tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zephyrc-3to0/ai-carpool-assistant.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/zephyrc-3to0/ai-carpool-assistant/issues"
+  },
+  "homepage": "https://github.com/zephyrc-3to0/ai-carpool-assistant#readme"
+}

@@ -1,0 +1,134 @@
+{
+  "model": "Qwen/Qwen3.5-35B-A3B",
+  "products": [
+    {
+      "name": "PHOTO SET",
+      "official_product_id": 29726,
+      "category": "partial",
+      "error_source": "prompt",
+      "field_judgments": [
+        {
+          "field": "name",
+          "category": "exact",
+          "detail": ""
+        },
+        {
+          "field": "price_krw",
+          "category": "partial",
+          "detail": "ref has, parsed missing"
+        },
+        {
+          "field": "components",
+          "category": "partial",
+          "detail": "0/3 exact; 0 qty mismatch"
+        },
+        {
+          "field": "shown_variants",
+          "category": "exact",
+          "detail": ""
+        },
+        {
+          "field": "selection_rule",
+          "category": "exact",
+          "detail": ""
+        }
+      ],
+      "matched_exact": 0,
+      "matched_qty_mismatch": 0,
+      "matched_name_mismatch": 3,
+      "total_ref_components": 3,
+      "parsed_model_status": "parsed",
+      "parsed_machine_check": "passed"
+    },
+    {
+      "name": "RANDOM TRADING CARD A ver.",
+      "official_product_id": 29727,
+      "category": "wrong",
+      "error_source": "prompt",
+      "field_judgments": [
+        {
+          "field": "name",
+          "category": "wrong",
+          "detail": "ref=RANDOM TRADING CARD A ver. parsed=RANDOM TRADING CARD_A ver."
+        },
+        {
+          "field": "price_krw",
+          "category": "partial",
+          "detail": "ref has, parsed missing"
+        },
+        {
+          "field": "components",
+          "category": "partial",
+          "detail": "0/2 exact; 0 qty mismatch"
+        },
+        {
+          "field": "shown_variants",
+          "category": "wrong",
+          "detail": ""
+        },
+        {
+          "field": "selection_rule",
+          "category": "wrong",
+          "detail": ""
+        }
+      ],
+      "matched_exact": 0,
+      "matched_qty_mismatch": 0,
+      "matched_name_mismatch": 2,
+      "total_ref_components": 2,
+      "parsed_model_status": "parsed",
+      "parsed_machine_check": "passed"
+    },
+    {
+      "name": "RANDOM TIN CASE KEYRING",
+      "official_product_id": 29749,
+      "category": "partial",
+      "error_source": "prompt",
+      "field_judgments": [
+        {
+          "field": "name",
+          "category": "exact",
+          "detail": ""
+        },
+        {
+          "field": "price_krw",
+          "category": "partial",
+          "detail": "ref has, parsed missing"
+        },
+        {
+          "field": "components",
+          "category": "partial",
+          "detail": "0/1 exact; 0 qty mismatch"
+        },
+        {
+          "field": "shown_variants",
+          "category": "wrong",
+          "detail": ""
+        },
+        {
+          "field": "selection_rule",
+          "category": "wrong",
+          "detail": ""
+        }
+      ],
+      "matched_exact": 0,
+      "matched_qty_mismatch": 0,
+      "matched_name_mismatch": 1,
+      "total_ref_components": 1,
+      "parsed_model_status": "parsed",
+      "parsed_machine_check": "passed"
+    }
+  ],
+  "summary": {
+    "exact": 0,
+    "partial": 2,
+    "wrong": 1,
+    "unknown": 0,
+    "accuracy": 0.2222,
+    "accuracy_numerator": 2,
+    "accuracy_denominator": 9,
+    "coverage": 1.0,
+    "coverage_numerator": 15,
+    "coverage_denominator": 15
+  }
+}

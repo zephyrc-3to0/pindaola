@@ -1,0 +1,106 @@
+{
+  "product_id": 4,
+  "official_product_id": 29729,
+  "name": "INVITATION KIT",
+  "price_krw": null,
+  "package_contents": null,
+  "components": null,
+  "shown_variants": null,
+  "random_attribute": null,
+  "selection_rule": null,
+  "material_size_weight": null,
+  "business_type_suggestion": null,
+  "detail_note": null,
+  "model_status": "invalid",
+  "machine_check_status": "passed",
+  "human_review_status": "pending",
+  "fields": {},
+  "validation_errors": [],
+  "field_errors": [],
+  "tile_manifest": [
+    {
+      "index": 1,
+      "source_image_index": 1,
+      "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\INVITATION_KIT\\01.jpg",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "w": 720,
+        "h": 1100,
+        "original_width": 720,
+        "original_height": 3420
+      },
+      "sha256": "8da03d712730f01cea678842cae6eeaa72e58d8a12bbc13f740abc175e4c7402",
+      "label": "图1 块1 (y=0-1100)"
+    },
+    {
+      "index": 2,
+      "source_image_index": 1,
+      "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\INVITATION_KIT\\01.jpg",
+      "crop": {
+        "x": 0,
+        "y": 980,
+        "w": 720,
+        "h": 1100,
+        "original_width": 720,
+        "original_height": 3420
+      },
+      "sha256": "213ffecbc2b2dc9efae3f4bb17acc745d23ac11c43a98c08c2f18182832419ba",
+      "label": "图1 块2 (y=980-2080)"
+    },
+    {
+      "index": 3,
+      "source_image_index": 1,
+      "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\INVITATION_KIT\\01.jpg",
+      "crop": {
+        "x": 0,
+        "y": 1960,
+        "w": 720,
+        "h": 1100,
+        "original_width": 720,
+        "original_height": 3420
+      },
+      "sha256": "3d9d5e9d45eaa7a10d554c8f56640436cf7f1583f616d8f5b303fbd734a7ef6d",
+      "label": "图1 块3 (y=1960-3060)"
+    },
+    {
+      "index": 4,
+      "source_image_index": 1,
+      "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\INVITATION_KIT\\01.jpg",
+      "crop": {
+        "x": 0,
+        "y": 2940,
+        "w": 720,
+        "h": 480,
+        "original_width": 720,
+        "original_height": 3420
+      },
+      "sha256": "04074f0b2b6998ecb3c00e8368bb5c51fdfb7c1169c4d4b1a9151921d04c3e97",
+      "label": "图1 块4 (y=2940-3420)"
+    }
+  ],
+  "image_coverage": {
+    "complete": true,
+    "total_tiles": 4,
+    "max_tiles_budget": 10,
+    "tile_height": 1100,
+    "overlap": 120,
+    "uncovered_regions": []
+  },
+  "image_warnings": [
+    "model_call_failed: network_error: RemoteProtocolError: Server disconnected without sending a response."
+  ],
+  "raw_response_ref": "network_error: RemoteProtocolError: Server disconnected without sending a response.",
+  "html_evidence": null,
+  "html_source": null,
+  "html_collected_at": null,
+  "html_price_verified": false,
+  "html_variants_source": null,
+  "conflicts": [],
+  "needs_review": false,
+  "model_used": null,
+  "prompt_tokens": null,
+  "completion_tokens": null,
+  "total_tokens": null,
+  "cost_usd": null
+}

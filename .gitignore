@@ -8,4 +8,6 @@ __pycache__/
 .env.*
 !.env.example
 *.log
-.DS_Store
+.DS_Storevibecoding/output/
+**/downloaded_images_v2/
+*.rar

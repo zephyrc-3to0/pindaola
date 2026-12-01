@@ -1,0 +1,581 @@
+[
+  {
+    "product_id": 1,
+    "official_product_id": 29726,
+    "name": "PHOTO SET",
+    "price_krw": null,
+    "package_contents": "明信片8张＋折叠海报1张＋拍立得卡1张",
+    "components": [
+      {
+        "name": "Postcard",
+        "qty": 8,
+        "unit": "pcs"
+      },
+      {
+        "name": "Folded Poster",
+        "qty": 1,
+        "unit": "pc"
+      },
+      {
+        "name": "Polaroid",
+        "qty": 1,
+        "unit": "pc"
+      }
+    ],
+    "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+    "selection_rule": "成员版展示；实际可选项待结算页核实",
+    "material_size_weight": null,
+    "business_type_suggestion": "member_variant",
+    "detail_note": "套装固定3类共10件",
+    "model_status": "parsed",
+    "machine_check_status": "passed",
+    "human_review_status": "pending",
+    "fields": {
+      "selection_rule": {
+        "value": "成员版展示；实际可选项待结算页核实",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "detail_note": {
+        "value": "套装固定3类共10件",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "shown_variants": {
+        "value": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "material_size_weight": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "name": {
+        "value": "PHOTO SET",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "business_type_suggestion": {
+        "value": "member_variant",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "package_contents": {
+        "value": "明信片8张＋折叠海报1张＋拍立得卡1张",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "price_krw": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "components": {
+        "value": [
+          {
+            "name": "Postcard",
+            "qty": 8,
+            "unit": "pcs"
+          },
+          {
+            "name": "Folded Poster",
+            "qty": 1,
+            "unit": "pc"
+          },
+          {
+            "name": "Polaroid",
+            "qty": 1,
+            "unit": "pc"
+          }
+        ],
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      }
+    },
+    "validation_errors": [],
+    "field_errors": [],
+    "tile_manifest": [
+      {
+        "index": 1,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\PHOTO_SET\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 3040
+        },
+        "sha256": "4a6e306459decb56d5b36b3a1bcf5b830041fa61717254546e656e085e5bc371",
+        "label": "图1 块1 (y=0-1100)"
+      },
+      {
+        "index": 2,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\PHOTO_SET\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 980,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 3040
+        },
+        "sha256": "2e32ae23642550fee013c755b636bc683f8d8b4466181a68dde27adfd6da146f",
+        "label": "图1 块2 (y=980-2080)"
+      },
+      {
+        "index": 3,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\PHOTO_SET\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 1960,
+          "w": 720,
+          "h": 1080,
+          "original_width": 720,
+          "original_height": 3040
+        },
+        "sha256": "02be4461a1f4e584248479d0f9b4b60792d21447373281098965c70b3fe65faa",
+        "label": "图1 块3 (y=1960-3040)"
+      }
+    ],
+    "image_coverage": {
+      "complete": true,
+      "total_tiles": 3,
+      "max_tiles_budget": 10,
+      "tile_height": 1100,
+      "overlap": 120,
+      "uncovered_regions": []
+    },
+    "image_warnings": [],
+    "raw_response_ref": null,
+    "model_used": "Qwen/Qwen3.5-35B-A3B",
+    "prompt_tokens": 3016,
+    "completion_tokens": 867,
+    "total_tokens": 3883,
+    "cost_usd": null
+  },
+  {
+    "product_id": 2,
+    "official_product_id": 29727,
+    "name": "RANDOM TRADING CARD_A ver.",
+    "price_krw": null,
+    "package_contents": "Concept Photo Card 1张＋Photo Card 1张",
+    "components": [
+      {
+        "name": "Concept Photo Card",
+        "qty": 1
+      },
+      {
+        "name": "Photo Card",
+        "qty": 1
+      }
+    ],
+    "shown_variants": "RENJUN / JENO / HAECHAN / MARK / YANGYANG / HENDERY",
+    "selection_rule": "随机抽取 (Random)",
+    "material_size_weight": null,
+    "business_type_suggestion": "random_set",
+    "detail_note": "每套包含2张随机卡片：1张概念照卡和1张照片卡",
+    "model_status": "parsed",
+    "machine_check_status": "passed",
+    "human_review_status": "pending",
+    "fields": {
+      "selection_rule": {
+        "value": "随机抽取 (Random)",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "detail_note": {
+        "value": "每套包含2张随机卡片：1张概念照卡和1张照片卡",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "shown_variants": {
+        "value": "RENJUN / JENO / HAECHAN / MARK / YANGYANG / HENDERY",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "material_size_weight": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "name": {
+        "value": "RANDOM TRADING CARD_A ver.",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "business_type_suggestion": {
+        "value": "random_set",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "package_contents": {
+        "value": "Concept Photo Card 1张＋Photo Card 1张",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "price_krw": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "components": {
+        "value": [
+          {
+            "name": "Concept Photo Card",
+            "qty": 1
+          },
+          {
+            "name": "Photo Card",
+            "qty": 1
+          }
+        ],
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      }
+    },
+    "validation_errors": [],
+    "field_errors": [],
+    "tile_manifest": [
+      {
+        "index": 1,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TRADING_CARD_A_ver\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 2135
+        },
+        "sha256": "540b8521417cfafa128984bb0b62075d80e78bd6a8f142183a4cfa1c6ffe8b2b",
+        "label": "图1 块1 (y=0-1100)"
+      },
+      {
+        "index": 2,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TRADING_CARD_A_ver\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 980,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 2135
+        },
+        "sha256": "e2b9c47c87f959f39c81a7bfa1315d1fd66755d1c0056ddc40054dd6e404a51b",
+        "label": "图1 块2 (y=980-2080)"
+      },
+      {
+        "index": 3,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TRADING_CARD_A_ver\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 1960,
+          "w": 720,
+          "h": 175,
+          "original_width": 720,
+          "original_height": 2135
+        },
+        "sha256": "eef65dc8cdf894d8711ea9e06e2b66e5e979cf975869f34b7f6a6d7316a91600",
+        "label": "图1 块3 (y=1960-2135)"
+      }
+    ],
+    "image_coverage": {
+      "complete": true,
+      "total_tiles": 3,
+      "max_tiles_budget": 10,
+      "tile_height": 1100,
+      "overlap": 120,
+      "uncovered_regions": []
+    },
+    "image_warnings": [],
+    "raw_response_ref": null,
+    "model_used": "Qwen/Qwen3.5-35B-A3B",
+    "prompt_tokens": 2381,
+    "completion_tokens": 2255,
+    "total_tokens": 4636,
+    "cost_usd": null
+  },
+  {
+    "product_id": 3,
+    "official_product_id": 29749,
+    "name": "RANDOM TIN CASE KEYRING",
+    "price_krw": null,
+    "package_contents": "1pc out of 6pcs (Random)",
+    "components": [
+      {
+        "name": "TIN CASE KEYRING",
+        "qty": 1
+      }
+    ],
+    "shown_variants": "6 designs (White Dog, White Puppy, Brown Bear, Pink Rabbit, Yellow Character, White Round Character)",
+    "selection_rule": "Random selection from 6 designs",
+    "material_size_weight": null,
+    "business_type_suggestion": "single",
+    "detail_note": "Single item purchase with random design from 6 variants",
+    "model_status": "parsed",
+    "machine_check_status": "passed",
+    "human_review_status": "pending",
+    "fields": {
+      "selection_rule": {
+        "value": "Random selection from 6 designs",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "detail_note": {
+        "value": "Single item purchase with random design from 6 variants",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "shown_variants": {
+        "value": "6 designs (White Dog, White Puppy, Brown Bear, Pink Rabbit, Yellow Character, White Round Character)",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "material_size_weight": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "name": {
+        "value": "RANDOM TIN CASE KEYRING",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "business_type_suggestion": {
+        "value": "single",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "package_contents": {
+        "value": "1pc out of 6pcs (Random)",
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "price_krw": {
+        "value": null,
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      },
+      "components": {
+        "value": [
+          {
+            "name": "TIN CASE KEYRING",
+            "qty": 1
+          }
+        ],
+        "source": null,
+        "evidence": null,
+        "confidence": null,
+        "field_errors": [],
+        "machine_check_status": "passed",
+        "human_review_status": "pending"
+      }
+    },
+    "validation_errors": [],
+    "field_errors": [],
+    "tile_manifest": [
+      {
+        "index": 1,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TIN_CASE_KEYRING\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 4129
+        },
+        "sha256": "737a8d71bcbca754942b4038cf6135e6726202f778a1426c05aa02f53a176d89",
+        "label": "图1 块1 (y=0-1100)"
+      },
+      {
+        "index": 2,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TIN_CASE_KEYRING\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 980,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 4129
+        },
+        "sha256": "ee6c57cadda3940fe85a49cbb0f6984714ce3782c59f692aabcf92714a1c2a2b",
+        "label": "图1 块2 (y=980-2080)"
+      },
+      {
+        "index": 3,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TIN_CASE_KEYRING\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 1960,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 4129
+        },
+        "sha256": "9b9c91f4027aad42c566b9439961c0137f2026dae6c0ef68f1ba6eef94002cab",
+        "label": "图1 块3 (y=1960-3060)"
+      },
+      {
+        "index": 4,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TIN_CASE_KEYRING\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 2940,
+          "w": 720,
+          "h": 1100,
+          "original_width": 720,
+          "original_height": 4129
+        },
+        "sha256": "8951d15dc44b46679bb11c53a362e3b479a58dfb864535aaf9c95c39b5aaac06",
+        "label": "图1 块4 (y=2940-4040)"
+      },
+      {
+        "index": 5,
+        "source_image_index": 1,
+        "source_image_path": "D:\\Desktop\\课程\\项目：ai拼车助手\\vibecoding\\pindao_collector\\downloaded_images_v2\\RANDOM_TIN_CASE_KEYRING\\01.jpg",
+        "crop": {
+          "x": 0,
+          "y": 3920,
+          "w": 720,
+          "h": 209,
+          "original_width": 720,
+          "original_height": 4129
+        },
+        "sha256": "a48218079b1f0cdcafbd5da6d28ee9716e1a445cfd616deb430cbe8e90f7a88b",
+        "label": "图1 块5 (y=3920-4129)"
+      }
+    ],
+    "image_coverage": {
+      "complete": true,
+      "total_tiles": 5,
+      "max_tiles_budget": 10,
+      "tile_height": 1100,
+      "overlap": 120,
+      "uncovered_regions": []
+    },
+    "image_warnings": [],
+    "raw_response_ref": null,
+    "model_used": "Qwen/Qwen3.5-35B-A3B",
+    "prompt_tokens": 3973,
+    "completion_tokens": 1514,
+    "total_tokens": 5487,
+    "cost_usd": null
+  }
+]

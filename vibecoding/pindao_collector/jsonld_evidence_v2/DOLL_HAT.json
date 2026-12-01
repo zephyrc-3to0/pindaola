@@ -1,0 +1,62 @@
+{
+  "source": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-doll-hat/29742/category/3150/display/1/",
+  "product_name": "DOLL HAT",
+  "type": "ProductGroup",
+  "name_raw": "<em>NCT ​D​REAM ​[DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] </em>[PRE-ORDER] DOLL HAT",
+  "name_clean": "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT",
+  "price_krw": 17000,
+  "variants_count": 6,
+  "member_names": [
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT RENJUN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT JENO",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT HAECHAN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT JAEMIN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT CHENLE",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] DOLL HAT JISUNG"
+  ],
+  "member_names_short": [
+    "RENJUN",
+    "JENO",
+    "HAECHAN",
+    "JAEMIN",
+    "CHENLE",
+    "JISUNG"
+  ],
+  "variant_prices": [
+    {
+      "variant": "RENJUN",
+      "price": 17000
+    },
+    {
+      "variant": "JENO",
+      "price": 17000
+    },
+    {
+      "variant": "HAECHAN",
+      "price": 17000
+    },
+    {
+      "variant": "JAEMIN",
+      "price": 17000
+    },
+    {
+      "variant": "CHENLE",
+      "price": 17000
+    },
+    {
+      "variant": "JISUNG",
+      "price": 17000
+    }
+  ],
+  "price_consistent": true,
+  "offers_prices": [
+    17000,
+    17000,
+    17000,
+    17000,
+    17000,
+    17000
+  ],
+  "hash": "ec0049528fa2",
+  "collected_at": "2026-11-27T08:05:22.930040+00:00"
+}

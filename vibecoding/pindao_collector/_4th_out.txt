@@ -1,0 +1,57 @@
+﻿============================================================
+第四件独立商品(纯视觉): INVITATION KIT (oid=29729)
+============================================================
+图片: 1 张 → tile 切分
+
+【参考字段（仅评估用，不喂模型）】
+  name: INVITATION KIT
+  price_krw: 25000
+  package_contents: 照片道具1件＋邀请卡1张＋鼠标垫1个＋证件照2张
+  shown_variants: RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG
+  selection_rule: 成员版展示；实际可选项待结算页核实
+  material_size_weight: ACRYLIC/PVC/PP/PAPER；道具5×18cm、邀请卡9×13cm、鼠标垫8×8cm、证件照3.5×4.5cm；35g
+
+────────────────────────────────────────────────────────────
+调用 ModelScope ...
+────────────────────────────────────────────────────────────
+耗时: 13621ms
+model_status: parsed
+machine_check_status: passed
+needs_review: False
+tiles: 4  coverage.complete=True
+tokens: prompt=3373 comp=1394
+
+【字段对比】
+  name:
+    参考:  INVITATION KIT
+    模型:  INVITATION KIT
+  price_krw:
+    参考:  25000
+    模型:  None
+  package_contents:
+    参考:  照片道具1件＋邀请卡1张＋鼠标垫1个＋证件照2张
+    模型:  Photo Prop 1张＋Invitation Card 1张＋Mouse Pad 1张＋ID Photo 2张
+  shown_variants:
+    参考:  RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG
+    模型:  RENJUN / JENO / HAECCHAN / JAEMIN / CHENLE / JISUNG
+  selection_rule:
+    参考:  成员版展示；实际可选项待结算页核实
+    模型:  成员版展示；实际可选项待结算页核实
+
+conflicts: 0
+
+────────────────────────────────────────────────────────────
+核心准确率: 100.0% (1/1)
+覆盖率: 100.0% (4/4)
+四分类: exact=0 partial=1 wrong=0 unknown=0
+python.exe : Traceback (most recent call last):
+所在位置 行:15 字符: 2318
++ ... collector"; & "C:\Users\Lenovo\miniconda3\python.exe" run_fourth_test ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "D:\Desktop\课程\项目：ai拼车助手\vibecoding\pindao_collector\run_fourth_test_v2.py", line 80, in <module>
+    print(f"  [{fj.category.value.upper():7s}] {fj.field:22s} {fj.detail}")
+                ^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'value'

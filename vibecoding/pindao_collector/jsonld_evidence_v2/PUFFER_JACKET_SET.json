@@ -1,0 +1,62 @@
+{
+  "source": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-puffer-j/29733/category/3150/display/1/",
+  "product_name": "PUFFER JACKET SET",
+  "type": "ProductGroup",
+  "name_raw": "<em>NCT ​D​REAM ​[DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] </em>[PRE-ORDER] PUFFER JACKET SET",
+  "name_clean": "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET",
+  "price_krw": 130000,
+  "variants_count": 6,
+  "member_names": [
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET RENJUN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET JENO",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET HAECHAN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET JAEMIN",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET CHENLE",
+    "NCT DREAM [DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS] [PRE-ORDER] PUFFER JACKET SET JISUNG"
+  ],
+  "member_names_short": [
+    "RENJUN",
+    "JENO",
+    "HAECHAN",
+    "JAEMIN",
+    "CHENLE",
+    "JISUNG"
+  ],
+  "variant_prices": [
+    {
+      "variant": "RENJUN",
+      "price": 130000
+    },
+    {
+      "variant": "JENO",
+      "price": 130000
+    },
+    {
+      "variant": "HAECHAN",
+      "price": 130000
+    },
+    {
+      "variant": "JAEMIN",
+      "price": 130000
+    },
+    {
+      "variant": "CHENLE",
+      "price": 130000
+    },
+    {
+      "variant": "JISUNG",
+      "price": 130000
+    }
+  ],
+  "price_consistent": true,
+  "offers_prices": [
+    130000,
+    130000,
+    130000,
+    130000,
+    130000,
+    130000
+  ],
+  "hash": "5c8a5fbc4aae",
+  "collected_at": "2026-11-27T08:02:37.076474+00:00"
+}
