@@ -39,6 +39,11 @@
   - **审核台分屏布局**：左侧证据区顶部加 iframe 内嵌官方商品页（detail_page_url），sandbox 限制；保留「新窗口打开 ↗」兜底按钮。
   - 历史草稿兼容：旧草稿含 chinese_summary 时遍历 REVIEW_FIELDS 自动忽略不报错。
   - 验证：后端导入 OK（PARSE_FIELDS / REVIEW_FIELDS / LOW_RISK / PROMPT_VERSION 正确）；前端生产构建通过；test:all 全绿。
+- **来源白名单扩容已落地（2026-12-02，YG/JYP 泛化测试前置）**：
+  - `pindao_collector/security.py` DEFAULT_ALLOWED_DOMAINS 新增 9 个 K-pop 官方商店主域：ygselect.com（YG）、thejypshop.com（JYP）、shop.weverse.io（HYBE，已有）、starship-square.com（STARSHIP）、cubee.co.kr（CUBE）、fncstore.com（FNC）、bizent.co.kr（RBW）、kqshop.kr（KQ）、vlast.com（PLAVE）。domain_allowed 已支持子域匹配（host.endswith("." + d)），主域即覆盖 m/en/cn/jp 等子域。
+  - 前端文案同步：SquarePage 投稿弹窗来源说明更新为「SM/YG/JYP/HYBE/STARSHIP/CUBE/FNC/RBW/KQ/PLAVE 等官方商城」；SubmissionAdminPanel 受理页 placeholder 更新为多站示例。
+  - 验证：白名单单元测试通过（9 个新站全部放行、子域 m/en 匹配正常、evil.com 正确拒绝）；前端 test:all 全绿。
+  - 待办：各站页面结构不同，采集/提取适配按泛化测试结果另行排期；白名单只解决「能投稿」。
 - **改动 6 修复已落地（2026-12-02）：商品信息提取器未命中真实页面结构**。回归实测发现 material_size_spec/package_contents/random_attribute 仍为空，根因是提取器只遍历 table/dl 结构，未命中真实 SM 详情页「상품정보」纯文本逐行结构：
   - 重写 `product_info_extractor.py`：新增纯文本兜底（定位「상품정보」容器或全文 innerText，按行匹配「韩文标签 : 值」，遇 [주의사항]/배송/교환 等模板区块标题即停止）；扩展键表（판매원→manufacturer、제조국/원산지→origin、제조 연월→manufactured_at、상품→product_name）；상품 行含「랜덤」记 random_hint=true，「(1pc)」记 quantity_hint。
   - 证据门禁（`parse_worker.py`）：入队前校验 product_info.json 存在且 fields 非空，缺失商品标 `evidence_missing` 跳过模型调用（status=blocked），不再静默解析出全空字段。

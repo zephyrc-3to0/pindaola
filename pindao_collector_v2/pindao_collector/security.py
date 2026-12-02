@@ -13,21 +13,36 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 # 默认允许的目标域名（官方来源）。可通过 SecurityConfig.allowed_domains 覆盖。
+# 2026-12-02 扩容：YG/JYP/HYBE/STARSHIP/CUBE/FNC/RBW/KQ/PLAVE 等 K-pop 官方商店。
+# domain_allowed 支持子域匹配（host.endswith("." + d)），故主域即可覆盖 m/en/cn/jp 等子域。
 DEFAULT_ALLOWED_DOMAINS = frozenset({
+    # SM
     "smtownandstore.com",
-    "m.smtownandstore.com",
-    "en.smtownandstore.com",
-    "cn.smtownandstore.com",
-    "m.cn.smtownandstore.com",
-    "x.com",
-    "twitter.com",
-    "mobile.twitter.com",
-    "linktr.ee",
-    "weverse.io",
-    "shop.weverse.io",
     "smtown.com",
     "nct-jp.net",
-    "www.nct-jp.net",
+    # X / Twitter / Linktree（活动入口）
+    "x.com",
+    "twitter.com",
+    "linktr.ee",
+    # HYBE 系
+    "weverse.io",
+    "shop.weverse.io",
+    # YG SELECT
+    "ygselect.com",
+    # JYP SHOP
+    "thejypshop.com",
+    # STARSHIP SQUARE
+    "starship-square.com",
+    # CUBEE（CUBE）
+    "cubee.co.kr",
+    # FNC STORE
+    "fncstore.com",
+    # BIZENT（RBW）
+    "bizent.co.kr",
+    # KQ SHOP
+    "kqshop.kr",
+    # VLAST（PLAVE）
+    "vlast.com",
 })
 
 _PRIVATE_NETS = [

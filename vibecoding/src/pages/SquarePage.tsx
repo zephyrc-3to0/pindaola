@@ -413,7 +413,7 @@ export function SquarePage({ initialQuery = '' }: { initialQuery?: string }) {
                   data-testid="submit-event-url"
                 />
                 <span className="mt-1 block text-[11px] leading-5 text-muted">
-                  仅支持 HTTPS 官方来源（SMTOWN 商城、X / Weverse 官方账号等）；不支持的网站会被服务端拒绝。
+                  仅支持 HTTPS 官方来源（SM/YG/JYP/HYBE/STARSHIP/CUBE/FNC/RBW/KQ/PLAVE 等官方商城、X / Weverse 官方账号等）；不支持的网站会被服务端拒绝。
                 </span>
               </label>
               <label className="block">

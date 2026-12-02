@@ -360,7 +360,7 @@ export function SubmissionAdminPanel() {
                 className={inputClass}
                 value={supplement.url}
                 onChange={(event) => setSupplement((current) => current ? { ...current, url: event.target.value } : current)}
-                placeholder="https://m.smtownandstore.com/product/list_thumb.html?cate_no=..."
+                placeholder="https://m.smtownandstore.com/... 或 https://www.ygselect.com/... 等官方商城分类页"
                 inputMode="url"
               />
             </label>
