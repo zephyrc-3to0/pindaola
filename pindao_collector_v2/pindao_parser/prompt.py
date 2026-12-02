@@ -7,18 +7,19 @@ from __future__ import annotations
 
 from typing import Optional
 
-PROMPT_VERSION = "2026-12-02-v3"
+PROMPT_VERSION = "2026-12-02-v4"
 
 # 允许提取的字段（与 schemas.PARSE_FIELDS 对齐），prompt 中明确列出，避免模型自创字段。
-# 2026-12-02 改动 2：移除 selection_rule；新增 chinese_summary。
+# 2026-12-02 小修：chinese_summary 移除（字段值保留韩文原文，不做中译）。
 _EXTRACTED_FIELDS_DESC = """
 - name: 商品短名称（去掉活动/PO UP/PRE-ORDER 等前缀，保留版本如 A ver.）
 - price_krw: 官网韩元参考价，整数（去掉逗号和"원"）；未标注则 null
-- package_contents: 套装组成，数组，每项 {"item": 品名, "quantity": 整数或 null}
+- package_contents: 套装组成，数组，每项 {"item": 品名韩文原文, "quantity": 整数或 null}；
+  商品名含 SET 或 상품정보 的 상품 行含 구성/SET 时必须给出组成清单；
+  单品无组成信息时填单品本身（item=商品名原文，quantity=1），不得留空
 - shown_variants: 展示的成员版本或商品款式（如 "A版" 或 "RENJUN / JENO / ..."）
-- random_attribute: 页面明确标注的随机属性（如"随机"、"랜덤"）；无则 null
-- chinese_summary: 中文摘要——把本商品的韩文名称、规格、购买规则忠实翻译成中文（一句话 60 字内）；只翻译不改编、不增删内容；无法翻译时为 null
-- material_size_spec: 材质、尺寸、重量等基础规格原文
+- random_attribute: 页面明确标注的随机属性（如"随机"、"랜덤"、"RANDOM"）；无则 null
+- material_size_spec: 材质、尺寸、重量等基础规格原文（韩文原文，不翻译）
 - detail_image_refs: 本结论所依据的详情长图序号数组（如 [1,2]）
 """
 
@@ -35,7 +36,7 @@ _ANTI_HALLUCINATION = (
     "不得暗示集齐保证。\n"
     "3. 套装数量只有在页面明确写出件数时才能给出 quantity；看不到数量时 quantity=null。\n"
     "4. 任何字段若无来源原文支撑，value 必须为 null，不得根据常识或参考资料猜测。\n"
-    "5. chinese_summary 只做忠实翻译，不得加入原文没有的促销或购买建议。"
+    "5. 字段值保留韩文原文（材质、组成、规格等不翻译），evidence 引用对应原文行。"
 )
 
 
@@ -79,9 +80,8 @@ def build_user_prompt(
             "【官方商品信息文字区（상품정보，韩文原文）】"
             "以下键值来自详情页文字区，不在长图里；"
             "material_size_spec / package_contents / shown_variants "
-            "优先从这段文本提取并翻译为中文，source 写 'page_text'，"
-            "evidence 引用对应韩文原文；"
-            "同时请把这些韩文内容忠实翻译成一句中文摘要写入 chinese_summary：\n"
+            "优先从这段文本提取（字段值保留韩文原文，不做翻译），"
+            "source 写 'page_text'，evidence 引用对应韩文原文行：\n"
             f"{product_info_text}"
         )
     if tile_labels:

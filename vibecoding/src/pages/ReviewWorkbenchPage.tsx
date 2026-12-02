@@ -23,7 +23,6 @@ const FIELD_LABELS: Record<ReviewField, string> = {
   package_contents: '商品组成',
   shown_variants: '展示款式',
   random_attribute: '随机属性',
-  chinese_summary: '中文摘要',
   material_size_spec: '材质 / 尺寸 / 规格',
 }
 
@@ -574,19 +573,6 @@ export function ReviewWorkbenchPage() {
                     </p>
                   </div>
 
-                  {/* 改动 2：中文摘要与韩文对照 */}
-                  {Boolean(product.draft?.chinese_summary) && (
-                    <div className="mt-3 rounded-lg bg-sageSoft/40 p-3 text-xs leading-5">
-                      <p className="font-bold text-sageDeep">中文摘要</p>
-                      <p className="mt-1 text-bark">{String(product.draft.chinese_summary ?? '—')}</p>
-                      {Boolean(product.ai_snapshot?.material_size_spec?.value) && (
-                        <p className="mt-1 text-muted">
-                          韩文原文：{String(product.ai_snapshot?.material_size_spec?.value)}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button size="sm" loading={busy} onClick={batchConfirmLowRisk}>
                       一键批量确认低风险字段（{lowRisk.size}）
@@ -605,8 +591,33 @@ export function ReviewWorkbenchPage() {
                 </Card>
 
                 <div className="grid gap-4 xl:grid-cols-2">
-                  {/* 左侧：官方原始证据 */}
+                  {/* 左侧：官方原始证据 + 内嵌商品页 */}
                   <div className="space-y-4">
+                    {/* 分屏布局：iframe 内嵌官方商品页（禁止 iframe 时降级为证据查看器） */}
+                    {product.detail_page_url && (
+                      <Card className="p-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-bold text-ink">官方商品页（内嵌对照）</h3>
+                          <a
+                            className="text-xs text-primary underline"
+                            href={product.detail_page_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            新窗口打开 ↗
+                          </a>
+                        </div>
+                        <div className="mt-2 h-[420px] overflow-hidden rounded-lg border border-cream bg-white">
+                          <iframe
+                            src={product.detail_page_url}
+                            className="h-full w-full"
+                            title="官方商品页"
+                            sandbox="allow-same-origin allow-scripts"
+                          />
+                        </div>
+                      </Card>
+                    )}
+
                     <Card className="p-4">
                       <h3 className="text-sm font-bold text-ink">官方详情原图（只读）</h3>
                       <div className="mt-3 max-h-[420px] space-y-3 overflow-y-auto pr-1">

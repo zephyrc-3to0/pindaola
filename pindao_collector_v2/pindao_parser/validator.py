@@ -309,9 +309,7 @@ def validate_product(
     # --- shown_variants / random_attribute 反猜测（改动 2：selection_rule 已移除）---
     shown = raw_fields["shown_variants"]
     rand = raw_fields["random_attribute"]
-    summary = raw_fields["chinese_summary"]
     _set_status(shown, confirmed_ok=True)
-    _set_status(rand, confirmed_ok=True)
 
     # selection_rule 反猜测规则已随字段移除（2026-12-02）。
     # 不允许把"六款随机"解释为"购买保证集齐"
@@ -321,10 +319,9 @@ def validate_product(
             "random_attribute must not imply guaranteed complete set")
     _set_status(rand, confirmed_ok=True)
 
-    # --- name / material_size_spec / chinese_summary ---
+    # --- name / material_size_spec ---
     _set_status(raw_fields["name"], confirmed_ok=True)
     _set_status(raw_fields["material_size_spec"], confirmed_ok=True)
-    _set_status(summary, confirmed_ok=True)
 
     # 汇总字段错误
     field_err_summary: list[str] = []
@@ -382,7 +379,6 @@ def validate_product(
         package_contents=raw_fields["package_contents"],
         shown_variants=raw_fields["shown_variants"],
         random_attribute=raw_fields["random_attribute"],
-        chinese_summary=raw_fields["chinese_summary"],
         material_size_spec=raw_fields["material_size_spec"],
         detail_image_refs=raw_fields["detail_image_refs"],
         model=model_name,

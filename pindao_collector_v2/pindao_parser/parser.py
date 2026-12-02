@@ -220,11 +220,17 @@ def parse_product(
                     elif info.get("raw_text"):
                         product_line = info["raw_text"].split("\n")[0][:120]
                     model_val = parsed.random_attribute.value
+                    # 归一化：模型输出 RANDOM/랜덤/随机 等一律归为「随机」
+                    def _norm_random(v) -> bool:
+                        if v is None:
+                            return False
+                        s = str(v).lower()
+                        return "랜덤" in s or "random" in s or "随机" in s
                     if model_val is None:
                         parsed.random_attribute.value = "随机"
                         parsed.random_attribute.source = "page_text"
                         parsed.random_attribute.evidence = product_line or "random_hint from product_info"
-                    elif "랜덤" not in str(model_val) and "random" not in str(model_val).lower():
+                    elif not _norm_random(model_val):
                         # 模型填了非随机，但文本证据显示随机 → 冲突，程序值为准
                         parsed.conflicts.append({
                             "field": "random_attribute",
@@ -237,7 +243,9 @@ def parse_product(
                         parsed.random_attribute.source = "page_text"
                         parsed.random_attribute.evidence = product_line or "random_hint from product_info"
                         parsed.needs_review = True
-                    # 模型已填「随机」类 → 保持不变（一致）
+                    else:
+                        # 模型已填随机类 → 归一为「随机」保持统一
+                        parsed.random_attribute.value = "随机"
         except Exception as e:
             parsed.image_warnings.append(f"product_info_load_failed: {type(e).__name__}: {str(e)[:120]}")
 

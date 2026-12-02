@@ -31,6 +31,14 @@
   2. **随机属性程序直填**：parser.py 模型输出后，product_info 的 hints.random_hint=true 时 random_attribute 直接程序填「随机」（evidence 引用文字原文行，source=page_text）；模型漏填则程序补、模型填了非随机则以程序值为准并记 conflict（text_evidence_wins）+ needs_review；模型已填随机则保持不变。
   3. **死代码清理**：删除 pindao_collector/parser.py（阶段 1A stub，含已删 selection_rule 与过时字段名 material_size_weight/business_type，无任何代码 import）；__init__.py 注释更新指向 pindao_parser/。
   - 验证：单元测试通过（LOW_RISK 不含 shown_variants、随机程序直填 value=随机 source=page_text、模型非随机时 conflict+needs_review）；前端 test:all 全绿；后端导入 OK。
+- **翻译移除小修已落地（2026-12-02 柔决定）**：先去掉翻译，字段值保留韩文原文：
+  - **移除 chinese_summary**：schemas.py PARSE_FIELDS + ParsedProduct 字段、prompt.py 字段清单与摘要指示、validator.py 摘要校验、review_schemas.py REVIEW_FIELDS/LOW_RISK_FIELDS、review_service.py publish payload、reviewApi.ts ReviewField 类型、ReviewWorkbenchPage.tsx FIELD_LABELS 与摘要对照块——全部移除；PROMPT_VERSION → 2026-12-02-v4。
+  - **prompt 改为保留韩文原文**：字段值（材质、组成、规格）不翻译，evidence 照常引用原文行；反猜测铁律第 5 条改为「字段值保留韩文原文」。
+  - **随机值归一化**：parser.py 随机程序直填加 `_norm_random`（RANDOM/랜덤/随机 一律归为「随机」）；模型已填随机类也归一为「随机」保持统一。
+  - **套装组成补强**：prompt 指示商品名含 SET 或 상품行含 구성/SET 时必须给出组成清单；单品无组成信息时填单品本身（item=商品名原文，quantity=1），不得留空。
+  - **审核台分屏布局**：左侧证据区顶部加 iframe 内嵌官方商品页（detail_page_url），sandbox 限制；保留「新窗口打开 ↗」兜底按钮。
+  - 历史草稿兼容：旧草稿含 chinese_summary 时遍历 REVIEW_FIELDS 自动忽略不报错。
+  - 验证：后端导入 OK（PARSE_FIELDS / REVIEW_FIELDS / LOW_RISK / PROMPT_VERSION 正确）；前端生产构建通过；test:all 全绿。
 - **改动 6 修复已落地（2026-12-02）：商品信息提取器未命中真实页面结构**。回归实测发现 material_size_spec/package_contents/random_attribute 仍为空，根因是提取器只遍历 table/dl 结构，未命中真实 SM 详情页「상품정보」纯文本逐行结构：
   - 重写 `product_info_extractor.py`：新增纯文本兜底（定位「상품정보」容器或全文 innerText，按行匹配「韩文标签 : 值」，遇 [주의사항]/배송/교환 等模板区块标题即停止）；扩展键表（판매원→manufacturer、제조국/원산지→origin、제조 연월→manufactured_at、상품→product_name）；상품 行含「랜덤」记 random_hint=true，「(1pc)」记 quantity_hint。
   - 证据门禁（`parse_worker.py`）：入队前校验 product_info.json 存在且 fields 非空，缺失商品标 `evidence_missing` 跳过模型调用（status=blocked），不再静默解析出全空字段。

@@ -61,7 +61,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export type ReviewField = 'name' | 'price_krw' | 'package_contents' | 'shown_variants' |
-  'random_attribute' | 'chinese_summary' | 'material_size_spec'
+  'random_attribute' | 'material_size_spec'
 export type FieldReviewStatus = 'pending' | 'confirmed' | 'revised' | 'unverifiable'
 
 export interface ReviewMeta {
