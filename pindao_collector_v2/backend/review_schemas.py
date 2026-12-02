@@ -21,8 +21,9 @@ REVIEW_FIELDS = [
 # （改动 2：selection_rule 已移除；shown_variants 仍高风险——成员款式影响凑套判断）
 HIGH_RISK_FIELDS = ["price_krw", "random_attribute", "package_contents", "shown_variants"]
 
-# 低风险字段：支持一键批量确认（名称、种类、材质尺寸、中文摘要）
-LOW_RISK_FIELDS = ["name", "shown_variants", "material_size_spec", "chinese_summary"]
+# 低风险字段：支持一键批量确认（名称、材质尺寸、中文摘要）
+# 改动 2 复核：shown_variants 仍高风险（成员款式影响凑套判断），不进批量确认
+LOW_RISK_FIELDS = ["name", "material_size_spec", "chinese_summary"]
 
 # 纠错原因分类（可导出纠错数据集）
 CORRECTION_CATEGORIES = [

@@ -207,6 +207,37 @@ def parse_product(
             if p.exists():
                 info = json.loads(p.read_text(encoding="utf-8"))
                 parsed.product_info_evidence = info
+                # --- 复核修复：随机属性程序直填（不依赖模型输出）---
+                # product_info 的 hints.random_hint=true（상품 行含「랜덤」）时，
+                # random_attribute 直接程序填充「随机」，evidence 引用文字原文行；
+                # 模型已填且一致则保留；模型填了非随机则以程序值为准并记 conflict 供审核。
+                hints = info.get("hints") or {}
+                if hints.get("random_hint") is True:
+                    product_line = ""
+                    fields = info.get("fields") or {}
+                    if "product_name" in fields:
+                        product_line = f"상품: {fields['product_name']}"
+                    elif info.get("raw_text"):
+                        product_line = info["raw_text"].split("\n")[0][:120]
+                    model_val = parsed.random_attribute.value
+                    if model_val is None:
+                        parsed.random_attribute.value = "随机"
+                        parsed.random_attribute.source = "page_text"
+                        parsed.random_attribute.evidence = product_line or "random_hint from product_info"
+                    elif "랜덤" not in str(model_val) and "random" not in str(model_val).lower():
+                        # 模型填了非随机，但文本证据显示随机 → 冲突，程序值为准
+                        parsed.conflicts.append({
+                            "field": "random_attribute",
+                            "model_value": model_val,
+                            "html_value": "随机",
+                            "resolution": "text_evidence_wins",
+                            "reason": "product_info_contains_랜덤_keyword",
+                        })
+                        parsed.random_attribute.value = "随机"
+                        parsed.random_attribute.source = "page_text"
+                        parsed.random_attribute.evidence = product_line or "random_hint from product_info"
+                        parsed.needs_review = True
+                    # 模型已填「随机」类 → 保持不变（一致）
         except Exception as e:
             parsed.image_warnings.append(f"product_info_load_failed: {type(e).__name__}: {str(e)[:120]}")
 

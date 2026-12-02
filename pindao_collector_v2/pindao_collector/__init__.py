@@ -6,7 +6,7 @@
     result = run_collection(CollectionRequest(...))
 
 本包只负责「采集」与「采集结果结构化」，不负责 AI 解析的真实模型调用；
-解析接口见 :mod:`pindao_collector.parser`，阶段 1A 为显式 stub，不假装已解析。
+AI 解析模块位于 pindao_parser/（独立包），此处的阶段 1A stub 已废弃删除。
 """
 from .contract import (
     CollectionRequest,
