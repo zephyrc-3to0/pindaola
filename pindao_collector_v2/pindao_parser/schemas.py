@@ -109,6 +109,9 @@ class ParsedProduct(BaseModel):
         False, description="HTML 价格是否与 AI 模型输出交叉验证一致")
     html_variants_source: Optional[str] = Field(
         None, description="变体来源：hasVariant / offers / None")
+    # 改动 6：商品信息文字区证据（상품정보 键值对原文，韩文）
+    product_info_evidence: Optional[dict] = Field(
+        None, description="采集时从详情页文字区提取的 소재/사이즈/중량/구성 键值对原文")
     conflicts: list[dict] = Field(
         default_factory=list, description="AI 输出与 HTML 结构化数据的冲突记录（双方值 + resolution）")
     needs_review: bool = Field(

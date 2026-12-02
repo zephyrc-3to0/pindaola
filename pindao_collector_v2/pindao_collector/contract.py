@@ -121,6 +121,9 @@ class DiscoveredProduct(BaseModel):
     price_krw: Optional[int] = None
     # HTML 结构化证据（阶段 2.5 新增）：采集时保存的 JSON-LD 路径；无 JSON-LD 时为 None
     html_evidence_path: Optional[str] = None
+    # 商品信息文字区证据（改动 6 新增）：상품정보 键值对（소재/사이즈/중량/구성 等）；
+    # 与 jsonld 同目录按商品隔离；无文字区时为 None
+    product_info_path: Optional[str] = None
     status: ProductStatus = "discovered"
     parse_status: Optional[str] = Field(None, description="解析阶段状态，如 parse_not_run / parsed / parse_failed")
     images: list[ProductImage] = Field(default_factory=list)

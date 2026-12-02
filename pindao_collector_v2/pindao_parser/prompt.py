@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-PROMPT_VERSION = "2026-11-27-v1"
+PROMPT_VERSION = "2026-12-02-v2"
 
 # 允许提取的字段（与 schemas.PARSE_FIELDS 对齐），prompt 中明确列出，避免模型自创字段。
 _EXTRACTED_FIELDS_DESC = """
@@ -61,6 +61,7 @@ def build_user_prompt(
     image_count: int,
     tile_labels: Optional[list[str]] = None,
     source_image_count: int = 0,
+    product_info_text: Optional[str] = None,
 ) -> str:
     lines = [
         "请解析下面这件官方商品的详情长图，提取结构化字段。",
@@ -69,6 +70,17 @@ def build_user_prompt(
         lines.append(f"页面已有商品标题：{full_name}")
     if detail_page_url:
         lines.append(f"商品详情页 URL：{detail_page_url}")
+    if product_info_text:
+        # 改动 6：商品信息文字区（상품정보）作为文本证据段
+        # 材质/尺寸/重量/组成/选项优先从这里提取，source 标 'page_text'
+        lines.append(
+            "【官方商品信息文字区（상품정보，韩文原文）】"
+            "以下键值来自详情页文字区，不在长图里；"
+            "material_size_spec / package_contents / shown_variants / selection_rule "
+            "优先从这段文本提取并翻译为中文，source 写 'page_text'，"
+            "evidence 引用对应韩文原文：\n"
+            f"{product_info_text}"
+        )
     if tile_labels:
         lines.append(
             f"详情长图已按纵向分段裁切为 {image_count} 个图块"

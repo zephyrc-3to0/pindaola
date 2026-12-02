@@ -151,14 +151,15 @@ def run_collection(
                 stats["images_failed"] += 1
                 continue
             try:
-                images, errs, html_path = collect_product_images(
+                images, errs, html_path, info_path = collect_product_images(
                     page, p.detail_page_url, adapter, opts,
                     request.task_id, out_root, limiter, p.product_key,
                 )
             except Exception as e:
-                images, errs, html_path = [], [f"collect exception: {str(e)[:140]}"], None
+                images, errs, html_path, info_path = [], [f"collect exception: {str(e)[:140]}"], None, None
             p.images = images
             p.html_evidence_path = html_path
+            p.product_info_path = info_path
             p.errors.extend(errs[:5])
             stats["images_downloaded_this_run"] += len(images)
             if images:

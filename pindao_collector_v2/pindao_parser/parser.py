@@ -88,6 +88,30 @@ def _tile_manifest(tiles: list[ImageInput]) -> list[dict]:
     ]
 
 
+def _load_product_info_text(product) -> Optional[str]:
+    """读取商品的 product_info.json，返回可加入 prompt 的韩文原文段。
+
+    改动 6 缺陷二：材质/尺寸/重量/组成/选项在「상품정보」文字区。
+    读取失败（无文件/损坏）返回 None，不阻断解析。
+    """
+    path = product.get("product_info_path") if isinstance(product, dict) else getattr(product, "product_info_path", None)
+    if not path:
+        return None
+    try:
+        p = Path(path)
+        if not p.exists():
+            return None
+        data = json.loads(p.read_text(encoding="utf-8"))
+        fields = data.get("fields") or {}
+        if not fields:
+            return None
+        # 拼成「字段: 原文」多行，保留韩文原文；模型负责翻译与字段归属
+        lines = [f"{k}: {v}" for k, v in fields.items() if v]
+        return "\n".join(lines)[:4000]
+    except Exception:
+        return None
+
+
 def parse_product(
     product,
     model_client: ModelClient,
@@ -126,9 +150,16 @@ def parse_product(
     tile_labels = [t.label or f"image:{t.index}" for t in tiles]
     src_count = len({t.source_image_index for t in tiles if t.source_image_index})
     system = build_system_prompt()
+
+    # --- 改动 6：商品信息文字区证据（상품정보）作为文本段加入 prompt ---
+    # 材质/尺寸/重量/组成/选项在文字区而非长图；读取 product_info.json，
+    # 把韩文原文作为证据段传给模型；material_size_spec / package_contents /
+    # shown_variants 优先从文本提取，source 标 'page_text'。
+    info_text = _load_product_info_text(product)
     user = build_user_prompt(full_name, detail_url, len(tiles),
                              tile_labels=tile_labels or None,
-                             source_image_count=src_count)
+                             source_image_count=src_count,
+                             product_info_text=info_text)
 
     resp = model_client.complete(
         system=system, user_text=user, images=tiles)
@@ -167,5 +198,16 @@ def parse_product(
         except Exception as e:
             # JSON-LD 加载失败不阻断解析；只记 warning
             parsed.image_warnings.append(f"html_structured_load_failed: {type(e).__name__}: {str(e)[:120]}")
+
+    # --- 改动 6：商品信息文字区证据挂到 parsed（供审核台区分文本证据 vs 图片证据）---
+    info_path = _g("product_info_path")
+    if info_path:
+        try:
+            p = Path(info_path)
+            if p.exists():
+                info = json.loads(p.read_text(encoding="utf-8"))
+                parsed.product_info_evidence = info
+        except Exception as e:
+            parsed.image_warnings.append(f"product_info_load_failed: {type(e).__name__}: {str(e)[:120]}")
 
     return parsed
