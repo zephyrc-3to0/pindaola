@@ -34,13 +34,15 @@ PARSE_PRODUCT_STATUSES = (
 ATTEMPT_STATUSES = ("success", "failed", "blocked")
 
 # 解析字段白名单（与 prompt / 校验器 / 参考数据对齐）
+# 2026-12-02 改动 2：selection_rule 移除（此类规则无法从官网可靠得出）；
+# 新增 chinese_summary（中文摘要，翻译不改编）。历史草稿中的 selection_rule 忽略不报错。
 PARSE_FIELDS = (
     "name",
     "price_krw",
     "package_contents",
     "shown_variants",
     "random_attribute",
-    "selection_rule",
+    "chinese_summary",
     "material_size_spec",
     "detail_image_refs",
 )
@@ -79,7 +81,8 @@ class ParsedProduct(BaseModel):
     package_contents: ParseField
     shown_variants: ParseField
     random_attribute: ParseField
-    selection_rule: ParseField
+    # 2026-12-02 改动 2：中文摘要（把韩文商品信息翻译成中文；翻译不改编）
+    chinese_summary: ParseField
     material_size_spec: ParseField
     detail_image_refs: ParseField
     # 元数据

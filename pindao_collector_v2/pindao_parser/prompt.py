@@ -7,16 +7,17 @@ from __future__ import annotations
 
 from typing import Optional
 
-PROMPT_VERSION = "2026-12-02-v2"
+PROMPT_VERSION = "2026-12-02-v3"
 
 # 允许提取的字段（与 schemas.PARSE_FIELDS 对齐），prompt 中明确列出，避免模型自创字段。
+# 2026-12-02 改动 2：移除 selection_rule；新增 chinese_summary。
 _EXTRACTED_FIELDS_DESC = """
 - name: 商品短名称（去掉活动/PO UP/PRE-ORDER 等前缀，保留版本如 A ver.）
 - price_krw: 官网韩元参考价，整数（去掉逗号和"원"）；未标注则 null
 - package_contents: 套装组成，数组，每项 {"item": 品名, "quantity": 整数或 null}
 - shown_variants: 展示的成员版本或商品款式（如 "A版" 或 "RENJUN / JENO / ..."）
 - random_attribute: 页面明确标注的随机属性（如"随机"、"랜덤"）；无则 null
-- selection_rule: 页面原文关于选择/随机的说明原文（仅摘录，不做推断）
+- chinese_summary: 中文摘要——把本商品的韩文名称、规格、购买规则忠实翻译成中文（一句话 60 字内）；只翻译不改编、不增删内容；无法翻译时为 null
 - material_size_spec: 材质、尺寸、重量等基础规格原文
 - detail_image_refs: 本结论所依据的详情长图序号数组（如 [1,2]）
 """
@@ -29,11 +30,12 @@ _FORBIDDEN = (
 _ANTI_HALLUCINATION = (
     "反猜测铁律：\n"
     "1. 图片展示六位成员，不等于买家可指定六位成员购买；除非页面明确写明可选成员，"
-    "否则 shown_variants 只写展示内容，selection_rule 不得写成'可指定成员'。\n"
+    "否则 shown_variants 只写展示内容，不得写成'可指定成员'。\n"
     "2. '六款随机/N款随机'不等于购买 N 份保证集齐；random_attribute 只写'随机'及原文，"
     "不得暗示集齐保证。\n"
     "3. 套装数量只有在页面明确写出件数时才能给出 quantity；看不到数量时 quantity=null。\n"
-    "4. 任何字段若无来源原文支撑，value 必须为 null，不得根据常识或参考资料猜测。"
+    "4. 任何字段若无来源原文支撑，value 必须为 null，不得根据常识或参考资料猜测。\n"
+    "5. chinese_summary 只做忠实翻译，不得加入原文没有的促销或购买建议。"
 )
 
 
@@ -76,9 +78,10 @@ def build_user_prompt(
         lines.append(
             "【官方商品信息文字区（상품정보，韩文原文）】"
             "以下键值来自详情页文字区，不在长图里；"
-            "material_size_spec / package_contents / shown_variants / selection_rule "
+            "material_size_spec / package_contents / shown_variants "
             "优先从这段文本提取并翻译为中文，source 写 'page_text'，"
-            "evidence 引用对应韩文原文：\n"
+            "evidence 引用对应韩文原文；"
+            "同时请把这些韩文内容忠实翻译成一句中文摘要写入 chinese_summary：\n"
             f"{product_info_text}"
         )
     if tile_labels:

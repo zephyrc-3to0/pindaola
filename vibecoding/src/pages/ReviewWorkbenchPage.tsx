@@ -23,7 +23,7 @@ const FIELD_LABELS: Record<ReviewField, string> = {
   package_contents: '商品组成',
   shown_variants: '展示款式',
   random_attribute: '随机属性',
-  selection_rule: '选择规则',
+  chinese_summary: '中文摘要',
   material_size_spec: '材质 / 尺寸 / 规格',
 }
 
@@ -315,16 +315,60 @@ export function ReviewWorkbenchPage() {
     [product, meta],
   )
 
+  const lowRisk = useMemo(
+    () => new Set<ReviewField>((product?.review_fields ?? []).filter((f) => !highRisk.has(f)) as ReviewField[]),
+    [product, highRisk],
+  )
+
+  // 高风险字段确认进度（顶部进度条用）
+  const highRiskProgress = useMemo<{ done: number; total: number; pct: number }>(() => {
+    const hr = Array.from(highRisk)
+    if (hr.length === 0) return { done: 0, total: 0, pct: 100 }
+    let done = 0
+    for (const f of hr) {
+      const st = product?.field_states?.[f]?.status
+      if (st === 'confirmed' || st === 'revised' || st === 'unverifiable') done++
+    }
+    return { done, total: hr.length, pct: Math.round((done / hr.length) * 100) }
+  }, [highRisk, product])
+
+  // 一键批量确认低风险字段（一次发多个 confirm decisions，后端写审计）
+  const batchConfirmLowRisk = () =>
+    run(async () => {
+      if (!activeTaskId || !activeProductKey || !product) return
+      const pending = Array.from(lowRisk).filter((f) => {
+        const st = product.field_states?.[f]?.status
+        return st === 'pending' || st === undefined
+      })
+      if (pending.length === 0) {
+        showToast('低风险字段已全部确认', 'success')
+        return
+      }
+      const decisions: FieldDecision[] = pending.map((f) => ({ field_name: f, action: 'confirm' }))
+      await reviewApi.saveFields(activeTaskId, activeProductKey, decisions)
+      await refreshAll()
+    }, `已批量确认 ${lowRisk.size} 个低风险字段（写入审计记录）`)
+
   // 机器校验/质量问题的去重展示列表（failed 绝不能被当作已通过）
+  // 改动 2：只展示与审核决策相关的提示（价格冲突、字段缺失、图片覆盖不全）；
+  // 纯技术错误（字段类型错误等）不展示在审核界面，只进日志/诊断区。
   const qualityIssues = useMemo(() => {
     const q = product?.ai_quality
     if (!q) return [] as string[]
-    return Array.from(new Set([
-      ...(q.machine_check_status === 'failed' ? ['machine_check_status = failed'] : []),
-      ...q.validation_errors,
-      ...q.field_errors,
-      ...q.image_warnings,
-    ]))
+    const decisionRelevant: string[] = []
+    if (q.machine_check_status === 'failed') decisionRelevant.push('机器校验未完全通过，请人工核对关键字段')
+    for (const ve of q.validation_errors) {
+      // 过滤纯技术错误（"field is not an object" 等），只保留审核相关提示
+      if (/incomplete|coverage|no images|no extracted|conflict/i.test(ve)) {
+        decisionRelevant.push(ve)
+      }
+    }
+    for (const fe of q.field_errors) {
+      if (/conflict|no supporting evidence|unverifiable/i.test(fe)) {
+        decisionRelevant.push(fe)
+      }
+    }
+    return Array.from(new Set(decisionRelevant))
   }, [product])
 
   if (needAuth) {
@@ -497,11 +541,57 @@ export function ReviewWorkbenchPage() {
                   <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
                     <span>参考价：{formatValue(product.draft?.price_krw)} KRW</span>
                     {product.detail_page_url && (
-                      <a className="text-primary underline" href={product.detail_page_url} target="_blank" rel="noreferrer">官方商品页</a>
+                      <a
+                        className="text-primary underline"
+                        href={product.detail_page_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        打开官方商品页 ↗
+                      </a>
                     )}
                   </div>
+
+                  {/* 改动 2：高风险字段确认进度条（全部确认后才能批准发布） */}
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-ink">高风险字段确认进度</span>
+                      <span className="text-muted">{String(highRiskProgress.done)} / {String(highRiskProgress.total)} 已确认</span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-cream">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all',
+                          highRiskProgress.pct === 100 ? 'bg-success' : 'bg-warning',
+                        )}
+                        style={{ width: `${highRiskProgress.pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {highRiskProgress.pct === 100
+                        ? '高风险字段已全部确认，可以批准发布。'
+                        : '高风险字段（价格 / 随机规则 / 套装组成 / 展示款式）需逐个确认，全部完成后才能发布。'}
+                    </p>
+                  </div>
+
+                  {/* 改动 2：中文摘要与韩文对照 */}
+                  {Boolean(product.draft?.chinese_summary) && (
+                    <div className="mt-3 rounded-lg bg-sageSoft/40 p-3 text-xs leading-5">
+                      <p className="font-bold text-sageDeep">中文摘要</p>
+                      <p className="mt-1 text-bark">{String(product.draft.chinese_summary ?? '—')}</p>
+                      {Boolean(product.ai_snapshot?.material_size_spec?.value) && (
+                        <p className="mt-1 text-muted">
+                          韩文原文：{String(product.ai_snapshot?.material_size_spec?.value)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" loading={busy} onClick={() => run(async () => {
+                    <Button size="sm" loading={busy} onClick={batchConfirmLowRisk}>
+                      一键批量确认低风险字段（{lowRisk.size}）
+                    </Button>
+                    <Button size="sm" variant="secondary" loading={busy} onClick={() => run(async () => {
                       await reviewApi.approveProduct(activeTaskId, product.product_key)
                       await refreshAll()
                     }, '商品已通过审核')}>通过该商品</Button>
@@ -571,7 +661,7 @@ export function ReviewWorkbenchPage() {
                     <Card className="p-4">
                       <h3 className="text-sm font-bold text-ink">字段审核</h3>
                       <p className="mt-1 text-xs leading-5 text-muted">
-                        高风险字段（随机属性 / 选择规则 / 展示款式）必须先人工确认或明确标记无法核实，否则不能批准与发布。
+                        高风险字段（价格 / 随机属性 / 套装组成 / 展示款式）必须逐个人工确认；低风险字段（名称 / 中文摘要 / 材质尺寸）可用上方「一键批量确认」。
                       </p>
                       <div className="mt-3 space-y-3">
                         {product.review_fields.map((field) => {

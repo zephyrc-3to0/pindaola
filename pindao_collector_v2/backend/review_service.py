@@ -496,7 +496,7 @@ def _build_publish_payload(d: ProductReviewDraft) -> dict[str, Any]:
         "package_contents": draft.get("package_contents"),
         "shown_variants": draft.get("shown_variants"),
         "random_attribute": draft.get("random_attribute"),
-        "selection_rule": draft.get("selection_rule"),
+        "chinese_summary": draft.get("chinese_summary"),
         "material_size_spec": draft.get("material_size_spec"),
         "unknown_fields": unknown_fields,
         "human_review_status": "approved",

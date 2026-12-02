@@ -13,6 +13,7 @@ from .models import CollectionTask
 from .review_schemas import (
     CORRECTION_CATEGORIES,
     HIGH_RISK_FIELDS,
+    LOW_RISK_FIELDS,
     REVIEW_FIELDS,
     CreateReviewTaskRequest,
     RejectRequest,
@@ -63,6 +64,7 @@ def create_review_router() -> APIRouter:
         return {
             "review_fields": REVIEW_FIELDS,
             "high_risk_fields": HIGH_RISK_FIELDS,
+            "low_risk_fields": LOW_RISK_FIELDS,
             "correction_categories": CORRECTION_CATEGORIES,
             "dev_mode": is_dev_auth(),
             "principal": principal,

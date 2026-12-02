@@ -42,19 +42,37 @@ def _clamp_confidence(c: Any) -> float:
 
 
 def _field_from(raw: Any) -> ParseField:
-    """把模型输出的字段 dict 规整为 ParseField（容忍缺失键）。"""
-    if not isinstance(raw, dict):
-        return ParseField(value=None, source=None, evidence=None,
-                          confidence=0.0, verification_status="pending_review",
-                          field_errors=["field is not an object"])
-    return ParseField(
-        value=raw.get("value"),
-        source=raw.get("source"),
-        evidence=raw.get("evidence"),
-        confidence=_clamp_confidence(raw.get("confidence")),
-        verification_status="pending_review",
-        field_errors=[],
-    )
+    """把模型输出的字段规整为 ParseField（容忍缺失键与非对象输入）。
+
+    改动 6 修复：模型常直接输出字符串/列表（如 shown_variants="A / B / C"），
+    不再一律报「field is not an object」，而是把非对象输入包为 value + 低置信度。
+    """
+    if isinstance(raw, dict):
+        return ParseField(
+            value=raw.get("value"),
+            source=raw.get("source"),
+            evidence=raw.get("evidence"),
+            confidence=_clamp_confidence(raw.get("confidence")),
+            verification_status="pending_review",
+            field_errors=[],
+        )
+    # 非对象输入：字符串/列表作为 value（模型常直接输出裸值）
+    if isinstance(raw, (str, list)):
+        if isinstance(raw, list) and not all(isinstance(x, (str, int, float)) for x in raw):
+            return ParseField(value=None, source=None, evidence=None,
+                              confidence=0.0, verification_status="pending_review",
+                              field_errors=["field value list contains non-scalar items"])
+        return ParseField(
+            value=raw if raw else None,
+            source="model_bare_value",
+            evidence="model returned a bare value (auto-wrapped)",
+            confidence=0.3,
+            verification_status="pending_review",
+            field_errors=[],
+        )
+    return ParseField(value=None, source=None, evidence=None,
+                      confidence=0.0, verification_status="pending_review",
+                      field_errors=[f"field is not an object ({type(raw).__name__})"])
 
 
 def _refs_field(raw: Any, prepared_images: list[ImageInput]) -> tuple[ParseField, Optional[str]]:
@@ -288,31 +306,25 @@ def validate_product(
         # 恢复成功：仅作可追溯提示，不计为校验错误
         image_warnings.append(ref_recovery_note)
 
-    # --- shown_variants / selection_rule / random_attribute 反猜测 ---
+    # --- shown_variants / random_attribute 反猜测（改动 2：selection_rule 已移除）---
     shown = raw_fields["shown_variants"]
-    sel = raw_fields["selection_rule"]
     rand = raw_fields["random_attribute"]
+    summary = raw_fields["chinese_summary"]
     _set_status(shown, confirmed_ok=True)
     _set_status(rand, confirmed_ok=True)
 
-    # selection_rule：声称"可选/指定成员"但 evidence 无对应原文 → 冲突
-    sel_text = str(sel.value or "")
-    if any(w in sel_text for w in _SELECT_CLAIM_WORDS):
-        ev = str(sel.evidence or "")
-        if not any(w in ev for w in _SELECT_CLAIM_WORDS):
-            sel.field_errors.append(
-                "selection_rule claims member-selectability without evidence")
+    # selection_rule 反猜测规则已随字段移除（2026-12-02）。
     # 不允许把"六款随机"解释为"购买保证集齐"
     rand_text = str(rand.value or "")
     if any(w in rand_text for w in _COMPLETE_SET_CLAIM_WORDS):
         rand.field_errors.append(
             "random_attribute must not imply guaranteed complete set")
-    _set_status(sel, confirmed_ok=True)
     _set_status(rand, confirmed_ok=True)
 
-    # --- name / material_size_spec ---
+    # --- name / material_size_spec / chinese_summary ---
     _set_status(raw_fields["name"], confirmed_ok=True)
     _set_status(raw_fields["material_size_spec"], confirmed_ok=True)
+    _set_status(summary, confirmed_ok=True)
 
     # 汇总字段错误
     field_err_summary: list[str] = []
@@ -370,7 +382,7 @@ def validate_product(
         package_contents=raw_fields["package_contents"],
         shown_variants=raw_fields["shown_variants"],
         random_attribute=raw_fields["random_attribute"],
-        selection_rule=raw_fields["selection_rule"],
+        chinese_summary=raw_fields["chinese_summary"],
         material_size_spec=raw_fields["material_size_spec"],
         detail_image_refs=raw_fields["detail_image_refs"],
         model=model_name,
