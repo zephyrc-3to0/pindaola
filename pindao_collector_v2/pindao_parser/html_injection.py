@@ -98,7 +98,7 @@ def apply_html_structured(parsed: ParsedProduct, html: dict) -> ParsedProduct:
     html_type = html.get("type")  # "Product" / "ProductGroup"
     member_short: list[str] = html.get("member_names_short") or []
 
-    # --- 1. price_krw ---
+    # --- 1. price_krw（改动 7 第一步：JSON-LD offers 为权威值，AI 仅交叉校验）---
     html_price = _norm_price(html.get("price_krw"))
     model_price = _norm_price(parsed.price_krw.value)
     if html_price is not None:
@@ -127,6 +127,12 @@ def apply_html_structured(parsed: ParsedProduct, html: dict) -> ParsedProduct:
         else:
             # 完全一致 → 交叉验证通过
             parsed.html_price_verified = True
+    elif model_price is not None:
+        # JSON-LD 缺失但 AI 有值 → 用 AI 值但标 needs_review（结构化证据缺失）
+        parsed.price_krw.source = "model_only"
+        parsed.price_krw.field_errors.append(
+            "jsonld_offers_missing_price; using model value, needs manual review")
+        parsed.needs_review = True
 
     # ProductGroup 多价一致性
     if html_type == "ProductGroup":

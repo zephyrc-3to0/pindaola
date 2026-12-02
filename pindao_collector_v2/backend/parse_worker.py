@@ -65,6 +65,27 @@ def _product_field(product: dict, key: str):
 
 
 # ---------------------------------------------------------------------------
+# 证据门禁（改动 6 修复 · 防烧额度）
+# ---------------------------------------------------------------------------
+def _product_info_available(product: dict, output_root: str) -> bool:
+    """校验商品的 product_info.json 存在且可读。缺失时返回 False（跳过模型调用）。"""
+    path = product.get("product_info_path")
+    if not path:
+        return False
+    try:
+        from pathlib import Path
+        p = Path(path)
+        if not p.exists():
+            return False
+        # 可读且能解析 JSON
+        import json
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return bool(data.get("fields"))
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------------------
 # 入队：把任务的商品登记为待解析（支持单商品重试 / 全量重置）
 # ---------------------------------------------------------------------------
 def enqueue_parse_for_task(
@@ -262,6 +283,16 @@ def process_product_parse(
                 row.status = "failed"
                 row.error = f"product not found in collection result: {row.product_key}"
                 _record_attempt(session, row, "failed", error=row.error)
+                return
+
+            # 证据门禁（改动 6 修复）：product_info.json 缺失则跳过模型调用，标记 evidence_missing
+            if not _product_info_available(product, settings.output_root):
+                row.status = "blocked"
+                row.error = "evidence_missing: product_info.json not available"
+                row.model = settings.parse_model
+                row.prompt_version = PROMPT_VERSION
+                _record_attempt(session, row, "blocked", model=settings.parse_model,
+                                prompt_version=PROMPT_VERSION, error=row.error)
                 return
 
             # 成本上限：超限则不调用模型，直接 blocked
