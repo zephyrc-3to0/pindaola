@@ -20,6 +20,7 @@ from .submission_schemas import (
     RejectSubmissionRequest,
     StartParseRequest,
     SupplementUrlRequest,
+    UpdateKeywordRequest,
 )
 from .submission_service import (
     SubmissionError,
@@ -34,6 +35,7 @@ from .submission_service import (
     start_parse,
     submit_event_link,
     supplement_category_url,
+    update_discovery_keyword,
 )
 
 _PUBLIC_FIELDS_MESSAGE = "投稿已提交，编号 {sid}。管理员受理后将启动官方采集与 AI 解析。"
@@ -196,6 +198,21 @@ def create_admin_submission_router() -> APIRouter:
                     session, _settings(request), row,
                     body.confirmed_category_url, principal["sub"])
                 return {**payload, "message": "已补充确认商城链接，采集任务将使用该地址重试。"}
+        except SubmissionError as exc:
+            _fail(exc)
+
+    @router.post("/{submission_id}/update-keyword")
+    def admin_update_keyword(submission_id: str, body: UpdateKeywordRequest,
+                             request: Request,
+                             principal: dict = Depends(require_admin)):
+        """改动 5：调整活动范围关键词，按新关键词重算 filter_status 与 stats（复用已下载图片）。"""
+        try:
+            with session_scope(_engine(request)) as session:
+                row = get_submission(session, submission_id)
+                payload = update_discovery_keyword(
+                    session, _settings(request), row,
+                    body.discovery_keyword, principal["sub"], body.admin_note)
+                return {**payload, "message": "已更新活动范围关键词并重算过滤统计。"}
         except SubmissionError as exc:
             _fail(exc)
 

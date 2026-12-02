@@ -5,6 +5,8 @@
 - 未知站点明确记入 notes（需人工补充），不伪造发现
 - confirmedCategoryUrl 作为贴文不可达时的回退入口
 - hints.known_detail_urls 作为人工确认线索直接并入（标记来源，不计入自动发现统计）
+- 改动 5：发现后按活动关键词（hints.discovery_keyword，默认 event_name）过滤；
+  过滤掉的商品不下载图片，进 pending_confirmation 或 filtered 清单
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from typing import TYPE_CHECKING
 from .adapters import get_adapter
 from .adapters.base import DiscoverContext
 from .contract import CollectionRequest, DiscoveredProduct
+from .event_filter import classify_product_title
 from .security import (
     SecurityConfig,
     RateLimiter,
@@ -39,8 +42,11 @@ def discover_products(
 ) -> tuple[list[DiscoveredProduct], list[str], list[str]]:
     hints = request.hints
     opts = request.options
+    # 改动 5：活动范围关键词优先用 discovery_keyword，缺省回退 event_name
+    keyword = (hints.discovery_keyword if hints and hints.discovery_keyword
+               else (hints.event_name if hints else None))
     ctx = DiscoverContext(
-        event_keyword=hints.event_name if hints else None,
+        event_keyword=keyword,
         max_products=opts.max_products if opts else 200,
         max_depth=opts.max_redirects if opts else 5,  # 跳转深度与 redirects 对齐
     )
@@ -131,4 +137,28 @@ def discover_products(
             elif it.kind == "intermediate":
                 enqueue(it.url, depth + 1)
 
-    return list(products.values()), ctx.notes, errors
+    discovered = list(products.values())
+
+    # --- 改动 5：发现后按活动关键词过滤，打 filter_status 标签 ---
+    # 无关键词时全部 kept（保持现行为），由 runner/受理页给出数量提示。
+    if keyword and keyword.strip():
+        n_kept = n_pending = n_filtered = 0
+        for p in discovered:
+            status = classify_product_title(p.name, keyword)
+            p.filter_status = status
+            if status == "kept":
+                n_kept += 1
+            elif status == "pending_confirmation":
+                n_pending += 1
+            else:
+                n_filtered += 1
+        ctx.note(
+            f"event filter: discovered={len(discovered)} kept={n_kept} "
+            f"pending_confirmation={n_pending} filtered={n_filtered} "
+            f"keyword='{keyword[:60]}'"
+        )
+    else:
+        # 无关键词：全部 kept，但在 notes 里提示总件数（受理页展示）
+        ctx.note(f"event filter: no keyword; all {len(discovered)} products kept (category is the scope)")
+
+    return discovered, ctx.notes, errors

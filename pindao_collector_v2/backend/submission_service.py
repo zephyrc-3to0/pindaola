@@ -25,6 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from pindao_collector import task_store
+from pindao_collector.event_filter import classify_product_title
 from pindao_collector.security import SecurityConfig, assert_safe_url
 
 from .config import Settings
@@ -457,6 +458,9 @@ def accept_submission(session: Session, settings: Settings,
                 collection_status="queued",
                 parse_status="not_started",
                 max_attempts=settings.max_attempts,
+                # 改动 5：把投稿的 event_name 写入 hints，作为发现阶段的过滤关键词默认值
+                hints={"event_name": sub.event_name, "discovery_keyword": sub.event_name}
+                      if sub.event_name else None,
             )
             session.add(task)
             session.flush()
@@ -577,3 +581,93 @@ def open_review(session: Session, sub: EventSubmission, actor: str) -> dict[str,
     })
     session.flush()
     return serialize_submission(session, sub)
+
+
+# ---------------------------------------------------------------------------
+# 改动 5：活动范围关键词调整 + 重算统计
+# ---------------------------------------------------------------------------
+def update_discovery_keyword(session: Session, settings: Settings,
+                             sub: EventSubmission, keyword: str,
+                             actor: str, admin_note: Optional[str] = None) -> dict[str, Any]:
+    """管理员调整活动范围关键词，按新关键词重算所有商品的 filter_status 与 stats。
+
+    复用已下载的图片（不重复下载）；只改变商品档位置换与统计快照。
+    若任务尚未采集完成（无 result.products），只更新 keyword，待下次采集时生效。
+    """
+    if not sub.collection_task_id:
+        raise SubmissionConflict("该投稿尚未创建采集任务。")
+    task = session.get(CollectionTask, sub.collection_task_id)
+    if task is None:
+        raise SubmissionConflict("关联的采集任务不存在。")
+
+    keyword = (keyword or "").strip()
+    # 把关键词写进任务的 result.metadata（持久化，供下次采集复用）
+    result = task.result or {}
+    products = result.get("products") or []
+
+    # 按新关键词重算 filter_status
+    n_kept = n_pending = n_filtered = 0
+    for p in products:
+        if not isinstance(p, dict):
+            continue
+        name = p.get("name") or ""
+        status = classify_product_title(name, keyword) if keyword else "kept"
+        p["filter_status"] = status
+        if status == "kept":
+            n_kept += 1
+        elif status == "pending_confirmation":
+            n_pending += 1
+        else:
+            n_filtered += 1
+
+    # 重算 stats（从实际 products 数据出发，禁止快照与实际不一致）
+    stats = result.get("stats") or {}
+    stats["discovered"] = len(products)
+    stats["kept"] = n_kept
+    stats["pending_confirmation"] = n_pending
+    stats["filtered"] = n_filtered
+    # with_images / images_missing / images_failed 从实际商品状态重算
+    stats["with_images"] = sum(1 for p in products
+                                if isinstance(p, dict) and p.get("status") == "images_ok")
+    stats["images_missing"] = sum(1 for p in products
+                                  if isinstance(p, dict) and p.get("status") == "images_missing")
+    stats["images_failed"] = sum(1 for p in products
+                                 if isinstance(p, dict) and p.get("status") == "images_failed")
+
+    result["products"] = products
+    result["stats"] = stats
+    result["discovery_keyword"] = keyword or None
+    task.result = result
+    task.stats = stats
+    task.updated_at = _now()
+    # 同步更新 hints，让下次采集（如失败重跑）使用新关键词
+    existing_hints = task.hints or {}
+    task.hints = {
+        **existing_hints,
+        "event_name": existing_hints.get("event_name") or keyword,
+        "discovery_keyword": keyword or existing_hints.get("event_name"),
+    } if keyword else existing_hints
+
+    # 同步投稿的 event_name（若管理员调整了关键词，建议同步展示）
+    if keyword and not sub.event_name:
+        sub.event_name = keyword
+    elif keyword and keyword != (sub.event_name or ""):
+        # 保留原 event_name，关键词单独存到 result.metadata
+        pass
+
+    _audit(session, actor, "submission_keyword_updated", {
+        "submission_id": sub.id,
+        "collection_task_id": task.id,
+        "keyword": keyword,
+        "kept": n_kept,
+        "pending_confirmation": n_pending,
+        "filtered": n_filtered,
+        "admin_note": admin_note,
+    })
+    session.flush()
+    payload = serialize_submission(session, sub)
+    payload["discovery_keyword"] = keyword or None
+    payload["kept"] = n_kept
+    payload["pending_confirmation"] = n_pending
+    payload["filtered"] = n_filtered
+    return payload

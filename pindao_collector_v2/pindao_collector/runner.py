@@ -96,6 +96,8 @@ def run_collection(
         "discovered": 0, "with_images": 0, "images_missing": 0, "images_failed": 0,
         "products_reused": 0, "images_downloaded_this_run": 0,
         "images_suspected_shared": 0, "parsed": 0,
+        # 改动 5：活动范围过滤三档计数
+        "kept": 0, "pending_confirmation": 0, "filtered": 0,
     }
     fatal_errors: list[str] = []
 
@@ -130,6 +132,18 @@ def run_collection(
 
         # 3) 逐商品采集（或复用）
         for p in products:
+            # 改动 5：按活动关键词过滤——filtered / pending_confirmation 不下载图片
+            # 但保留在 manifest 里（pending_confirmation 供管理员后续确认为 kept；
+            # filtered 供展示被过滤清单）。无关键词时 filter_status 为 None，照常下载。
+            fs = p.filter_status
+            if fs == "filtered":
+                stats["filtered"] += 1
+                continue
+            if fs == "pending_confirmation":
+                stats["pending_confirmation"] += 1
+                continue
+            stats["kept"] += 1
+
             old = existing_index.get(p.product_key)
             if old and task_store.product_has_verified_images(old):
                 # 中断恢复：复用已验证图片，不清空、不重下

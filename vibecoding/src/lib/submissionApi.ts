@@ -58,7 +58,18 @@ export interface SubmissionRecord {
   /** 已发布后的公开活动 ID（与 /api/public/events 一致） */
   published_event_id?: string | null
   /** 管理员视图：采集任务真实统计（商品数、图片数等） */
-  collection_stats?: Record<string, unknown> | null
+  collection_stats?: Record<string, unknown> & {
+    /** 改动 5：发现总数（关键词过滤前） */
+    discovered?: number
+    /** 改动 5：关键词命中收录数 */
+    kept?: number
+    /** 改动 5：疑似待确认数（不丢弃，不下载图片） */
+    pending_confirmation?: number
+    /** 改动 5：明确过滤掉的商品数 */
+    filtered?: number
+  } | null
+  /** 改动 5：活动范围过滤关键词 */
+  discovery_keyword?: string | null
   /** 管理员视图：解析任务真实汇总（总数/完成/失败/阻塞等） */
   parse_summary?: {
     total?: number
@@ -255,6 +266,17 @@ export const submissionAdminApi = {
     adminRequest<SubmissionRecord & { message: string }>(
       `/api/admin/submissions/${encodeURIComponent(id)}/supplement-url`,
       { method: 'POST', body: JSON.stringify({ confirmed_category_url: url }) },
+    ),
+  updateKeyword: (id: string, keyword: string, adminNote?: string) =>
+    adminRequest<SubmissionRecord & {
+      message: string
+      discovery_keyword: string | null
+      kept: number
+      pending_confirmation: number
+      filtered: number
+    }>(
+      `/api/admin/submissions/${encodeURIComponent(id)}/update-keyword`,
+      { method: 'POST', body: JSON.stringify({ discovery_keyword: keyword, admin_note: adminNote || null }) },
     ),
   startParse: (id: string, force = false) =>
     adminRequest<SubmissionRecord & { message: string; queued: number }>(

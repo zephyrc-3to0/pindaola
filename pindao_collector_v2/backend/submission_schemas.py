@@ -33,3 +33,12 @@ class SupplementUrlRequest(BaseModel):
 
 class StartParseRequest(BaseModel):
     force: bool = False
+
+
+class UpdateKeywordRequest(BaseModel):
+    """改动 5：管理员调整活动范围关键词并重跑发现。"""
+    discovery_keyword: str = Field(
+        ..., min_length=1, max_length=200,
+        description="活动范围过滤关键词；设为空或与当前一致则只重算统计",
+    )
+    admin_note: Optional[str] = Field(None, max_length=500)

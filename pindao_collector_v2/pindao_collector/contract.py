@@ -62,6 +62,9 @@ class CollectionOptions(BaseModel):
 class Hints(BaseModel):
     """人工补充线索。全部可选；不得被当作自动发现结果。"""
     event_name: Optional[str] = None
+    # 改动 5：活动范围过滤关键词。默认取 event_name；管理员可在受理页调整后重跑发现。
+    # 为空时不过滤（全收，但受理页会提示总件数）。
+    discovery_keyword: Optional[str] = None
     expected_product_names: Optional[list[str]] = Field(
         None, description="可选：仅用于辅助匹配，不作为强制清单或发现结果"
     )
@@ -124,6 +127,11 @@ class DiscoveredProduct(BaseModel):
     # 商品信息文字区证据（改动 6 新增）：상품정보 键值对（소재/사이즈/중량/구성 等）；
     # 与 jsonld 同目录按商品隔离；无文字区时为 None
     product_info_path: Optional[str] = None
+    # 改动 5：发现阶段按活动关键词过滤的档位
+    # kept=命中收录；pending_confirmation=疑似待确认（不丢弃，不下载图片）；filtered=明确不相关
+    filter_status: Optional[str] = Field(
+        None, description="kept / pending_confirmation / filtered；无关键词时为 None"
+    )
     status: ProductStatus = "discovered"
     parse_status: Optional[str] = Field(None, description="解析阶段状态，如 parse_not_run / parsed / parse_failed")
     images: list[ProductImage] = Field(default_factory=list)
