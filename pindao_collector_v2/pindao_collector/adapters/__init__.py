@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .base import BaseAdapter, DiscoveryItem, DiscoverContext
+from .cafe24 import Cafe24Adapter
 from .linktree import LinktreeAdapter
 from .smtown import SmtownAdapter
 from .x_post import XPostAdapter
@@ -12,6 +13,7 @@ ADAPTERS: list[BaseAdapter] = [
     XPostAdapter(),
     LinktreeAdapter(),
     SmtownAdapter(),
+    Cafe24Adapter(),
 ]
 
 

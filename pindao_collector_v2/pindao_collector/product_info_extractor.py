@@ -55,8 +55,13 @@ _SECTION_STOP = re.compile(
     re.IGNORECASE,
 )
 
-# 「标签 : 值」行模式（纯文本兜底）
+# 「标签 : 值」行模式（纯文本兜底，SM 的「라벨 : 값」格式）
 _LINE_KV = re.compile(r"^\s*([가-힣A-Za-z()\s/·]{1,20}?)\s*[:：]\s*(.+?)\s*$")
+
+# Cafe24/YG 的「[标签]」分节模式（[사이즈]/[구성]/[재질] 后跟值行）
+_BRACKET_HEADER = re.compile(r"^\s*[\[【]([^\]】]{1,20})[\]】]\s*$")
+# 多语种重复块标题（한글/ENGLISH/中文/日本語 分节，只取第一块韩文）
+_LANG_BLOCK = re.compile(r"^\s*(한글|韩文|ENGLISH|English|中文|日本語|日本어)\s*$", re.IGNORECASE)
 
 # 「랜덤」随机判定
 _RANDOM_RE = re.compile(r"랜덤|random", re.IGNORECASE)
@@ -94,7 +99,10 @@ def _extract_from_plain_text(text: str) -> tuple[dict[str, str], list[str], dict
     """从纯文本中提取 상품정보 键值对。
 
     返回 (fields, raw_lines, hints)。hints 含 random_hint / quantity_hint。
-    只取「상품정보」区块；遇模板区块标题即停止。
+    支持两种格式：
+    - SM 的「라벨 : 값」逐行键值
+    - Cafe24/YG 的「[标签] 后跟值行」分节（[사이즈]/[구성]/[재질]）
+    只取「상품정보」区块；遇模板标题或多语种第二块即停止，避免重复污染。
     """
     fields: dict[str, str] = {}
     raw_lines: list[str] = []
@@ -102,6 +110,7 @@ def _extract_from_plain_text(text: str) -> tuple[dict[str, str], list[str], dict
 
     lines = text.splitlines()
     in_info_block = False
+    current_bracket_key: Optional[str] = None  # [사이즈] 分节的当前标签
     for line in lines:
         stripped = line.strip()
         if not stripped:
@@ -117,14 +126,36 @@ def _extract_from_plain_text(text: str) -> tuple[dict[str, str], list[str], dict
         if _SECTION_STOP.match(stripped):
             break
 
-        # 解析「标签 : 值」行
-        kv = _parse_kv_line(stripped)
-        if kv is None:
+        # 多语种重复块（ENGLISH/中文/日本語）→ 只取第一块韩文，停止
+        if _LANG_BLOCK.match(stripped) and in_info_block:
+            # 第一块若是韩文标题（한글/韩文）则继续，其他语种则停
+            if not re.match(r"^\s*(한글|韩文)\s*$", stripped, re.IGNORECASE):
+                break
+            current_bracket_key = None
             continue
-        k, v = kv
 
-        std = _norm_key(k)
-        if std is None:
+        # Cafe24/YG「[标签]」分节头
+        bm = _BRACKET_HEADER.match(stripped)
+        if bm:
+            bracket_label = bm.group(1).strip()
+            current_bracket_key = _norm_key(bracket_label)
+            if current_bracket_key is None:
+                current_bracket_key = None
+            continue
+
+        # 解析「标签 : 值」行（SM 格式）
+        kv = _parse_kv_line(stripped)
+        if kv is not None:
+            k, v = kv
+            std = _norm_key(k)
+            if std is None:
+                continue
+        elif current_bracket_key:
+            # Cafe24/YG「[标签] 后跟值行」格式
+            k = current_bracket_key
+            v = stripped
+            std = current_bracket_key
+        else:
             continue
 
         # 随机判定：상품 行含「랜덤」

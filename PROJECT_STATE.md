@@ -44,6 +44,12 @@
   - 前端文案同步：SquarePage 投稿弹窗来源说明更新为「SM/YG/JYP/HYBE/STARSHIP/CUBE/FNC/RBW/KQ/PLAVE 等官方商城」；SubmissionAdminPanel 受理页 placeholder 更新为多站示例。
   - 验证：白名单单元测试通过（9 个新站全部放行、子域 m/en 匹配正常、evil.com 正确拒绝）；前端 test:all 全绿。
   - 待办：各站页面结构不同，采集/提取适配按泛化测试结果另行排期；白名单只解决「能投稿」。
+- **Cafe24 通用适配器已落地（2026-12-02，YG 泛化测试）**：
+  - 新增 `adapters/cafe24.py` Cafe24Adapter：can_handle 匹配 8 个 Cafe24 建站商店域名（ygselect.com、thejypshop.com、starship-square.com、cubee.co.kr、fncstore.com、bizent.co.kr、kqshop.kr、vlast.com，含子域）；discover 复用「더보기」动态加载 + 商品链接提取 + 活动名三档过滤（与 SMTOWN 同口径）；extract_image_sources 从 #prdDetail/#contents 提取并按 URL 关键词粗筛 logo/icon/banner/ico/svg 小图（宁多勿少，解析侧证据门禁兜底）；normalize_product_url 去掉 category/display 后缀、保留 product id。
+  - 注册进 `adapters/__init__.py` ADAPTERS（SmtownAdapter 之后）。
+  - `product_info_extractor.py` 扩容：支持 Cafe24/YG「[사이즈]/[구성]/[재질] 方括号分节 + 值行」格式（新增 `_BRACKET_HEADER`）；多语种重复块（ENGLISH/中文/日本語）只取第一块韩文（`_LANG_BLOCK`），避免重复污染；构成清单行（- PHOTOCARD 8p (8 of 16 random)）原样保留进 product_info 文本；SM 的「라벨:값」格式保持兼容。
+  - 验证：单元测试通过（YG 样本 size=55 X 85 (MM) / material=PAPER, POLYESTER / package_contents 含清单行、多语种不重复、SM 回归兼容）；后端导入冒烟 OK（ADAPTERS 含 Cafe24Adapter）；前端 test:all 全绿。
+  - 待办：YG 真实投稿（cate_no=298，BLACKPINK THE GAME PHOTOCARD COLLECTION）端到端验收；与 SM 基线同口径对比字段命中（价格/材质/组成/随机/款式）记入评测文件。
 - **改动 6 修复已落地（2026-12-02）：商品信息提取器未命中真实页面结构**。回归实测发现 material_size_spec/package_contents/random_attribute 仍为空，根因是提取器只遍历 table/dl 结构，未命中真实 SM 详情页「상품정보」纯文本逐行结构：
   - 重写 `product_info_extractor.py`：新增纯文本兜底（定位「상품정보」容器或全文 innerText，按行匹配「韩文标签 : 值」，遇 [주의사항]/배송/교환 等模板区块标题即停止）；扩展键表（판매원→manufacturer、제조국/원산지→origin、제조 연월→manufactured_at、상품→product_name）；상품 行含「랜덤」记 random_hint=true，「(1pc)」记 quantity_hint。
   - 证据门禁（`parse_worker.py`）：入队前校验 product_info.json 存在且 fields 非空，缺失商品标 `evidence_missing` 跳过模型调用（status=blocked），不再静默解析出全空字段。
