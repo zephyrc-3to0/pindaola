@@ -6,14 +6,16 @@ import { useAppStore } from '../store'
 import { formatFullDateTime, internationalStatusText, money, navigate } from '../utils'
 import { getInternationalShipment } from '../lib/logistics'
 import { eventOf, groupOf, productsOf } from '../lib/catalog'
-import { guaranteeText, isFulfilledPhase, purchaseModeOf, purchaseModeText } from '../lib/share'
+import { guaranteeText, isFulfilledPhase, isReservationAlive, purchaseModeOf, purchaseModeText } from '../lib/share'
 import { recruitmentStateOf, validOccupancyOf } from '../lib/recruitOps'
 import { formatCents } from '../lib/money'
 
 /**
  * V2.0 拼车详情：左右双栏。
  * 左侧展示车主信息、车次进度、商品列表、招募规则、费用说明与物流信息；
- * 右侧为车员选购区（动态选商品+成员+数量）。
+ * 右侧为车员选购区：
+ * - 动态开放商品（openProducts）：选商品 + 成员款式（如指定款）+ 数量；
+ * - 固定 slot（历史车 / 凑套位置）：直接勾选 slot 后走原「选份额 → 确认页」流程。
  */
 export function DetailPage({ carpoolId }: { carpoolId: string }) {
   const { data, currentUser, permissions, confirmRuleChange, ownerSelfPurchase, dynamicClaim } = useAppStore()
@@ -45,18 +47,27 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
   const [selectedMember, setSelectedMember] = useState<string>('')
   const [claimQuantity, setClaimQuantity] = useState<number>(1)
   const [claimSubmitting, setClaimSubmitting] = useState(false)
+  // 确认模态框（指定款商品在动态认领前需要先勾选「同意规则」再模拟付款）
+  const [claimConfirmVisible, setClaimConfirmVisible] = useState(false)
+  const [claimAgreed, setClaimAgreed] = useState(false)
+
+  // 旧「勾选 slot」选购状态（历史车 / 凑套位置入口）
+  const [selectedSlots, setSelectedSlots] = useState<string[]>([])
 
   useEffect(() => {
     setSelectedProductId('')
     setSelectedMember('')
     setClaimQuantity(1)
+    setClaimConfirmVisible(false)
+    setClaimAgreed(false)
+    setSelectedSlots([])
   }, [carpoolId, currentUser.id])
 
   const openProducts = carpool?.openProducts ?? []
   const selectedProduct = openProducts.find((def) => def.productId === selectedProductId)
 
   // 整车余量（件数）
-  const totalCapacity = mode === 'single' ? (carpool?.maxPackageItems ?? 0) : 0
+  const totalCapacity = carpool?.maxPackageItems ?? 0
   const remainingCapacity = Math.max(0, totalCapacity - occupancy.totalSlots)
 
   // 同商品已占位件数（含车主自购 + 已付款车员）
@@ -76,6 +87,21 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
     return Math.max(0, Math.floor(def.perOrderLimit) - occupied)
   }
 
+  // ---------- 固定 slot 入口（历史车 / 凑套位置） ----------
+  // 只要「车员有未占 slot 可领」的分组存在，就展示固定 slot 认领卡片。
+  // - 历史车（openProducts 为空但 positions 已有预生成 slot）：全部 slot 都属于 claimableGroups；
+  // - 凑套位置（bundleOpenItems 展开的 slot）：属于 claimableGroups；
+  // - 混合车（openProducts + 凑套并存）：凑套位置仍走此入口，开放商品走 openProducts 入口；
+  // - 动态开放商品的空占位 group（初始 slotIds 为空）自动被 freeSlots.length 过滤掉。
+  const claimableGroups = useMemo(() => {
+    if (!carpool) return []
+    return (carpool.shareGroups ?? []).filter((group) => {
+      const slots = carpool.positions.filter((slot) => group.slotIds.includes(slot.id))
+      return slots.some((slot) => !slot.occupantId)
+    })
+  }, [carpool])
+  const hasFixedSlotsToClaim = claimableGroups.length > 0
+
   if (!carpool || !owner) {
     return <EmptyState title="没有找到这辆拼车" description="它可能已经被移除，返回活动广场查看其他正在招募的车次。" action={<Button onClick={() => navigate('/')}>返回拼车广场</Button>} />
   }
@@ -93,31 +119,56 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
     return result
   }
 
-  const handleDynamicClaim = () => {
+  /**
+   * 动态认领前的校验（模态框展示前先跑一次）。
+   * 通过则返回 { ok: true, qty }；失败返回 { ok: false }。
+   */
+  const validateDynamicClaim = (): { ok: true; qty: number } | { ok: false } => {
     if (!selectedProduct) {
       showToast('请先选择要认领的商品。', 'error')
-      return
+      return { ok: false }
     }
     if (selectedProduct.members.length > 0 && !selectedMember) {
       showToast('该商品需要选择一个成员款式。', 'error')
-      return
+      return { ok: false }
     }
     const qty = Math.max(1, Math.floor(claimQuantity))
     if (!Number.isInteger(qty) || qty <= 0) {
       showToast('认领数量必须是大于 0 的整数。', 'error')
-      return
+      return { ok: false }
     }
-    // 余量校验
     if (remainingCapacity < qty) {
       showToast(`整车包裹只剩 ${remainingCapacity} 件容量，请减少数量。`, 'error')
-      return
+      return { ok: false }
     }
-    // per_order 校验
     const perLimit = perOrderRemaining(selectedProduct.productId)
     if (perLimit !== null && qty > perLimit) {
       showToast(`该商品每单限 ${selectedProduct.perOrderLimit} 件，当前剩余可定 ${perLimit} 件。`, 'error')
+      return { ok: false }
+    }
+    return { ok: true, qty }
+  }
+
+  /**
+   * 提交动态认领：
+   * - 无成员款式的按件商品：直接一步完成认领 + 模拟付款（保持原体验）；
+   * - 指定款商品（有 members）：先弹出确认模态框，勾选「同意规则」后才模拟付款。
+   */
+  const handleDynamicClaimSubmit = () => {
+    const validated = validateDynamicClaim()
+    if (!validated.ok) return
+    const qty = validated.qty
+    // 指定款（有成员）→ 进入确认模态框；按件商品 → 直接一步认领
+    if (selectedProduct && selectedProduct.members.length > 0) {
+      setClaimAgreed(false)
+      setClaimConfirmVisible(true)
       return
     }
+    submitDynamicClaim(qty)
+  }
+
+  const submitDynamicClaim = (qty: number) => {
+    if (!selectedProduct) return
     setClaimSubmitting(true)
     const result = dynamicClaim(carpool.id, {
       productId: selectedProduct.productId,
@@ -125,6 +176,7 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
       quantity: qty,
     })
     setClaimSubmitting(false)
+    setClaimConfirmVisible(false)
     if (!result.ok) {
       showToast(result.message, 'error')
       return
@@ -133,6 +185,40 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
     setSelectedProductId('')
     setSelectedMember('')
     setClaimQuantity(1)
+  }
+
+  // ---------- 固定 slot 入口（历史车 / 凑套位置） ----------
+  // 与 600ac9a 之前的 DetailPage 行为一致：车员在历史车 / 凑套位置卡片上勾选 slot，
+  // 然后跳到 ConfirmPage 走「选份额 → 确认 → 模拟付款」原流程。
+  const toggleSlot = (slotId: string) => {
+    if (!carpool) return
+    const slot = carpool.positions.find((item) => item.id === slotId)
+    if (!slot || slot.occupantId || !recruiting) return
+    if (slot.reservation && slot.reservation.userId !== currentUser.id) return
+    if (slot.reservation && isReservationAlive(slot)) {
+      setSelectedSlots((current) => current.filter((id) => id !== slotId))
+      return
+    }
+    if (isOwner) {
+      showToast('车主自购不经过模拟付款，请使用商品下方的“补充自购”。', 'error')
+      return
+    }
+    const remaining = remainingCapacity
+    if (selectedSlots.length >= Math.max(0, remaining) && remaining > 0) {
+      showToast(`本车剩余包裹容量 ${remaining} 件，请减少选择数量。`, 'error')
+      return
+    }
+    setSelectedSlots((current) => (
+      current.includes(slotId) ? current.filter((id) => id !== slotId) : [...current, slotId]
+    ))
+  }
+
+  const goToConfirm = () => {
+    if (!selectedSlots.length) {
+      showToast('请先选择需要购买的份额。', 'error')
+      return
+    }
+    navigate(`/confirm/${carpool.id}?slots=${encodeURIComponent(selectedSlots.join(','))}`)
   }
 
   const memberList = carpool.positions.filter((slot) => slot.occupantId && slot.occupantId !== carpool.ownerId)
@@ -226,11 +312,18 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
               size="lg"
               className="w-full"
               loading={claimSubmitting}
-              onClick={handleDynamicClaim}
+              onClick={handleDynamicClaimSubmit}
               disabled={!perm.canJoin}
             >
-              {perm.canJoin ? '确认认领并模拟付款' : '信誉分不足，暂时无法购买'}
+              {perm.canJoin
+                ? (selectedProduct && selectedProduct.members.length > 0 ? '下一步：确认并模拟付款' : '确认认领并模拟付款')
+                : '信誉分不足，暂时无法购买'}
             </Button>
+            {selectedProduct && selectedProduct.members.length > 0 && (
+              <p className="text-[11px] leading-5 text-muted">
+                指定款商品会先展示确认页（商品名 / 成员 / 件数 / 费用 / 规则），勾选「同意规则」后才模拟付款。
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -299,7 +392,7 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
             </Card>
           )}
 
-          {/* 车员端动态选购区（替代旧的固定 slot 列表） */}
+          {/* 车员端动态选购区（openProducts：选商品 + 成员 + 数量） */}
           {recruiting && !isOwner && openProducts.length > 0 && (
             <Card className="p-5 sm:p-7">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -308,10 +401,104 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
                   <h2 className="mt-2 font-serif text-xl font-semibold tracking-tight text-bark">开放商品与选购</h2>
                 </div>
                 <p className="text-xs text-muted">
-                  {mode === 'single' ? `整车还可容纳 ${remainingCapacity} 件` : `当前还有 ${Math.max(0, state.openSlots - state.occupiedSlots)} 个成员位置可认领`}
+                  {totalCapacity > 0
+                    ? `整车还可容纳 ${remainingCapacity} 件`
+                    : `当前还有 ${Math.max(0, state.openSlots - state.occupiedSlots)} 个成员位置可认领`}
                 </p>
               </div>
               {renderOpenProductPicker()}
+            </Card>
+          )}
+
+          {/* 历史车 / 凑套位置：车员勾选固定 slot 后走原「选份额 → 确认页」流程 */}
+          {recruiting && !isOwner && hasFixedSlotsToClaim && (
+            <Card className="p-5 sm:p-7">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="font-serif text-sm italic text-sageDeep">Pick Slots</p>
+                  <h2 className="mt-2 font-serif text-xl font-semibold tracking-tight text-bark">
+                    {mode === 'bundle' ? '凑套位置认领' : '固定位置认领'}
+                  </h2>
+                </div>
+                <p className="text-xs text-muted">
+                  {totalCapacity > 0 ? `整车还可容纳 ${remainingCapacity} 件` : '未设整车件数上限'}
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                {claimableGroups.map((groupItem) => {
+                  const product = productsOf(data, carpool.eventId).find((item) => item.id === groupItem.productId)
+                  const slots = carpool.positions.filter((slot) => groupItem.slotIds.includes(slot.id))
+                  const freeSlots = slots.filter((slot) => !slot.occupantId)
+                  if (!freeSlots.length) return null
+                  return (
+                    <div key={groupItem.id}>
+                      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-ink">
+                            {product ? `${product.name} · ${product.spec}` : groupItem.name}
+                            {groupItem.member ? ` · ${groupItem.member}` : ''}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted">
+                            {product?.category ?? '周边'} · {money(groupItem.price)} / 份
+                          </p>
+                        </div>
+                        <span className="text-[11px] font-semibold text-muted">可认领 {freeSlots.length} 份</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                        {slots.map((slot) => {
+                          const occupant = slot.occupantId ? data.users.find((user) => user.id === slot.occupantId) : undefined
+                          const isMine = slot.occupantId === currentUser.id
+                          const reservedByOther = Boolean(slot.reservation && slot.reservation.userId !== currentUser.id && isReservationAlive(slot))
+                          const isSelected = selectedSlots.includes(slot.id)
+                          const disabled = Boolean(slot.occupantId || reservedByOther)
+                          return (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => toggleSlot(slot.id)}
+                              className={`relative min-h-[84px] rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sage/60 ${
+                                isSelected
+                                  ? 'border-bark bg-bark text-cream shadow-button'
+                                  : slot.occupantId
+                                    ? isMine
+                                      ? 'border-sage/40 bg-sageSoft text-sageDeep'
+                                      : 'cursor-not-allowed border-linen bg-cream text-muted/60'
+                                    : reservedByOther
+                                      ? 'cursor-not-allowed border-warning/25 bg-warningSoft text-warning'
+                                      : disabled
+                                        ? 'cursor-not-allowed border-linen bg-white text-muted/60'
+                                        : 'border-linen bg-white text-ink hover:border-sage/40 hover:shadow-card'
+                              }`}
+                            >
+                              <span className="block truncate text-sm font-bold">{slot.label}</span>
+                              <span className={`mt-2 block truncate text-[11px] ${isSelected ? 'text-cream/80' : isMine ? 'text-sageDeep' : 'text-muted'}`}>
+                                {isSelected ? '已选择' : isMine ? '我的份额' : occupant ? `${occupant.nickname} 已占` : reservedByOther ? '他人预留中' : money(groupItem.price)}
+                              </span>
+                              {typeof slot.setIndex === 'number' && (
+                                <span className="absolute left-2.5 top-2.5 rounded-full bg-white/75 px-1.5 py-0.5 text-[10px] font-bold text-primaryDark">
+                                  第{slot.setIndex + 1}套
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full bg-white/20 text-[10px]">✓</span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {selectedSlots.length > 0 && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage/25 bg-sageSoft/60 px-4 py-3">
+                  <p className="text-sm font-bold text-primaryDark">已选择 {selectedSlots.length} 份</p>
+                  <Button size="lg" onClick={goToConfirm}>去确认页并模拟付款 →</Button>
+                </div>
+              )}
             </Card>
           )}
 
@@ -529,6 +716,103 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
           )}
         </aside>
       </div>
+
+      {/* 指定款动态认领确认模态框：展示商品名 / 成员 / 件数 / 费用 / 规则，勾选同意规则后才模拟付款 */}
+      {claimConfirmVisible && selectedProduct && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-bark/50 px-4 py-8"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dynamic-claim-confirm-title"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-cream p-6 shadow-card sm:p-8">
+            <p className="font-serif text-sm italic text-sageDeep">Confirm Purchase</p>
+            <h3 id="dynamic-claim-confirm-title" className="mt-2 font-serif text-2xl font-semibold tracking-tight text-bark">
+              确认购买信息
+            </h3>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              付款成功后才会正式占位并生成有效订单；付款失败不会占用任何份额。首次购买只支付商品款。
+            </p>
+
+            <div className="mt-6 space-y-3 rounded-xl border border-linen bg-white p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-ink">{selectedProduct.name} · {selectedProduct.spec}</p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    成员款式：{selectedProduct.members.length > 0 ? selectedMember || '（未选择）' : '按件购买，无成员款式'}
+                  </p>
+                </div>
+                <span className="flex-none text-sm font-semibold text-ink">{money(selectedProduct.riderPrice * claimQuantity)}</span>
+              </div>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <InfoRow label="数量">{claimQuantity} 件</InfoRow>
+                <InfoRow label="单价">{money(selectedProduct.riderPrice)} / 件</InfoRow>
+                <InfoRow label="商品款合计">{money(selectedProduct.riderPrice * claimQuantity)}</InfoRow>
+                <InfoRow label="国际运费">{formatCents(carpool.internationalFreightCents ?? 0)}（整车，截团后按份数 AA）</InfoRow>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-sage/20 bg-sageSoft/70 px-4 py-3 text-xs leading-5 text-sageDeep">
+              <p className="font-bold">国际运费后续 AA 提示</p>
+              <p className="mt-1">
+                整车国际运费在发车时确定，截团后按你的有效份数自动分摊并生成账单，届时再单独完成模拟支付。
+                {mode === 'bundle' ? '整套凑套按成员位置份数均摊。' : '普通拼邮按商品件数均摊。'}
+                车主自购部分同样参与分摊。
+              </p>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-linen bg-white p-4">
+              <p className="font-serif text-sm font-semibold text-bark">招募与交易规则</p>
+              <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-muted">{carpool.rules}</p>
+              <div className="mt-3 rounded-xl bg-cream px-4 py-3">
+                <p className="text-[11px] font-bold text-ink">未凑齐 / 未成团时的处理</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted">{carpool.fallbackRule}</p>
+              </div>
+            </div>
+
+            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-sage/30 bg-sageSoft/50 p-4">
+              <input
+                type="checkbox"
+                checked={claimAgreed}
+                onChange={(event) => setClaimAgreed(event.target.checked)}
+                className="mt-0.5 h-5 w-5 flex-none rounded border-sage/40 text-sageDeep focus:ring-2 focus:ring-sage/30"
+              />
+              <span className="text-sm leading-6 text-ink">
+                我已阅读并确认本次购买的商品名称规格、成员款式、数量、商品款合计、国际运费 AA 规则与招募交易规则（规则版本 v{carpool.rulesVersion ?? 1}）。
+              </span>
+            </label>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button variant="secondary" className="flex-1" onClick={() => setClaimConfirmVisible(false)}>
+                取消返回
+              </Button>
+              <Button
+                size="lg"
+                className="flex-1"
+                loading={claimSubmitting}
+                disabled={!claimAgreed}
+                onClick={() => {
+                  if (!claimAgreed) {
+                    showToast('请先阅读并确认本次购买的商品、费用与交易规则。', 'error')
+                    return
+                  }
+                  const validated = validateDynamicClaim()
+                  if (!validated.ok) {
+                    setClaimConfirmVisible(false)
+                    return
+                  }
+                  submitDynamicClaim(validated.qty)
+                }}
+              >
+                确认并完成模拟支付
+              </Button>
+            </div>
+            <p className="mt-3 text-center text-[11px] leading-5 text-muted">
+              付款成功后才正式占位并生成有效订单
+            </p>
+          </div>
+        </div>
+      )}
     </>
   )
 }

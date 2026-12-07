@@ -300,6 +300,13 @@ export function buildV2Carpool(
     ...input.openItems.map((item) => item.name),
     ...openProducts.map((item) => item.name),
   ]
+  // 整车包裹上限（maxPackageItems）口径：
+  // - 纯凑套车（只有 bundleOpenItems，没有 openProducts）：保持 0；
+  // - 混合车（bundleOpenItems + openProducts 并存）或普通拼邮车（只有 openProducts / 历史 openItems）：
+  //   尊重车主输入的 maxPackageItems，dynamicClaimOp 与 reserveSlotsOp 统一按整车件数校验。
+  const effectiveMaxPackageItems = bundle && openProducts.length === 0
+    ? 0
+    : Math.max(1, input.maxPackageItems)
   const carpool: Carpool = {
     id: carpoolId,
     title: input.title,
@@ -318,7 +325,7 @@ export function buildV2Carpool(
     orderDeadline: '',
     internationalFreightCents: Math.round(input.internationalFreight * 100),
     minAmountCents: bundle ? 0 : Math.round(input.minAmount * 100),
-    maxPackageItems: bundle ? 0 : Math.max(1, input.maxPackageItems),
+    maxPackageItems: effectiveMaxPackageItems,
     freightSource: input.freightSource,
     shippingChargeText: input.shippingChargeText,
     giftAttributionText: input.giftAttributionText,
@@ -530,7 +537,9 @@ export function reserveSlotsOp(
   const blocked = slots.find((slot) => slot!.reservation && slot!.reservation.userId !== userId)
   if (blocked) return fail(`「${blocked!.label}」正在被其他车员预留，请稍后再试或选择其他份额。`, cleaned)
 
-  if (carpool.purchaseMode === 'single' && (carpool.maxPackageItems ?? 0) > 0) {
+  // 整车件数上限（统一按 maxPackageItems 校验，不再只限于 single 模式）：
+  // 混合车（bundle + openProducts 并存）也受整车件数约束；纯凑套车（maxPackageItems=0）不受限。
+  if ((carpool.maxPackageItems ?? 0) > 0) {
     const activeReservations = carpool.positions.filter((slot) => (
       !slot.occupantId && slot.reservation && isReservationAlive(slot)
     )).length
@@ -640,7 +649,9 @@ export function confirmOrderOp(
   }
 
   const slotIds = reservedSlots.map((slot) => slot.id)
-  if (carpool.purchaseMode === 'single' && (carpool.maxPackageItems ?? 0) > 0) {
+  // 整车件数上限（统一按 maxPackageItems 校验，不再只限于 single 模式）：
+  // 混合车（bundle + openProducts 并存）也受整车件数约束；纯凑套车（maxPackageItems=0）不受限。
+  if ((carpool.maxPackageItems ?? 0) > 0) {
     const occupiedCount = validOccupancyOf(cleaned, carpoolId).totalSlots
     if (occupiedCount + reservedSlots.length > (carpool.maxPackageItems ?? 0)) {
       return fail('整车包裹容量已满，预留已释放。', releaseReservationOp(cleaned, userId, carpoolId, reservationId).next)
@@ -1165,9 +1176,12 @@ export function dynamicClaimOp(
     }
   }
 
-  // 1. 整车余量校验
+  // 1. 整车件数上限校验（统一按 maxPackageItems 计算）
+  // 整车件数 = 已占份额（含车主自购）+ 有效预留 + 本次认领。
+  // 普通拼邮（single）与混合车（bundle + openProducts 并存）都走该校验；
+  // 纯凑套车（maxPackageItems=0）不受此限，仍由 reserveSlotsOp 走 bundle 完整套次逻辑。
   const occupancy = validOccupancyOf(data, carpoolId)
-  const capacity = carpool.purchaseMode === 'single' ? (carpool.maxPackageItems ?? 0) : 0
+  const capacity = carpool.maxPackageItems ?? 0
   if (capacity > 0) {
     const activeReservations = carpool.positions.filter((slot) => (
       !slot.occupantId && slot.reservation && isReservationAlive(slot)

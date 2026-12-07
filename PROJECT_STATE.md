@@ -1,5 +1,18 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·修复轮：动态认领四件套）
+
+- **本轮修复核心**：在 f8bb805（dynamic claim 一步完成认领+付款）基础上补齐四件事——数量上限按整车余量动态计算、指定款（有成员）商品走确认模态框、恢复历史车/凑套位置的固定 slot 入口、混合车统一整车件数上限。
+- **DetailPage.tsx**：
+  - 数量 `max = min(整车剩余余量, per_order_limit 剩余)`；同一普通商品在余量允许时可买第二件（除非 per_order_limit 明确限制）。
+  - 新增 `claimConfirmVisible` / `claimAgreed` 状态与确认模态框（`role="dialog"`）：展示商品名/规格、成员款式、件数、单价、商品款合计、国际运费 AA、招募规则、未凑齐规则。指定款商品（`selectedProduct.members.length > 0`）点提交后先弹模态框，勾选「同意规则」才调用 `dynamicClaim`；按件商品保持一步认领。
+  - 新增 `claimableGroups` / `hasFixedSlotsToClaim`：只要有「未占 slot 的分组」就展示「凑套位置认领 / 固定位置认领」卡片，车员勾选 slot 后跳转 `/confirm/:id?slots=...` 走原 `reserveSlotsOp → confirmOrderOp` 流程。混合车（openProducts + 凑套并存）两个入口都展示。
+- **shareOps.ts**：
+  - `buildV2Carpool`：`maxPackageItems` 改为 `bundle && openProducts.length === 0 ? 0 : Math.max(1, input.maxPackageItems)`——纯凑套车保持 0，混合车/普通拼邮尊重车主输入。
+  - `reserveSlotsOp` / `confirmOrderOp` / `dynamicClaimOp` 去掉 `purchaseMode === 'single'` 限制，统一按 `carpool.maxPackageItems > 0` 校验整车件数（按件 + 凑套 + 车主自购）。
+- **recruitOps.ts `ownerSelfPurchaseOp`**：同样去掉 `purchaseMode === 'single'` 限制，混合车车主自购也走整车件数上限校验。
+- **验证**：`npm run build` 成功（vite 5.71s）；`npm run test:all` 全绿（share 103/103、v2 116/116、ia 139/139、render 24/24、bundle 97/97、chat-sync 77/77、published 51/51 等）。
+
 ## 当前状态（2026-12-07 收尾：固定 slot → 动态选商品+数量）
 
 - **本轮改造核心**：发布时不再为「开放商品」预生成固定 slot；开放商品元数据写入 `carpool.openProducts`，车员上车时通过 `dynamicClaimOp` 按整车余量与 per_order 限购动态创建 slot 并完成模拟付款。

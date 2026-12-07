@@ -249,8 +249,9 @@ export function ownerSelfPurchaseOp(
     return fail(`该商品只剩 ${freeSlots.length} 份可自购，无法认领 ${quantity} 份。`, data)
   }
 
-  // 普通拼邮的包裹上限是整车全局容量，不能因选择了多个商品而成倍放大。
-  if (carpool.purchaseMode === 'single' && (carpool.maxPackageItems ?? 0) > 0) {
+  // 整车件数上限统一按 maxPackageItems 校验，不再只限于 single 模式。
+  // 混合车（bundle + openProducts 并存）也受整车件数约束；纯凑套车（maxPackageItems=0）不受限。
+  if ((carpool.maxPackageItems ?? 0) > 0) {
     const occupied = validOccupancyOf(data, carpoolId).totalSlots
     const activeReservations = carpool.positions.filter((slot) => (
       !slot.occupantId
