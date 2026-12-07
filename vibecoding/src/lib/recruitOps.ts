@@ -133,7 +133,10 @@ export function recruitmentStateOf(data: AppData, carpoolId: string): Recruitmen
   const mode: PurchaseMode = carpool?.purchaseMode ?? 'single'
   const configuredCapacity = carpool?.maxPackageItems ?? 0
   // 普通拼邮会为每种可选商品准备候选份额，但整车进度与容量只以全局包裹上限为准。
-  const openSlots = mode === 'single' && configuredCapacity > 0
+  // 混合车（bundle + openProducts 并存）：maxPackageItems > 0 时按整车件数判定是否装满，
+  // 凑套位置满了但整车有余量时，按件商品仍能继续认领；纯凑套车（maxPackageItems=0）按 positions 判定。
+  const isMixedCarpool = mode === 'bundle' && configuredCapacity > 0 && (carpool?.openProducts?.length ?? 0) > 0
+  const openSlots = (mode === 'single' && configuredCapacity > 0) || isMixedCarpool
     ? configuredCapacity
     : (carpool?.positions.length ?? 0)
   const occupiedSlots = occupancy.totalSlots

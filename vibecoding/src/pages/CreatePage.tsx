@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomBundlePending, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -346,6 +346,9 @@ export function CreatePage() {
     const plan = bundlePlans[product.id] ?? defaultBundlePlan(product.id, members, 1, false)
     const verified = verifiedMembersOf(data, product.id)
     const randomConfirmed = randomBundleEligible(product)
+    // RANDOM A：randomAttribute 命中「随机 / RANDOM」但 packageContents 待核实
+    // → 凑套入口显示「待核实」并禁用，车员按件认领
+    const randomPending = randomBundlePending(product)
     const specifiedConfirmed = randomAttributeIsSpecified(product)
     // WELCOME 实验：仅在 WELCOME 活动、主商品未确认随机且已有已核实成员款式时，
     // 展开「指定款按件购买 + 单选成员款」。其他活动保持现有行为。
@@ -356,6 +359,7 @@ export function CreatePage() {
       plan,
       verified,
       randomConfirmed,
+      randomPending,
       specifiedConfirmed: specifiedConfirmed || welcomeExperiment,
       welcomeExperiment,
       source: lineupSourceOf(data, eventId, product.id),
@@ -845,6 +849,7 @@ export function CreatePage() {
                   members={entry.members}
                   verified={entry.verified}
                   randomConfirmed={entry.randomConfirmed}
+                  randomPending={entry.randomPending}
                   specifiedConfirmed={entry.specifiedConfirmed}
                   plan={entry.plan}
                   source={entry.source}
@@ -1168,6 +1173,7 @@ function UnifiedProductRow({
   members,
   verified,
   randomConfirmed,
+  randomPending,
   specifiedConfirmed,
   welcomeExperiment,
   heldMember,
@@ -1196,6 +1202,8 @@ function UnifiedProductRow({
   members: string[]
   verified: string[]
   randomConfirmed: boolean
+  /** RANDOM A：随机属性已确认但套组构成待核实 → 凑套入口显示「待核实」并禁用 */
+  randomPending: boolean
   specifiedConfirmed: boolean
   /** WELCOME 实验：主商品未确认随机且有已核实成员款式时为 true */
   welcomeExperiment: boolean
@@ -1340,9 +1348,9 @@ function UnifiedProductRow({
         </div>
       )}
 
-      {/* 凑套开关：只有购买规则已确认随机发货的商品才能开启 */}
+      {/* 凑套开关：只有购买规则已确认随机发货且套组构成已核实的商品才能开启 */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {randomConfirmed ? (
+        {randomConfirmed && !randomPending ? (
           <label className="flex items-center gap-2 text-xs font-semibold text-ink">
             <input
               type="checkbox"
@@ -1352,17 +1360,29 @@ function UnifiedProductRow({
             />
             主动开启凑套
           </label>
+        ) : randomPending ? (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-warning/30 bg-warningSoft px-2 py-0.5 text-[11px] font-semibold text-warning">
+            凑套 · 待核实
+            <span className="font-normal text-warning/80">（套组构成待核实，仅按件认领）</span>
+            <input
+              type="checkbox"
+              disabled
+              className="h-3.5 w-3.5 rounded border-sage/40 text-sageDeep"
+              checked={false}
+              aria-label="凑套待核实，已禁用"
+            />
+          </span>
         ) : specifiedConfirmed ? (
           <span className="text-[11px] text-muted">已确认指定款：车员可选一个成员款、买一件，不提供凑套</span>
         ) : (
           <span className="text-[11px] text-muted">购买规则未确认随机发货：按原购买单位按件开放，不提供凑套</span>
         )}
         {product.randomAttribute?.trim() && (
-          <span className="text-[11px] text-sageDeep">{randomConfirmed ? '随机属性' : specifiedConfirmed ? '指定属性' : '属性'}：{product.randomAttribute}</span>
+          <span className="text-[11px] text-sageDeep">{randomConfirmed && !randomPending ? '随机属性' : randomPending ? '随机属性（套组构成待核实）' : specifiedConfirmed ? '指定属性' : '属性'}：{product.randomAttribute}</span>
         )}
       </div>
 
-      {plan.opened && randomConfirmed && members.length > 0 && (
+      {plan.opened && randomConfirmed && !randomPending && members.length > 0 && (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-xs font-semibold text-ink">凑几套</span>

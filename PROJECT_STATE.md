@@ -1,5 +1,21 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·修复轮：动态认领四件套补齐）
+
+- **本轮修复核心**：在 27831c6 上补齐四件事——成员选择初始留空、所有动态商品统一确认弹窗、RANDOM A 凑套入口「待核实」并禁用、混合车凑套满了但整车有余量时按件商品仍可认领。
+- **DetailPage.tsx**：
+  - 成员选择初始留空（`setSelectedMember('')`）：车员点击开放商品后不再默认选中第一个成员，必须主动点选才能提交；未选时提交提示「请先选择成员。」。
+  - `handleDynamicClaimSubmit` 统一所有动态商品（无论有无成员款式）走确认模态框：无成员的按件商品也复用同一弹窗展示商品名 / 数量 / 费用 / 规则，勾选「同意规则」后才调用 `dynamicClaim`；不跳转 ConfirmPage。
+  - 按钮文案统一为「下一步：确认并模拟付款」，下方提示所有动态商品都先弹确认弹窗。
+- **catalog.ts**：新增 `randomBundlePending(product)`：当 `randomAttribute` 命中「随机 / RANDOM / 랜덤」且未否定，但 `packageContents` 缺失/空数组时返回 true。此时凑套入口显示「凑套 · 待核实」（warning 样式），disabled checkbox，文案「套组构成待核实，仅按件认领」。
+- **CreatePage.tsx**：`bundleEntries` 新增 `randomPending` 字段；`UnifiedProductRow` 接收 `randomPending` 并在凑套开关区显示「待核实」禁用态。
+- **recruitOps.ts `recruitmentStateOf`**：混合车（`purchaseMode==='bundle' && maxPackageItems>0 && openProducts.length>0`）按整车件数判定 openSlots，凑套位置满了但整车有余量时不再自动截团，按件动态商品仍可继续认领。
+- **shareOps.ts `dynamicClaimOp`**：保持 per_order_limit 只在 `limitScope='per_order'`（或空）时硬拦截；per_parcel / pending_review / null 不硬拦截。同一口径与 `validatePerOrderLimit`、`ownerSelfPurchaseOp` 一致。
+- **测试**：
+  - `tests/share.flow.test.ts` 新增 section 20「混合车：凑套位置满了但整车有余量，按件商品仍可认领」（9 条断言），验证混合车 maxPackageItems=10 → 4 个凑套 slot 全部被车主占满 → 按件动态商品仍可认领 1 件。
+  - `tests/published-catalog.flow.test.ts` 新增 `randomBundlePending` 4 条领域断言。
+- **验证**：`npm run build` 成功（vite 4.04s）；`npm run test:all` 全绿（logistics 69 / reputation 75 / share 112 / v2 116 / ia 139 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 55）。
+
 ## 当前状态（2026-12-07 收尾·修复轮：动态认领四件套）
 
 - **本轮修复核心**：在 f8bb805（dynamic claim 一步完成认领+付款）基础上补齐四件事——数量上限按整车余量动态计算、指定款（有成员）商品走确认模态框、恢复历史车/凑套位置的固定 slot 入口、混合车统一整车件数上限。

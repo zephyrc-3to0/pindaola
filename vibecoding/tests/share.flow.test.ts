@@ -588,5 +588,76 @@ section('19. 动态认领：per_parcel 作用域不做硬拦截')
   check('两次认领累计 2 个 slot', after.positions.length === 2)
 }
 
+section('20. 混合车：凑套位置满了但整车有余量，按件商品仍可认领')
+{
+  // 混合车：purchaseMode='bundle' + openProducts（按件商品）
+  // 凑套位置（bundleOpenItems）全部占满，但整车 maxPackageItems 仍有余量时，
+  // 按件动态商品仍可认领。
+  const draft: NewCarpoolInput = {
+    title: '混合车（凑套 + 按件）',
+    groupId: 'g-nct',
+    eventId: 'evt-dreamscape',
+    description: '混合车：凑套位置与按件开放商品并存的测试车次。',
+    rules: '这是用于验收测试的拼车规则文本，长度足以通过校验。',
+    purchaseMode: 'bundle',
+    // 凑套位置：MARK × 2 套 + RENJUN × 2 套 = 4 个 slot
+    openItems: [
+      { productId: 'p-bundle', member: 'MARK', setIndex: 0, quantity: 1, price: 68, name: '亚克力牌', spec: 'A 版', category: '立牌' },
+      { productId: 'p-bundle', member: 'MARK', setIndex: 1, quantity: 1, price: 68, name: '亚克力牌', spec: 'A 版', category: '立牌' },
+      { productId: 'p-bundle', member: 'RENJUN', setIndex: 0, quantity: 1, price: 68, name: '亚克力牌', spec: 'A 版', category: '立牌' },
+      { productId: 'p-bundle', member: 'RENJUN', setIndex: 1, quantity: 1, price: 68, name: '亚克力牌', spec: 'A 版', category: '立牌' },
+    ],
+    // 按件开放商品（RANDOM A 或普通按件商品）
+    openProducts: [
+      {
+        productId: 'p-dynamic-piece',
+        name: '按件小卡',
+        spec: '随机版',
+        category: '小卡',
+        riderPrice: 30,
+        members: [],
+        perOrderLimit: null,
+        perParcelLimit: null,
+        limitScope: null,
+      },
+    ],
+    guarantees: { fullSetOrdered: false, memberDesign: false },
+    fallbackRule: '未凑齐时车主按实际数量下单，差价不退。',
+    deadline: '2026-12-31T20:00',
+    internationalFreight: 100,
+    minAmount: 0,
+    maxPackageItems: 10, // 整车件数上限 10 件
+    ownerHeld: [],
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+
+  // 混合车 maxPackageItems 不为 0（bundle + openProducts 并存）
+  check('混合车 maxPackageItems 不为 0', (carpool.maxPackageItems ?? 0) === 10)
+  check('发布时已预生成 4 个凑套 slot', carpool.positions.length === 4)
+
+  // 车主把 4 个凑套位置全部自购占满
+  // buildV2Carpool 按「商品×成员」成组，因此有 MARK/RENJUN 两个分组，每组 2 套 slot
+  let current = data
+  const bundleGroups = (carpool.shareGroups ?? []).filter((g) => g.kind === 'bundle')
+  check('凑套位置按成员合并为 2 个分组（MARK / RENJUN）', bundleGroups.length === 2)
+  for (const grp of bundleGroups) {
+    const held = ownerSelfPurchaseOp(current, OWNER, carpool.id, { groupId: grp.id, quantity: 2 })
+    check(`车主自购 ${grp.name}（${grp.member}）2 个 slot 成功`, held.ok)
+    current = held.next
+  }
+
+  // 此时 4 个凑套位置都已被车主占用
+  const filled = current.carpools.find((c) => c.id === carpool.id)!
+  check('4 个凑套位置已全部被车主占满', filled.positions.filter((s) => s.occupantId).length === 4)
+
+  // 整车余量 = 10 - 4 = 6，按件动态商品仍可认领
+  const claimed = dynamicClaimOp(current, RIDER_A, carpool.id, { productId: 'p-dynamic-piece', quantity: 1 })
+  check('凑套位置满了但整车有余量时，按件商品仍可认领', claimed.ok)
+  const afterClaim = claimed.next.carpools.find((c) => c.id === carpool.id)!
+  check('按件动态认领后新增 1 个 slot（累计 5 个）', afterClaim.positions.length === 5)
+  check('按件动态认领的 slot 属于 p-dynamic-piece 分组', afterClaim.shareGroups?.some((g) => g.productId === 'p-dynamic-piece' && g.slotIds.length === 1) === true)
+}
+
 console.log(`\n${failures === 0 ? '全部通过' : '存在失败'}：${checks - failures}/${checks} 项检查通过`)
 if (failures > 0) process.exit(1)

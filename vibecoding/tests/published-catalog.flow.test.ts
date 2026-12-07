@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, verifiedMembersOf } from '../src/lib/catalog'
+import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, randomBundlePending, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -289,6 +289,29 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
     && randomBundleEligible(mk('确定款').eventProducts[0]) === false)
   // 种子商品非 ai-reviewed 时同样不允许
   check('randomBundleEligible: 非 ai-reviewed 商品不允许凑套', randomBundleEligible(base.eventProducts[0]) === false)
+}
+
+// --- RANDOM A 待核实：随机属性命中但套组构成 packageContents 待核实 ---
+{
+  const base = createInitialData()
+  const mk = (ra: unknown, packageContents: unknown) => {
+    const d = structuredClone(base) as AppData
+    const p = d.eventProducts[0]
+    p.source = 'ai-reviewed'
+    p.randomAttribute = ra as never
+    p.packageContents = packageContents as never
+    return d
+  }
+  // RANDOM A：randomAttribute=「随机」但 packageContents 为空 → 凑套入口禁用、按件认领
+  check('randomBundlePending: RANDOM A（随机属性 + 空 packageContents）判定为待核实', randomBundlePending(mk('6 款中随机 1 款', null).eventProducts[0]) === true
+    && randomBundlePending(mk('RANDOM A', []).eventProducts[0]) === true)
+  // 已核实套组构成时不算待核实
+  check('randomBundlePending: 有 packageContents 时不算待核实', randomBundlePending(mk('6 款中随机 1 款', [{ item: '小卡', quantity: 1 }]).eventProducts[0]) === false)
+  // 非随机文案不算待核实
+  check('randomBundlePending: 指定/否定文案不算待核实', randomBundlePending(mk('指定成员可挑款', null).eventProducts[0]) === false
+    && randomBundlePending(mk(null, null).eventProducts[0]) === false)
+  // 非 ai-reviewed 不算待核实
+  check('randomBundlePending: 非 ai-reviewed 商品不算待核实', randomBundlePending(base.eventProducts[0]) === false)
 }
 
 // --- WELCOME 实验门控：isWelcomeExperimentEvent ---

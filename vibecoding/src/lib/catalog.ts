@@ -69,6 +69,23 @@ export function randomBundleEligible(product: EventProduct | undefined): boolean
 }
 
 /**
+ * 随机属性已确认（randomAttribute 命中「随机 / RANDOM / 랜덤」且未否定），
+ * 但套组构成（packageContents）待核实 —— 属于 RANDOM A 场景。
+ *
+ * 此时凑套入口应显示「待核实」并禁用，车员按件认领。
+ */
+export function randomBundlePending(product: EventProduct | undefined): boolean {
+  if (!product || product.source !== 'ai-reviewed') return false
+  const raw = product.randomAttribute?.trim() ?? ''
+  if (!raw) return false
+  if (RANDOM_NEGATION.test(raw)) return false
+  if (!/随机|RANDOM|랜덤/i.test(raw)) return false
+  // 有已核实的 packageContents 说明套组构成已核实，可以凑套，不算 pending
+  if (product.packageContents && product.packageContents.length > 0) return false
+  return true
+}
+
+/**
  * 指定款判断：random_attribute 明确为「指定 / 固定 / 可挑款」等否定词时，
  * 车员能选一个成员款、买一件；不提供凑套配置。
  */

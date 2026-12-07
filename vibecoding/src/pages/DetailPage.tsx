@@ -43,11 +43,13 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
   )
 
   // 车员端动态选购状态
+  // 成员选择初始留空（undefined/''）：车员必须主动点选一个成员才能提交。
   const [selectedProductId, setSelectedProductId] = useState<string>('')
   const [selectedMember, setSelectedMember] = useState<string>('')
   const [claimQuantity, setClaimQuantity] = useState<number>(1)
   const [claimSubmitting, setClaimSubmitting] = useState(false)
-  // 确认模态框（指定款商品在动态认领前需要先勾选「同意规则」再模拟付款）
+  // 确认模态框：所有动态商品（无论有无成员）在模拟付款前都先弹确认弹窗，
+  // 展示商品名、数量、费用与规则，勾选「同意规则」后才调用 dynamicClaim。
   const [claimConfirmVisible, setClaimConfirmVisible] = useState(false)
   const [claimAgreed, setClaimAgreed] = useState(false)
 
@@ -129,7 +131,7 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
       return { ok: false }
     }
     if (selectedProduct.members.length > 0 && !selectedMember) {
-      showToast('该商品需要选择一个成员款式。', 'error')
+      showToast('请先选择成员。', 'error')
       return { ok: false }
     }
     const qty = Math.max(1, Math.floor(claimQuantity))
@@ -151,20 +153,16 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
 
   /**
    * 提交动态认领：
-   * - 无成员款式的按件商品：直接一步完成认领 + 模拟付款（保持原体验）；
-   * - 指定款商品（有 members）：先弹出确认模态框，勾选「同意规则」后才模拟付款。
+   * - 所有动态商品（无论有无成员款式）在模拟付款前都先弹确认模态框；
+   * - 模态框内勾选「同意规则」后才调用 dynamicClaim 完成预留 + 模拟付款。
+   * - 无成员的按件商品也复用同一确认弹窗，不跳转 ConfirmPage。
    */
   const handleDynamicClaimSubmit = () => {
     const validated = validateDynamicClaim()
     if (!validated.ok) return
-    const qty = validated.qty
-    // 指定款（有成员）→ 进入确认模态框；按件商品 → 直接一步认领
-    if (selectedProduct && selectedProduct.members.length > 0) {
-      setClaimAgreed(false)
-      setClaimConfirmVisible(true)
-      return
-    }
-    submitDynamicClaim(qty)
+    // 所有动态商品统一走确认模态框（含按件商品）
+    setClaimAgreed(false)
+    setClaimConfirmVisible(true)
   }
 
   const submitDynamicClaim = (qty: number) => {
@@ -242,7 +240,8 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
                 type="button"
                 onClick={() => {
                   setSelectedProductId(def.productId)
-                  setSelectedMember(def.members.length > 0 ? def.members[0] : '')
+                  // 成员选择初始留空：车员必须主动点选一个成员才提交，不再默认选中第一个
+                  setSelectedMember('')
                 }}
                 aria-pressed={isSelected}
                 className={`rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sage/60 ${
@@ -272,7 +271,9 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
 
             {selectedProduct.members.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-ink">选择成员款式</p>
+                <p className="mb-1.5 text-xs font-semibold text-ink">
+                  选择成员款式<span className="ml-1 text-muted font-normal">（未选）</span>
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedProduct.members.map((member) => (
                     <button
@@ -290,6 +291,9 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
                     </button>
                   ))}
                 </div>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  必须主动点选一个成员款式才能提交认领。
+                </p>
               </div>
             )}
 
@@ -316,14 +320,15 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
               disabled={!perm.canJoin}
             >
               {perm.canJoin
-                ? (selectedProduct && selectedProduct.members.length > 0 ? '下一步：确认并模拟付款' : '确认认领并模拟付款')
+                ? '下一步：确认并模拟付款'
                 : '信誉分不足，暂时无法购买'}
             </Button>
-            {selectedProduct && selectedProduct.members.length > 0 && (
-              <p className="text-[11px] leading-5 text-muted">
-                指定款商品会先展示确认页（商品名 / 成员 / 件数 / 费用 / 规则），勾选「同意规则」后才模拟付款。
-              </p>
-            )}
+            <p className="text-[11px] leading-5 text-muted">
+              所有动态商品都会先展示确认弹窗（商品名 / 数量 / 费用 / 规则），勾选「同意规则」后才模拟付款。
+              {selectedProduct && selectedProduct.members.length > 0 && (
+                <>指定款商品必须先主动点选一个成员款式。</>
+              )}
+            </p>
           </div>
         )}
       </div>
