@@ -178,6 +178,11 @@ export interface Carpool {
    * 旧车次保持 V1.1 行为（登记发货即可），不因升级而改变已有履约规则。
    */
   requiresDomesticFee?: boolean
+  // ---------- M1.3 平台报价 ----------
+  /** 平台报价组合键：`${eventId}::${platform_code}`，未选择平台报价时缺省 */
+  platformEventId?: string
+  /** 发布时锁定的平台报价快照（含版本、运费、满赠、限购、车员价） */
+  quoteVersionSnapshot?: import('./lib/shareOps').QuoteVersionSnapshot
 }
 
 /** V1.3-A：订单商品快照（已确认订单永不被后续修改覆盖） */

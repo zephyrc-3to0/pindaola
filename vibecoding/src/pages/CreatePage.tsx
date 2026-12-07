@@ -21,7 +21,8 @@ import {
 } from '../lib/bundle'
 import { MIN_RESERVE_HOURS, PACKAGE_ITEMS_RANGE } from '../config'
 import { getRoute } from '../utils'
-import type { OpenItemInput } from '../lib/shareOps'
+import type { OpenItemInput, QuoteVersionSnapshot } from '../lib/shareOps'
+import { fetchPlatformOffers, type PlatformOffer, type PlatformOfferProduct } from '../lib/platformOffersApi'
 
 interface FormState {
   title: string
@@ -78,7 +79,91 @@ export function CreatePage() {
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [submitting, setSubmitting] = useState(false)
 
+  // ---------- M1.3 平台报价 ----------
+  const [offersLoading, setOffersLoading] = useState(false)
+  const [offersError, setOffersError] = useState<string | null>(null)
+  const [platformOffers, setPlatformOffers] = useState<PlatformOffer[]>([])
+  const [selectedPlatformCode, setSelectedPlatformCode] = useState<string>('')
+  /** 车主勾选开放的平台商品 product_key */
+  const [pickedProductKeys, setPickedProductKeys] = useState<string[]>([])
+  /** 车员价覆盖（product_key → 元）；未设置时使用 group_price.amount */
+  const [riderPriceOverrides, setRiderPriceOverrides] = useState<Record<string, number | null>>({})
+  /** 邮费收取方式 */
+  const [shippingChargeMode, setShippingChargeMode] = useState<'included' | 'extra' | 'pending'>('pending')
+  /** 特典归属 */
+  const [giftAttribution, setGiftAttribution] = useState<'fill' | 'lottery' | 'priced' | 'no_snatch'>('no_snatch')
+
   const latestCut = latestCutDeadline(event)
+
+  // 拉取平台报价（活动变化时重置所有平台相关状态）
+  useEffect(() => {
+    setPlatformOffers([])
+    setSelectedPlatformCode('')
+    setPickedProductKeys([])
+    setRiderPriceOverrides({})
+    setOffersError(null)
+    if (!eventId) return
+    let cancelled = false
+    setOffersLoading(true)
+    fetchPlatformOffers(eventId)
+      .then((res) => {
+        if (cancelled) return
+        setPlatformOffers(res.platforms)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setOffersError(err instanceof Error ? err.message : '无法读取平台报价')
+      })
+      .finally(() => {
+        if (!cancelled) setOffersLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [eventId])
+
+  // 切换平台时重置勾选、车员价、特典归属等
+  const selectPlatform = (code: string) => {
+    setSelectedPlatformCode(code)
+    setPickedProductKeys([])
+    setRiderPriceOverrides({})
+  }
+
+  const selectedOffer = useMemo(
+    () => platformOffers.find((offer) => offer.platform_code === selectedPlatformCode) ?? null,
+    [platformOffers, selectedPlatformCode],
+  )
+
+  /** 平台商品的有效车员价：优先取车主覆盖，其次 group_price.amount；缺失返回 null */
+  const riderPriceFor = (product: PlatformOfferProduct): number | null => {
+    const override = riderPriceOverrides[product.product_key]
+    if (override !== undefined) return override
+    const base = product.group_price?.amount
+    return typeof base === 'number' && Number.isFinite(base) ? base : null
+  }
+
+  /** 勾选/取消开放平台商品 */
+  const togglePickedProduct = (product: PlatformOfferProduct, picked: boolean) => {
+    if (picked) {
+      // 限购拦截：同一平台订单累计件数（这里以开放的商品数粗粒度判断 per_order_limit）
+      if (product.per_order_limit !== null && product.per_order_limit !== undefined) {
+        const nextCount = pickedProductKeys.length + 1
+        if (nextCount > product.per_order_limit) {
+          setOffersError(`「${product.platform_product_name ?? product.product_key}」per_order_limit=${product.per_order_limit}，第 ${nextCount} 件将被平台拦截。`)
+          return
+        }
+      }
+      setOffersError(null)
+      setPickedProductKeys((current) => [...current, product.product_key])
+      // 默认车员价 = group_price.amount（缺失则 null，不默认为 0）
+      if (riderPriceOverrides[product.product_key] === undefined) {
+        setRiderPriceOverrides((current) => ({
+          ...current,
+          [product.product_key]: riderPriceFor(product),
+        }))
+      }
+    } else {
+      setPickedProductKeys((current) => current.filter((key) => key !== product.product_key))
+    }
+  }
 
   useEffect(() => {
     if (!latestCut) return
@@ -323,8 +408,47 @@ export function CreatePage() {
       minAmount: mode === 'single' ? minAmountNumber : 0,
       maxPackageItems: mode === 'single' ? packageItems : 0,
       ownerHeld: mode === 'bundle' ? bundleOwnerHeld : ownerHeld,
+      platformEventId: selectedOffer ? `${eventId}::${selectedOffer.platform_code}` : undefined,
+      quoteVersionSnapshot: selectedOffer ? buildQuoteSnapshot(selectedOffer) : undefined,
     }
   }
+
+  /** M1.3 把当前选中的平台报价快照压缩为车次快照结构 */
+  const buildQuoteSnapshot = (offer: PlatformOffer): QuoteVersionSnapshot => ({
+    platformCode: offer.platform_code,
+    platformName: offer.platform_name,
+    offerVersion: offer.offer_version,
+    publishedAt: offer.published_at,
+    shipping: offer.shipping
+      ? {
+        baseAmount: offer.shipping.base_amount,
+        perUnit: offer.shipping.per_unit,
+        unit: offer.shipping.unit,
+      }
+      : null,
+    giftRule: offer.gift_rule
+      ? {
+        thresholdAmount: offer.gift_rule.threshold_amount,
+        thresholdCurrency: offer.gift_rule.threshold_currency,
+        basis: offer.gift_rule.basis,
+        itemDescription: offer.gift_rule.item_description,
+        perOrderLimit: offer.gift_rule.per_order_limit,
+        stackable: offer.gift_rule.stackable,
+      }
+      : null,
+    ruleStatus: offer.rule_status,
+    items: offer.products
+      .filter((product) => pickedProductKeys.includes(product.product_key))
+      .map((product) => ({
+        productKey: product.product_key,
+        platformProductName: product.platform_product_name,
+        riderPrice: riderPriceFor(product),
+        priceUnit: product.price_unit,
+        perOrderLimit: product.per_order_limit,
+        perParcelLimit: product.per_parcel_limit,
+        limitScope: product.limit_scope,
+      })),
+  })
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -453,6 +577,155 @@ export function CreatePage() {
                 </div>
               </Field>
             </div>
+          </Card>
+
+          {/* 01.5 平台报价（M1.3） */}
+          <Card className="p-5 sm:p-7">
+            <SectionTitle index="01+" title="平台报价选择" hint="从已发布的平台快照中选择一个，作为本车报价与限购依据" />
+            {offersLoading && (
+              <p className="rounded-xl border border-dashed border-linen px-4 py-6 text-center text-xs text-muted">正在读取平台报价…</p>
+            )}
+            {!offersLoading && offersError && (
+              <p className="rounded-xl bg-dangerSoft px-4 py-3 text-xs leading-5 text-danger" role="alert">{offersError}</p>
+            )}
+            {!offersLoading && !offersError && platformOffers.length === 0 && (
+              <p className="rounded-xl border border-dashed border-linen px-4 py-6 text-center text-xs text-muted">该活动暂无可选的平台报价。可继续按原有流程发布，不影响后续修改。</p>
+            )}
+            {!offersLoading && !offersError && platformOffers.length > 0 && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap gap-2">
+                  {platformOffers.map((offer) => (
+                    <button
+                      key={offer.platform_code}
+                      type="button"
+                      onClick={() => selectPlatform(offer.platform_code)}
+                      aria-pressed={selectedPlatformCode === offer.platform_code}
+                      className={`rounded-2xl border px-4 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sage/60 ${
+                        selectedPlatformCode === offer.platform_code
+                          ? 'border-sage bg-sageSoft text-primaryDark shadow-card'
+                          : 'border-linen bg-white text-ink hover:border-sage/40'
+                      }`}
+                    >
+                      {offer.platform_name}
+                      <span className="ml-2 text-[11px] font-semibold text-muted">v{offer.offer_version}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {selectedOffer && (
+                  <div className="space-y-4">
+                    {/* 报价快照 */}
+                    <div className="grid gap-3 rounded-2xl bg-cream p-4 text-xs leading-5 sm:grid-cols-2">
+                      <div>
+                        <p className="font-bold text-ink">{selectedOffer.platform_name}</p>
+                        <p className="mt-1 text-muted">
+                          版本 v{selectedOffer.offer_version}
+                          {selectedOffer.published_at && <span> · 发布于 {formatFullDateTime(selectedOffer.published_at)}</span>}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-ink">运费</p>
+                        <p className="mt-1">
+                          {formatShipping(selectedOffer)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-ink">满赠规则</p>
+                        <p className="mt-1">{formatGiftRule(selectedOffer)}</p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-ink">规则状态</p>
+                        <p className="mt-1 text-muted">{formatRuleStatus(selectedOffer)}</p>
+                      </div>
+                    </div>
+
+                    {/* 商品勾选 */}
+                    <div className="space-y-2">
+                      <p className="text-sm font-bold text-ink">开放哪些商品（按平台报价快照）</p>
+                      {selectedOffer.products.length === 0 && (
+                        <p className="rounded-xl border border-dashed border-linen px-3.5 py-3 text-[11px] text-muted">该平台暂未发布具体商品报价。</p>
+                      )}
+                      {selectedOffer.products.map((product) => {
+                        const picked = pickedProductKeys.includes(product.product_key)
+                        const riderPrice = riderPriceFor(product)
+                        return (
+                          <div key={product.product_key} className="rounded-2xl border border-linen bg-white p-4">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <label className="flex items-center gap-2 text-sm font-bold text-ink">
+                                <input
+                                  type="checkbox"
+                                  className="h-4 w-4 rounded border-sage/40 text-sageDeep focus:ring-2 focus:ring-sage/30"
+                                  checked={picked}
+                                  onChange={(event) => togglePickedProduct(product, event.target.checked)}
+                                />
+                                {product.platform_product_name ?? product.product_key}
+                              </label>
+                              <span className="text-[11px] text-muted">{product.product_key}</span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+                              <span>团购价：{riderPrice === null ? '缺失' : money(riderPrice)}</span>
+                              <span>单价单位：{product.price_unit ?? '待确认'}</span>
+                              <span>每单上限：{formatPerOrderLimit(product)}</span>
+                              <span>每包上限：{formatPerParcelLimit(product)}</span>
+                              <span>限购范围：{formatLimitScope(product)}</span>
+                            </div>
+                            {picked && (
+                              <div className="mt-3 rounded-lg bg-cream p-3">
+                                <label className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-bold text-ink">车员价（元/件）</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    className={`${inputClass} max-w-[160px]`}
+                                    value={riderPrice === null ? '' : riderPrice}
+                                    onChange={(event) => {
+                                      const value = event.target.value
+                                      setRiderPriceOverrides((current) => ({
+                                        ...current,
+                                        [product.product_key]: value === '' ? null : Math.max(0, Number(value) || 0),
+                                      }))
+                                    }}
+                                  />
+                                  <span className="text-[11px] text-muted">默认按团购价；缺失时留空发布前补价</span>
+                                </label>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* 车主规则区 */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label="邮费收取方式">
+                        <select
+                          className={inputClass}
+                          value={shippingChargeMode}
+                          onChange={(event) => setShippingChargeMode(event.target.value as typeof shippingChargeMode)}
+                        >
+                          <option value="included">含在车员价</option>
+                          <option value="extra">额外收取</option>
+                          <option value="pending">待确认</option>
+                        </select>
+                      </Field>
+                      <Field label="特典归属">
+                        <select
+                          className={inputClass}
+                          value={giftAttribution}
+                          onChange={(event) => setGiftAttribution(event.target.value as typeof giftAttribution)}
+                        >
+                          <option value="fill">归凑满者</option>
+                          <option value="lottery">抽签</option>
+                          <option value="priced">按调价</option>
+                          <option value="no_snatch">不吞满赠</option>
+                        </select>
+                      </Field>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </Card>
 
           {/* 02 商品与开放数量 */}
@@ -933,4 +1206,62 @@ function Field({ label, required, error, hint, className, children }: { label: s
       {error && <span className="mt-2 block text-xs font-medium text-danger" role="alert">{error}</span>}
     </label>
   )
+}
+
+/** M1.3 运费公式展示：base_amount + per_unit/unit；null 时 K4 显示「运费待确认（购物车结算）」 */
+function formatShipping(offer: PlatformOffer): string {
+  const shipping = offer.shipping
+  if (!shipping || shipping.base_amount === null || shipping.base_amount === undefined) {
+    return '运费待确认（购物车结算）'
+  }
+  const parts: string[] = []
+  if (typeof shipping.base_amount === 'number') parts.push(`¥${shipping.base_amount}`)
+  if (typeof shipping.per_unit === 'number' && shipping.per_unit > 0 && shipping.unit) {
+    parts.push(`+¥${shipping.per_unit}/${shipping.unit === 'per_order' ? '单' : shipping.unit}`)
+  }
+  return parts.length ? parts.join(' ') : '运费待确认（购物车结算）'
+}
+
+/** M1.3 满赠规则展示 */
+function formatGiftRule(offer: PlatformOffer): string {
+  const gift = offer.gift_rule
+  if (!gift) return '无满赠规则'
+  // PINKYPOP 等 basis 为 pending_review 时显示「待确认」
+  if (gift.basis === 'pending_review') return '待确认'
+  const threshold = gift.threshold_amount
+  const currency = gift.threshold_currency === 'CNY' ? '¥' : gift.threshold_currency ?? ''
+  if (threshold === null || threshold === undefined) return '待确认'
+  const limit = gift.per_order_limit
+    ? `（每单限 ${gift.per_order_limit}${gift.stackable === false ? '，不叠加' : ''}）`
+    : ''
+  return `${currency}${threshold} 满一张${gift.item_description ? ` · ${gift.item_description}` : ''}${limit}`
+}
+
+/** 规则状态展示 */
+function formatRuleStatus(offer: PlatformOffer): string {
+  if (offer.rule_status === 'verified') return '已核实'
+  if (offer.rule_status === 'pending_review') return '待审核'
+  return offer.rule_status || '未知'
+}
+
+/** per_order_limit 展示 */
+function formatPerOrderLimit(product: PlatformOfferProduct): string {
+  if (product.per_order_limit === null || product.per_order_limit === undefined) return '待确认'
+  return `每单限 ${product.per_order_limit} 件`
+}
+
+/** per_parcel_limit 展示：PINKYPOP BAG per_parcel_limit=1 时标「打包待确认」 */
+function formatPerParcelLimit(product: PlatformOfferProduct): string {
+  if (product.per_parcel_limit === null || product.per_parcel_limit === undefined) return '—'
+  return `每包 ${product.per_parcel_limit} 件${product.limit_scope === null || product.limit_scope === 'pending_review' ? ' · 打包待确认' : ''}`
+}
+
+/** limit_scope 展示：null/pending_review 时「待确认」，不自动设为约束 */
+function formatLimitScope(product: PlatformOfferProduct): string {
+  if (product.limit_scope === null || product.limit_scope === undefined || product.limit_scope === 'pending_review') {
+    return '待确认'
+  }
+  if (product.limit_scope === 'per_order') return '按单'
+  if (product.limit_scope === 'per_parcel') return '按包'
+  return product.limit_scope
 }

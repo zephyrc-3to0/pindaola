@@ -103,6 +103,48 @@ export interface NewCarpoolInput {
   maxPackageItems: number
   /** 车主优先自购 */
   ownerHeld: Array<{ productId: string; member?: string; quantity: number; setIndex?: number }>
+  /**
+   * M1.3 平台报价组合键：`${eventId}::${platform_code}`。
+   * 仅在车主选择了某个平台报价快照时携带，旧流程与无报价活动缺失时为 undefined。
+   */
+  platformEventId?: string
+  /**
+   * M1.3 报价快照引用：offer_version、published_at、商品车员价清单、限购规则。
+   * 随车次一并落库，后续详情页按快照展示平台报价与限购约束，不受后端后续改价影响。
+   */
+  quoteVersionSnapshot?: QuoteVersionSnapshot
+}
+
+/** M1.3 平台报价快照（发布时一次性写入） */
+export interface QuoteVersionSnapshot {
+  platformCode: string
+  platformName: string
+  offerVersion: number
+  publishedAt: string | null
+  shipping: {
+    baseAmount: number | null
+    perUnit: number | null
+    unit: string | null
+  } | null
+  giftRule: {
+    thresholdAmount: number | null
+    thresholdCurrency: string | null
+    basis: string | null
+    itemDescription: string | null
+    perOrderLimit: number | null
+    stackable: boolean | null
+  } | null
+  ruleStatus: string
+  items: Array<{
+    productKey: string
+    platformProductName: string | null
+    /** 车主设定的车员价（元）；group_price 缺失时为 null */
+    riderPrice: number | null
+    priceUnit: string | null
+    perOrderLimit: number | null
+    perParcelLimit: number | null
+    limitScope: string | null
+  }>
 }
 
 /**
@@ -198,6 +240,8 @@ export function buildV2Carpool(
     rulesVersion: 1,
     fallbackRule: input.fallbackRule,
     requiresDomesticFee: true,
+    platformEventId: input.platformEventId,
+    quoteVersionSnapshot: input.quoteVersionSnapshot,
   }
 
   // 车主优先自购：确认后直接占位，不产生任何模拟付款

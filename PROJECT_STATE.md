@@ -143,6 +143,33 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 购买策略推荐：用同一发布版本，数据缺项用条件式结论。
 - AI 自动导入。
 
+## M1.3 开车页 Plan B 前端实现（2026-12-07）
+
+### 已落地
+- **新建 `vibecoding/src/lib/platformOffersApi.ts`**：fetch 调用 `GET /api/public/events/{event_id}/platform-offers`，前缀走 `apiUrl(API_BASE)`；导出 `PlatformOfferResponse / PlatformOffer / PlatformOfferProduct / ShippingRule / GiftRule` 与 `fetchPlatformOffers(eventId)`。404 时按空列表返回，不阻断发布流程。
+- **CreatePage 新增「平台报价选择」卡片**（位于基本信息与商品开放数量之间）：
+  - 拉取/失败/空态三种 UI；活动上下文变化时通过 useEffect 重置所有平台相关 state。
+  - 平台按钮列表：从 API 响应渲染 platform_code，选中后展开报价快照。
+  - 报价快照：平台名、offer_version、published_at、运费公式（`¥26 + ¥3/单`）、满赠规则（`¥266 满一张`）、规则状态（verified/pending_review）。
+  - K4 运费 base_amount 为 null 时显示「运费待确认（购物车结算）」；PINKYPOP gift_rule.basis 为 pending_review 时显示「待确认」。
+  - 商品勾选：product_key、platform_product_name、group_price（缺失显示「缺失」，不当 0）；勾选后默认车员价 = group_price.amount，可单独修改。
+  - 限购校验：per_order_limit 累计拦截（第 N+1 件提示平台拦截）；per_parcel_limit 显示「每包 N 件」并在 limit_scope 为 null/pending_review 时追加「打包待确认」；limit_scope 缺省不自动设为约束。
+  - 车主规则区：邮费收取方式（含在车员价/额外收取/待确认）、特典归属（归凑满者/抽签/按调价/不吞满赠）。
+- **发布快照**：`buildInput()` 附带 `platformEventId = `${eventId}::${platform_code}`` 与 `quoteVersionSnapshot`（offer_version、published_at、shipping、gift_rule、items[product_key/riderPrice/限购规则]）。
+- **类型扩展**：`types.ts` Carpool 新增 `platformEventId?` 与 `quoteVersionSnapshot?`；`shareOps.ts` 新增 `QuoteVersionSnapshot` 并由 `buildV2Carpool` 写入新 Carpool 字段，旧流程/旧数据缺失时按 undefined 兼容。
+
+### 不破坏既有逻辑
+- bundle/single 模式逻辑完全保留；平台报价区是前置步骤，未选平台时发布与原流程一致（platformEventId / quoteVersionSnapshot 为 undefined）。
+- 切换活动（eventId 变化）通过 useEffect 重置平台状态；切换平台通过 selectPlatform 重置勾选、车员价。
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，3.86s）。
+- `npm run test:all`：全绿（logistics / reputation / share / v2 / ia / render / incremental / group / bundle / proof / retired / chat-sync / published 34/34 全部通过）。
+
+### 未决
+- 车主规则区的「邮费收取方式」「特典归属」目前仅 UI state，尚未写入 quoteVersionSnapshot 持久化（避免过度扩展；后续 M1.4 详情页展示时再决定是否纳入快照）。
+- 限购拦截目前以「勾选商品数」粗粒度判断 per_order_limit，未结合实际订单车数；待车员下单链路接入后再细化。
+
 ## 更新日志
 
 - 2026-12-07：M1.0 基线冻结。版本核实 629ad7a 三方一致；测试存档（前端 34/34、后端导入 OK）；PROJECT_STATE 更新至 12-07 现实（后端已上线、M1 路线、D9-D12 缺陷清单）。打基线标签 `baseline-2026-12-07`。
