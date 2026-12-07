@@ -281,6 +281,12 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
   check('randomBundleEligible: 空值/非随机文案不允许', randomBundleEligible(mk(null).eventProducts[0]) === false
     && randomBundleEligible(mk('').eventProducts[0]) === false
     && randomBundleEligible(mk('指定成员可挑款').eventProducts[0]) === false)
+  // 否定词误判回归：「非随机 / 指定 / 固定 / 确定」即使包含「随机」二字也不能凑套
+  check('randomBundleEligible: 排除「非随机/指定/固定/确定」否定文案', randomBundleEligible(mk('非随机发货，可选成员').eventProducts[0]) === false
+    && randomBundleEligible(mk('非随机').eventProducts[0]) === false
+    && randomBundleEligible(mk('指定成员款').eventProducts[0]) === false
+    && randomBundleEligible(mk('固定款式').eventProducts[0]) === false
+    && randomBundleEligible(mk('确定款').eventProducts[0]) === false)
   // 种子商品非 ai-reviewed 时同样不允许
   check('randomBundleEligible: 非 ai-reviewed 商品不允许凑套', randomBundleEligible(base.eventProducts[0]) === false)
 }

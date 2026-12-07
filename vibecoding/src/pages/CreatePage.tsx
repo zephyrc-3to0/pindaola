@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, latestCutDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -19,7 +19,7 @@ import {
   type BundlePlan,
   type BundlePosition,
 } from '../lib/bundle'
-import { MIN_RESERVE_HOURS, PACKAGE_ITEMS_RANGE } from '../config'
+import { PACKAGE_ITEMS_RANGE } from '../config'
 import { getRoute } from '../utils'
 import type { OpenItemInput, QuoteVersionSnapshot } from '../lib/shareOps'
 import { fetchPlatformOffers, type PlatformOffer, type PlatformOfferProduct } from '../lib/platformOffersApi'
@@ -383,6 +383,7 @@ export function CreatePage() {
       plan,
       verified,
       randomConfirmed: randomBundleEligible(product),
+      specifiedConfirmed: randomAttributeIsSpecified(product),
       source: lineupSourceOf(data, eventId, product.id),
       positions: plan.opened ? bundlePositionsOf(plan) : [],
     }
@@ -467,18 +468,23 @@ export function CreatePage() {
   const staleFreight = Boolean(internationalFreight) && Boolean(selectedOffer) && !freightEstimate && !isK4
 
   /**
-   * 招募截止冲突提示：车主已选截止与「活动目录占位 / 平台最晚截团」中较早值冲突时提示。
-   * UTC 字符串通过 fromLocalInput 转成 ISO 后比较；datetime-local 输入按浏览器本地时区解释。
+   * 招募截止冲突提示：车主已选截止晚于「真实已知下单截止」时提示。
+   * 占位值不参与比较（待确认），也不会阻止发布。
    */
   const deadlineConflict = (() => {
     if (!deadline) return ''
     const chosen = new Date(fromLocalInput(deadline)).getTime()
     if (Number.isNaN(chosen)) return ''
     if (latestCut && chosen > new Date(latestCut).getTime()) {
-      return `冲突提示：当前招募截止晚于平台最晚允许截团时间（${formatFullDateTime(latestCut)}）；切平台后已保留你的原选值，请按新口径调整或确认沿用。`
+      return `冲突提示：当前招募截止晚于已知的下单截止时间（${formatFullDateTime(latestCut)}）；切平台后已保留你的原选值，请按新口径调整或确认沿用。`
     }
     return ''
   })()
+
+  /** 官方/平台下单截止是否待确认（占位值） */
+  const deadlinePending = isPlaceholderOrderDeadline(event?.orderDeadline)
+  /** 招募时间参考来源文案（无真实来源时显示「暂无截止来源」） */
+  const cutSourceLabel = deadlineSourceText(event)
 
   const validate = () => {
     const next: Record<string, string | undefined> = {}
@@ -487,7 +493,7 @@ export function CreatePage() {
     if (!totalShares) next.items = '请至少开放一个商品或成员位置。'
     if (!deadline) next.deadline = '请选择招募截止时间。'
     else if (latestCut && new Date(fromLocalInput(deadline)).getTime() > new Date(latestCut).getTime()) {
-      next.deadline = `不能晚于平台最晚允许截团时间（${formatFullDateTime(latestCut)}）。`
+      next.deadline = `不能晚于已知的下单截止时间（${formatFullDateTime(latestCut)}）。`
     }
     if (freightNumber < 0) next.freight = '国际运费不能为负数。'
     if (minAmountNumber <= 0) next.minAmount = '最低成团金额需要大于 0。'
@@ -830,11 +836,13 @@ export function CreatePage() {
                   members={entry.members}
                   verified={entry.verified}
                   randomConfirmed={entry.randomConfirmed}
+                  specifiedConfirmed={entry.specifiedConfirmed}
                   plan={entry.plan}
                   source={entry.source}
                   positions={entry.positions}
                   claims={ownerClaims}
                   offerProduct={selectedOffer?.products.find((item) => item.product_key === entry.product.id) ?? null}
+                  platformSelected={Boolean(selectedOffer)}
                   picked={pickedProductKeys.includes(entry.product.id)}
                   riderPrice={selectedOffer ? riderPriceFor(selectedOffer.products.find((item) => item.product_key === entry.product.id)) : null}
                   onTogglePicked={(picked) => {
@@ -987,27 +995,33 @@ export function CreatePage() {
 
           {/* 05 招募时间 */}
           <Card className="p-5 sm:p-7">
-            <SectionTitle index="05" title="招募时间" hint="平台统一保留最低采购预留时间" />
+            <SectionTitle index="05" title="招募时间" hint="占位截止标为待确认；招募时间由车主填写或主动采用参考值" />
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="官方活动下单截止（来源：活动目录，占位值）">
+              <Field label="官方活动下单截止">
                 <div className="flex min-h-11 items-center rounded-xl border border-linen bg-cream px-3.5 text-sm font-semibold text-ink">
-                  {formatFullDateTime(event.orderDeadline)}
-                  <span className="ml-2 text-[11px] font-normal text-muted">{timezoneLabelOf(event.orderDeadline)}</span>
-                </div>
-                <p className="mt-1 text-[11px] leading-5 text-muted">
-                  当前活动目录的 orderDeadline 为演示占位值（后端审核尚未回传真实官方截止）；采用前请核对官方页面。
-                </p>
-              </Field>
-              <Field label={`平台最晚允许截团（参考：官方截止 − ${MIN_RESERVE_HOURS}h 预留）`}>
-                <div className="flex min-h-11 items-center rounded-xl border border-linen bg-cream px-3.5 text-sm font-semibold text-ink">
-                  {latestCut ? formatFullDateTime(latestCut) : '—'}
-                  {latestCut && (
-                    <span className="ml-2 text-[11px] font-normal text-muted">{timezoneLabelOf(latestCut)}</span>
+                  {deadlinePending ? (
+                    <span className="text-muted">待确认</span>
+                  ) : (
+                    <>
+                      {formatFullDateTime(event.orderDeadline)}
+                      <span className="ml-2 text-[11px] font-normal text-muted">{timezoneLabelOf(event.orderDeadline)}</span>
+                    </>
                   )}
                 </div>
                 <p className="mt-1 text-[11px] leading-5 text-muted">
-                  取官方活动截止与平台快照中已知的下单截止中较早的一个；当前为「活动目录占位」口径。
-                  {selectedOffer ? ` 已选平台「${selectedOffer.platform_name}」快照暂未携带平台截止，待后端补齐。` : ''}
+                  {deadlinePending
+                    ? '当前活动目录的 orderDeadline 为演示占位值（后端审核尚未回传真实官方截止），标为「待确认」，不用于「采用此时间」或限制发布。'
+                    : '来源：活动目录（后端审核已回传真实官方截止）。'}
+                </p>
+              </Field>
+              <Field label="平台下单截止">
+                <div className="flex min-h-11 items-center rounded-xl border border-linen bg-cream px-3.5 text-sm font-semibold text-ink">
+                  <span className="text-muted">暂无截止来源</span>
+                </div>
+                <p className="mt-1 text-[11px] leading-5 text-muted">
+                  {selectedOffer
+                    ? `已选平台「${selectedOffer.platform_name}」快照暂未携带平台截止，待后端补齐。`
+                    : '当前没有所选平台报价，平台下单截止暂无来源。'}
                 </p>
               </Field>
               <Field label="招募截止时间" required error={errors.deadline} className="sm:col-span-2" hint={`保持空白，车主自行填写或主动「采用此时间」；采用后记录来源`}>
@@ -1024,20 +1038,23 @@ export function CreatePage() {
                     }}
                     type="datetime-local"
                   />
-                  {latestCut && (
+                  {latestCut && !deadlinePending && (
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
                       onClick={() => {
                         setDeadline(toLocalInput(latestCut))
-                        setDeadlineSource(`官方截止 − ${MIN_RESERVE_HOURS}h 预留（${timezoneLabelOf(latestCut)}）`)
+                        setDeadlineSource(`${cutSourceLabel}（${timezoneLabelOf(latestCut)}）`)
                       }}
                     >
                       采用此时间
                     </Button>
                   )}
                 </div>
+                {!latestCut && !deadlinePending && (
+                  <p className="mt-1 text-[11px] leading-5 text-muted">招募时间暂无真实来源参考，请车主自行填写。</p>
+                )}
                 {deadlineSource && (
                   <p className="mt-1 text-[11px] leading-5 text-sageDeep">
                     采用来源：{deadlineSource}
@@ -1046,8 +1063,8 @@ export function CreatePage() {
               </Field>
             </div>
             <p className="mt-3 text-xs leading-5 text-muted">
-              最低采购预留时间为 {MIN_RESERVE_HOURS} 小时（统一配置项）。招募截止时间不得超过平台最晚允许截团时间。
-              切换平台后刷新截止信息并保留车主已选的招募时间；若与新的已知下单截止冲突，请按提示调整。
+              招募时间由车主自行填写，或主动采用有真实来源的参考值（当前为「{cutSourceLabel}」）。
+              切换平台后保留车主已选的招募时间；若与新的已知下单截止冲突，请按提示调整。
               {deadlineConflict && (
                 <span className="mt-1 block text-danger">{deadlineConflict}</span>
               )}
@@ -1127,11 +1144,13 @@ function UnifiedProductRow({
   members,
   verified,
   randomConfirmed,
+  specifiedConfirmed,
   plan,
   source,
   positions,
   claims,
   offerProduct,
+  platformSelected,
   picked,
   riderPrice,
   onTogglePicked,
@@ -1152,11 +1171,14 @@ function UnifiedProductRow({
   members: string[]
   verified: string[]
   randomConfirmed: boolean
+  specifiedConfirmed: boolean
   plan: BundlePlan
   source: LineupSource
   positions: BundlePosition[]
   claims: Record<string, boolean>
   offerProduct: PlatformOfferProduct | null
+  /** 已选择平台（用于判断「当前平台无报价」标注） */
+  platformSelected: boolean
   picked: boolean
   riderPrice: number | null
   onTogglePicked: (picked: boolean) => void
@@ -1178,24 +1200,33 @@ function UnifiedProductRow({
   const setIndexes = Array.from({ length: plan.sets }, (_, index) => index)
   const claimedCount = positions.filter((position) => claims[bundlePositionKey(product.id, position.member, position.setIndex)]).length
   const price = riderPrice ?? itemPrice
+  /** 当前所选平台无该商品报价时明确标注；官网参考价单独显示 */
+  const noPlatformOffer = platformSelected && !offerProduct
 
   return (
     <div className="rounded-2xl border border-linen bg-cream/60 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-ink">{product.name} · {product.spec}</p>
-          <p className="mt-0.5 text-[11px] text-muted">
-            {product.category} · {money(price)}
-            {product.source === 'ai-reviewed' && product.officialPriceKrw && (
-              <span className="ml-1 text-muted">（官方参考 {product.officialPriceKrw.toLocaleString()} KRW）</span>
+          <p className="text-sm font-bold text-ink">
+            {product.name} · {product.spec}
+            {noPlatformOffer && (
+              <span className="ml-2 rounded-md bg-dangerSoft px-1.5 py-0.5 text-[10px] font-semibold text-danger">当前平台无报价</span>
             )}
           </p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {product.category} · {money(price)}
+            {product.source === 'ai-reviewed' && product.officialPriceKrw ? (
+              <span className="ml-1 text-muted">（官网参考价 {product.officialPriceKrw.toLocaleString()} KRW）</span>
+            ) : null}
+          </p>
           <p className="mt-1 text-[11px] font-semibold text-sageDeep">
-            {verified.length
-              ? `已核实款式 / 成员：${verified.join(' / ')}（${lineupSourceText[source]}）`
-              : lineupSourceText[source] === '暂无可用名单'
-                ? '名单缺失：按件选购，待目录补齐已核实成员后展示'
-                : `名单来源：${lineupSourceText[source]}（${members.length} 位）`}
+            {specifiedConfirmed
+              ? '已确认指定款：车员可选一个成员款、买一件，不提供凑套配置'
+              : verified.length
+                ? `已核实款式 / 成员：${verified.join(' / ')}（${lineupSourceText[source]}）`
+                : lineupSourceText[source] === '暂无可用名单'
+                  ? '名单缺失：按件选购，待目录补齐已核实成员后展示'
+                  : `名单来源：${lineupSourceText[source]}（${members.length} 位）`}
           </p>
         </div>
         <label className="flex items-center gap-2 text-xs font-semibold text-ink">
@@ -1280,11 +1311,13 @@ function UnifiedProductRow({
             />
             主动开启凑套
           </label>
+        ) : specifiedConfirmed ? (
+          <span className="text-[11px] text-muted">已确认指定款：车员可选一个成员款、买一件，不提供凑套</span>
         ) : (
           <span className="text-[11px] text-muted">购买规则未确认随机发货：按原购买单位按件开放，不提供凑套</span>
         )}
         {product.randomAttribute?.trim() && (
-          <span className="text-[11px] text-sageDeep">随机属性：{product.randomAttribute}</span>
+          <span className="text-[11px] text-sageDeep">{randomConfirmed ? '随机属性' : specifiedConfirmed ? '指定属性' : '属性'}：{product.randomAttribute}</span>
         )}
       </div>
 

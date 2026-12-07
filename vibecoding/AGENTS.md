@@ -121,7 +121,7 @@ recruiting → cut → purchasing → completed
      └────→ expired → 延期后 recruiting / 结束后 failed
 ```
 
-- 官方下单截止减 `MIN_RESERVE_HOURS` 得到平台最晚截团时间。
+- 招募时间由车主自填或主动采用有真实来源的参考值；占位截止（`PLACEHOLDER_ORDER_DEADLINE`）标为「待确认」，不再扣 `MIN_RESERVE_HOURS` 自动出平台最晚截团，也不参与限制发布。
 - 流团只退款真实存在的车员商品款支付，且重复扫描不得重复退款。
 - 截团时按最终有效份数分摊国际运费；车主账单为 `booked`，不向自己付款。
 - 金额字段带 `Cents` 时必须是整数分。UI/目录中的元值通过 `toCents()`/`formatCents()` 进入交易和展示边界。

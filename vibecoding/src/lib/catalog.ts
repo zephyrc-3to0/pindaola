@@ -2,7 +2,82 @@
  * V2.0 团体 / 活动 / 活动商品目录的派生查询。
  */
 import type { AppData, ArtistGroup, EventInfo, EventProduct, GroupMember } from '../types'
-import { MIN_RESERVE_HOURS } from '../config'
+
+/**
+ * 已知可信的下单截止来源占位值（演示期间后端审核尚未回传真实官方截止）。
+ * 与 {@link convertPublishedEventToEventInfo} 写入的占位值一致：
+ * 这个时间不能用于「采用此时间」按钮，也不能用于限制车主发布。
+ */
+export const PLACEHOLDER_ORDER_DEADLINE = '2026-12-31T23:59:59+08:00'
+
+/** 活动 orderDeadline 是否为「待确认」的演示占位值（无真实来源）。 */
+export function isPlaceholderOrderDeadline(deadline: string | null | undefined): boolean {
+  if (!deadline) return true
+  try {
+    const normalized = new Date(deadline).toISOString()
+    return normalized === new Date(PLACEHOLDER_ORDER_DEADLINE).toISOString()
+  } catch {
+    return true
+  }
+}
+
+/**
+ * 招募时间的可采用参考值（真实来源）。
+ * 2026-12-07 收尾：不再用「官方截止 − MIN_RESERVE_HOURS」自动扣出平台最晚截团；
+ * 只要活动 orderDeadline 是占位值或缺失，就没有可采用参考，返回空串。
+ */
+export function latestCutDeadline(event: EventInfo | undefined) {
+  if (!event?.orderDeadline) return ''
+  if (isPlaceholderOrderDeadline(event.orderDeadline)) return ''
+  const deadline = new Date(event.orderDeadline).getTime()
+  if (Number.isNaN(deadline)) return ''
+  return event.orderDeadline
+}
+
+/** 招募时间的参考说明：有真实来源时返回来源文案，否则返回「暂无截止来源」。 */
+export function deadlineSourceText(event: EventInfo | undefined): string {
+  if (!event?.orderDeadline) return '暂无截止来源'
+  if (isPlaceholderOrderDeadline(event.orderDeadline)) return '暂无截止来源（官方与平台下单截止待后端审核回传）'
+  return '官方活动下单截止'
+}
+
+/** 招募截止是否被真实下单截止限制（占位值不参与限制发布）。 */
+export function exceedsLatestCutDeadline(data: AppData, eventId: string | undefined, deadline: string) {
+  const latest = latestCutDeadline(eventOf(data, eventId))
+  if (!latest || !deadline) return false
+  return new Date(deadline).getTime() > new Date(latest).getTime()
+}
+
+/**
+ * 凑套资格门控：只有购买规则已明确为「随机」的商品才允许展开凑套。
+ *
+ * 后端语义（pindao_parser/prompt.py 与 review_schemas.py）：
+ * - random_attribute 是高风险字段，只有人工审核确认后才会作为已发布目录传出；
+ * - 文案为「页面明确标注的随机属性」（如 随机/RANDOM/랜덤），无则 null；
+ * - 但同一条字段也可能出现「非随机 / 指定 / 固定 / 确定」这类否定文案，
+ *   此时必须明确排除，不能因为包含「随机」二字就误判为随机款。
+ */
+const RANDOM_NEGATION = /非随机|不是随机|不随机|非随机发货|非随机派送|指定|可指定|可选款式|可挑款|挑选|固定|确定|确定性랜덤|랜덤아님|지정/
+
+export function randomBundleEligible(product: EventProduct | undefined): boolean {
+  if (!product || product.source !== 'ai-reviewed') return false
+  const raw = product.randomAttribute?.trim() ?? ''
+  if (!raw) return false
+  // 先排除否定文案：「非随机 / 指定 / 固定 / 确定」等即使含有「随机」二字也不是随机款
+  if (RANDOM_NEGATION.test(raw)) return false
+  return /随机|RANDOM|랜덤/i.test(raw)
+}
+
+/**
+ * 指定款判断：random_attribute 明确为「指定 / 固定 / 可挑款」等否定词时，
+ * 车员能选一个成员款、买一件；不提供凑套配置。
+ */
+export function randomAttributeIsSpecified(product: EventProduct | undefined): boolean {
+  if (!product || product.source !== 'ai-reviewed') return false
+  const raw = product.randomAttribute?.trim() ?? ''
+  if (!raw) return false
+  return RANDOM_NEGATION.test(raw)
+}
 
 export function groupsOf(data: AppData): ArtistGroup[] {
   return Array.isArray(data.groups) ? data.groups : []
@@ -44,35 +119,6 @@ export function memberPriceOf(product: EventProduct | undefined, member?: string
   if (!product) return 0
   if (!member) return product.price
   return product.memberPrices?.[member] ?? product.price
-}
-
-/**
- * 最晚允许截团时间 = 官方下单截止时间 − 最低采购预留时间。
- */
-export function latestCutDeadline(event: EventInfo | undefined) {
-  if (!event?.orderDeadline) return ''
-  const deadline = new Date(event.orderDeadline).getTime()
-  if (Number.isNaN(deadline)) return ''
-  return new Date(deadline - MIN_RESERVE_HOURS * 3600 * 1000).toISOString()
-}
-
-/**
- * 凑套资格门控：只有购买规则已明确为「随机」的商品才允许展开凑套配置。
- * 已归一化的随机文案（RANDOM/랜덤/随机）都算作随机；赠品随机等与主商品
- * 购买单位无关的描述不算随机款主商品，不能因此提供凑套。
- */
-export function randomBundleEligible(product: EventProduct | undefined): boolean {
-  if (!product || product.source !== 'ai-reviewed') return false
-  const raw = product.randomAttribute?.trim() ?? ''
-  if (!raw) return false
-  return /随机|RANDOM|랜덤/i.test(raw)
-}
-
-/** 车主设置的截团时间是否超过平台最晚允许时间 */
-export function exceedsLatestCutDeadline(data: AppData, eventId: string | undefined, deadline: string) {
-  const latest = latestCutDeadline(eventOf(data, eventId))
-  if (!latest || !deadline) return false
-  return new Date(deadline).getTime() > new Date(latest).getTime()
 }
 
 /** 热度排序用：活动下的拼车数量 */
@@ -175,7 +221,9 @@ export function selectableVariantsOf(data: AppData, productId?: string): string[
 export function lineupForProduct(data: AppData, eventId?: string, productId?: string): string[] {
   const product = productOf(data, productId)
   // 明确标注随机属性的官方商品不能因为团体有成员名单就变成指定成员凑套。
-  if (product?.source === 'ai-reviewed' && product.randomAttribute?.trim()) return []
+  // 注意：仅「非随机/指定」文案不在这里拦（那是指定款，车员能选成员）；
+  // 只有确认随机（randomBundleEligible=true）才不能使用指定成员名单。
+  if (randomBundleEligible(product)) return []
   const verified = verifiedMembersOf(data, productId)
   if (verified.length) return verified
   const event = eventOf(data, eventId)
@@ -186,7 +234,7 @@ export function lineupForProduct(data: AppData, eventId?: string, productId?: st
 /** 成员名单来源说明（用于在表单里告诉用户名单从哪里来） */
 export function lineupSourceOf(data: AppData, eventId?: string, productId?: string): LineupSource {
   const product = productOf(data, productId)
-  if (product?.source === 'ai-reviewed' && product.randomAttribute?.trim()) return 'none'
+  if (randomBundleEligible(product)) return 'none'
   if (verifiedMembersOf(data, productId).length) return 'product'
   const event = eventOf(data, eventId)
   if (event?.members?.length) return 'event'

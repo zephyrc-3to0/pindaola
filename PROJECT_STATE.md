@@ -217,3 +217,31 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 2026-12-02：Cafe24 通用适配器 + 白名单扩容 + 翻译移除小修 + 审核简化 + 改动 5/6 全部落地。
 - 2026-12-01：部署基线代码落地（CORS + API_BASE + Docker）。
 - 2026-12-01：建立本文件与根目录协作规则。
+
+## 开车页三项收尾（2026-12-07，基线 8e73100）
+
+### 1. 截止时间
+- `src/lib/catalog.ts` 新增 `PLACEHOLDER_ORDER_DEADLINE='2026-12-31T23:59:59+08:00'` 与 `isPlaceholderOrderDeadline()`；`latestCutDeadline()` 不再用 `MIN_RESERVE_HOURS` 扣预留，占位值/缺失时返回空串。
+- `src/lib/publishedCatalog.ts` 改用 `PLACEHOLDER_ORDER_DEADLINE` 常量（值不变，但被标记为「待确认」）。
+- `src/pages/CreatePage.tsx` 第 05 步：官方活动下单截止为占位时显示「待确认」；平台下单截止显示「暂无截止来源」；「采用此时间」按钮仅在 `!deadlinePending` 时出现；`validate()` 占位值不参与限制发布；切平台保留车主已选截止（`confirmPlatformSwitch` 本就不重置 `deadline/deadlineSource`），冲突时提示。
+- `src/config.ts` 的 `MIN_RESERVE_HOURS` 标记 `@deprecated`；CreatePage 不再 import。
+
+### 2. 指定与随机
+- `randomBundleEligible()` 新增 `RANDOM_NEGATION = /非随机|不是随机|不随机|指定|可指定|可选款式|可挑款|挑选|固定|确定|랜덤아님|지정/` 先行排除否定文案，再判 `/随机|RANDOM|랜덤/i`。
+- 新增 `randomAttributeIsSpecified()`：明确「指定/固定/可挑款」时返回 true。
+- `lineupForProduct` / `lineupSourceOf` 改为只在 `randomBundleEligible(product)` 为 true 时拦截指定成员名单；指定款（含 shown_variants）车员可选一个成员款、买一件。
+- CreatePage 商品行新增 `specifiedConfirmed` 与「已确认指定款：车员可选一个成员款、买一件，不提供凑套配置」文案；凑套开关只在 `randomConfirmed` 时显示。
+- 后端语义核对：`pindao_parser/prompt.py` L21「random_attribute: 页面明确标注的随机属性（如"随机"、"랜덤"、"RANDOM"）；无则 null」；`review_schemas.py` 列为 HIGH_RISK_FIELDS（人工审核确认后才发布）；`public_api.py` L205/L220 直接透传 `payload.get("random_attribute")`。前端判断与后端语义一致。
+
+### 3. 商品列表和限购
+- 全页仍只有一份「商品与开放设置」（`bundleEntries.map(<UnifiedProductRow>)`），第 01 步保留唯一的「拼车说明与规则」textarea（`notesRulesInputs === 1`），第 06 步保留发布按钮。
+- 勾选「开放这个商品」只是标记开放（`pickedProductKeys`），不占数量；实际数量由车主自购（`ownerHeld`）+ 车员占位（`openItems`）计算。
+- 限购按 `cumulativePiecesOf() = openItems + ownerHeld + bundleOpenItems` 计入（per_order_limit）。
+- 已选平台但某商品无报价时行内显示「当前平台无报价」badge；官网参考价（`officialPriceKrw`）单独显示为「官网参考价 … KRW」。
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，3.28s）。
+- `npm run test:all`：全绿（logistics 69 / reputation 75 / share 85 / v2 116 / ia 136 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 46）。
+
+### 未决
+- 平台报价快照（`PlatformOffer`）目前不携带平台下单截止时间字段，后端补齐后 CreatePage 第 05 步的「平台下单截止」才能显示真实值。

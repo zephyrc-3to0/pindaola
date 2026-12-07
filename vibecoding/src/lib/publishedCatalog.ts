@@ -10,6 +10,7 @@
  */
 import type { AppData, ArtistGroup, EventInfo, EventProduct } from '../types'
 import type { PublicEventDetail, PublicProductSummary } from './publicCatalogApi'
+import { PLACEHOLDER_ORDER_DEADLINE } from './catalog'
 
 /** 无法从公开证据唯一识别团体时的保守归类，不代表一个偶像团体。 */
 export const UNCLASSIFIED_GROUP_ID = 'g-unclassified'
@@ -47,8 +48,9 @@ export function convertPublishedEventToEventInfo(
     id: detail.event_id,
     groupId,
     name: detail.title,
-    // 官方下单截止时间：给一个未来默认值（真实场景应从采集 hints 读取）
-    orderDeadline: '2026-12-31T23:59:59+08:00',
+    // 官方下单截止时间：演示占位值（后端审核尚未回传真实官方截止）。
+    // 该值被 catalog.ts 标记为「待确认」，不能用于「采用此时间」或限制发布。
+    orderDeadline: PLACEHOLDER_ORDER_DEADLINE,
     productIds: detail.products.map((p) => p.product_key),
     bannerTitle: detail.title,
     bannerSubtitle: '官方审核发布 · 真实采集',

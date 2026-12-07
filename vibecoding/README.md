@@ -202,7 +202,7 @@ npm run test:all        # 依次运行全部测试
 
 `src/config.ts` 集中存放平台配置，避免多处硬编码：
 
-- `MIN_RESERVE_HOURS = 1`：最低采购预留时间（小时）。
+- `MIN_RESERVE_HOURS = 1`：已废弃。招募时间由车主自填或主动采用参考值，不再用官方截止扣预留时间。
 - `FREIGHT_REMAINDER_STRATEGY`：国际运费尾差策略 ID。
 - `MAX_OPEN_ITEMS = 24`：单车最多开放商品数。
 - `PACKAGE_ITEMS_RANGE`：整车包裹件数允许区间。
