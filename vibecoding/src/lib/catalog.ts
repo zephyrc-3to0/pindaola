@@ -124,11 +124,25 @@ export type LineupSource = 'product' | 'event' | 'group' | 'none'
 export function verifiedMembersOf(data: AppData, productId?: string): string[] {
   const product = productOf(data, productId)
   if (product?.members?.length) return product.members
-  if (product?.source === 'ai-reviewed' && product.shownVariants?.trim()) {
-    return product.shownVariants
-      .split(/[\/、,，]/)
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0)
+  if (product?.source === 'ai-reviewed' && product.shownVariants != null) {
+    // shownVariants 运行时可能是字符串或字符串数组（后端 validator 自动包装）
+    const raw = product.shownVariants
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim()
+      if (!trimmed) return []
+      return trimmed
+        .split(/[\/、,，]/)
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0)
+    }
+    if (Array.isArray(raw)) {
+      // 只处理其中的字符串项
+      return raw
+        .filter((v): v is string => typeof v === 'string')
+        .map((v) => v.trim())
+        .filter((v) => v.length > 0)
+    }
+    // null/undefined/其他类型安全处理
   }
   return []
 }

@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { lineupForProduct, lineupSourceOf } from '../src/lib/catalog'
+import { lineupForProduct, lineupSourceOf, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -238,5 +238,32 @@ section('3. JSON 刷新恢复、换版与撤销发布不覆盖历史')
 }
 
 console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${chatId}`)
+
+// --- M1.3 白屏修复回归：verifiedMembersOf 类型安全 ---
+{
+  // 直接构造最小 AppData，用 eventProducts（productOf 内部从 eventProducts 派生）
+  const base = createInitialData()
+  const pid = base.eventProducts[0].id
+  const mk = (sv: unknown) => {
+    const d = structuredClone(base) as AppData
+    const p = d.eventProducts[0]
+    p.source = 'ai-reviewed'
+    p.members = []  // 清空种子成员，确保走到 shownVariants 逻辑
+    p.shownVariants = sv as never
+    return d
+  }
+  check('verifiedMembersOf: 字符串正常拆分', verifiedMembersOf(mk('RENJUN / JENO / HAECHAN'), pid).length === 3)
+  check('verifiedMembersOf: 字符串数组正常处理', verifiedMembersOf(mk(['A', 'B', 'C']), pid).length === 3)
+  check('verifiedMembersOf: null 安全返回空', verifiedMembersOf(mk(null), pid).length === 0)
+  check('verifiedMembersOf: 数字安全返回空', verifiedMembersOf(mk(123), pid).length === 0)
+  check('verifiedMembersOf: 空字符串安全返回空', verifiedMembersOf(mk(''), pid).length === 0)
+  // members 优先于 shownVariants
+  const d2 = structuredClone(base) as AppData
+  d2.eventProducts[0].source = 'ai-reviewed'
+  d2.eventProducts[0].members = ['MEMBER_A']
+  d2.eventProducts[0].shownVariants = ['FROM_VARIANTS'] as never
+  check('verifiedMembersOf: members 优先于 shownVariants', verifiedMembersOf(d2, pid)[0] === 'MEMBER_A')
+}
+
 console.log(`\n${checks - failures}/${checks} 项通过`)
 if (failures) process.exit(1)

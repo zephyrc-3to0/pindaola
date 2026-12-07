@@ -645,7 +645,7 @@ export interface EventProduct {
   /** 套装组成及数量 */
   packageContents?: Array<{ item: string; quantity: number }> | null
   /** 官方展示款式 */
-  shownVariants?: string | null
+  shownVariants?: string | string[] | null
   /** 已确认的随机属性 */
   randomAttribute?: string | null
   /** 已确认的选择规则 */
