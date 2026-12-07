@@ -94,8 +94,9 @@ section('1. 团体归属、发布引用与数据边界')
   }
   const unknownData = mergePublishedCatalog(createInitialData(), [unknown])
   check('无法可靠识别时进入团体待归类', unknownData.events.find((item) => item.id === unknown.event_id)?.groupId === UNCLASSIFIED_GROUP_ID)
-  check('待归类不是偶像团体且没有成员阵容', unknownData.groups.find((group) => group.id === UNCLASSIFIED_GROUP_ID)?.members.length === 0
-    && lineupForProduct(unknownData, unknown.event_id, 'example.com|unknown').length === 0)
+  check('待归类不是偶像团体且没有成员阵容', unknownData.groups.find((group) => group.id === UNCLASSIFIED_GROUP_ID)?.members.length === 0)
+  check('待归类商品只读取已核实款式，不回退团体/活动名单', lineupForProduct(unknownData, unknown.event_id, 'example.com|unknown').join('|') === 'RENJUN|JENO|HAECHAN|JAEMIN|CHENLE|JISUNG'
+    && lineupSourceOf(unknownData, unknown.event_id, 'example.com|unknown') === 'product')
 
   const randomDetail: PublicEventDetail = {
     ...PHOTO_SET_V6,

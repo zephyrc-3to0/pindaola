@@ -123,7 +123,7 @@ section('2.2 路由与发车入口')
 section('3. 发布拼车页面为六个业务分区')
 {
   const create = read('src/pages/CreatePage.tsx')
-  for (const title of ['基本信息', '商品与开放数量', '车主优先自购', '费用设置', '招募时间', '拼车规则与发布']) {
+  for (const title of ['基本信息', '商品与开放设置', '车主优先自购', '费用设置', '招募时间', '拼车规则与发布']) {
     check(`包含分区「${title}」`, create.includes(title))
   }
   check('发布页填写整车国际运费总额', create.includes('整车国际运费总额'))
@@ -132,6 +132,12 @@ section('3. 发布拼车页面为六个业务分区')
   check('发布页保留保存草稿', create.includes('保存草稿'))
   check('发布页保留正式发布', create.includes('正式发布'))
   check('发布页使用统一的最低采购预留配置', create.includes('MIN_RESERVE_HOURS'))
+  check('统一商品列表按商品行合并开放、车员价与车主购买', create.includes('UnifiedProductRow') && create.includes('车员开放件数') && create.includes('车主自购件数'))
+  check('非 K4 平台展示预计国际运费参考值并需车主采用', create.includes('预计国际运费') && create.includes('采用此估算'))
+  check('K4 继续显示运费待确认（购物车结算）', create.includes('运费待确认（购物车结算）'))
+  check('招募截止保持空白，车主主动采用', create.includes('采用此时间'))
+  check('邮费收取方式与特典归属改为自由文本示例', create.includes('邮费收取方式') && create.includes('特典归属') && create.includes('可点击填入后继续修改'))
+  check('拼车说明与规则合并为一处输入', create.includes('拼车说明与规则'))
 }
 
 section('4. 详情页与购买确认页')

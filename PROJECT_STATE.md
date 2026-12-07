@@ -170,6 +170,21 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 车主规则区的「邮费收取方式」「特典归属」目前仅 UI state，尚未写入 quoteVersionSnapshot 持久化（避免过度扩展；后续 M1.4 详情页展示时再决定是否纳入快照）。
 - 限购拦截目前以「勾选商品数」粗粒度判断 per_order_limit，未结合实际订单车数；待车员下单链路接入后再细化。
 
+## 开车页体验修订（2026-12-07，基线 7736dee）
+
+### 已落地
+- **统一商品列表**：移除 CreatePage 的「普通拼邮／整套凑套」整车必选项（PurchaseMode 单选卡片删除）；选完平台后在唯一一份「商品与开放设置」列表按商品行配置。每行合并：平台代购价、开放勾选、车员价、限购、已核实款式/成员、车主购买数量。车员价默认平台团购价，保留改价能力。删除以已勾选商品种类数拦截 per_order_limit 的粗粒度逻辑。
+- **成员名单数据链路修复**：`publishedCatalog.ts` 把审核商品 `members` 初始化为空数组、`shownVariants` 单独保存，导致 `lineupForProduct` 读 `members` 时回退到活动/团体名单冒充商品已核实成员。新增 `catalog.ts` 的 `verifiedMembersOf(productId)`：只读商品自身 `members` 或 `ai-reviewed` 的 `shownVariants`（按 `/、,，` 拆分款式原文）；`lineupForProduct` / `lineupSourceOf` 改为「商品已核实名单 → 活动指定阵容 → 团体官方名单」，随机属性仍阻断凑套回退。
+- **车主与车员共用选购**：修复平台勾选（`pickedProductKeys`）与自购区只渲染 `openItems` 的状态分裂——行内开放勾选直接读写 `openItems`，自购区只读汇总；车主自购与车员开放共用「整车计划件数 − 已购件数」同一剩余。
+- **国际运费估算**：非 K4 平台按 `base_amount + per_unit × (total_pieces − 1)` 自动计算「预计国际运费」参考值并展示计费依据；车主点击「采用此估算」才写入正式运费（保存 `freightSource`），旧值失效时提示复核；K4 继续显示「运费待确认（购物车结算）」并允许手填。
+- **招募截止**：新草稿保持空白，不再 effect 自动预填；官方截止 − MIN_RESERVE_HOURS 只作参考，车主主动「采用此时间」才带入。
+- **车主规则精简**：「邮费收取方式」「特典归属」改自由文本输入，原枚举转为可点击示例（点击后继续改字）；「拼车说明」与「拼车规则」合并为单一「拼车说明与规则」输入，预览与详情只展示一份。正式字段（文本、运费、来源）通过 `NewCarpoolInput` / `CarpoolDraftData` 持久化。
+- **类型与持久化**：`CarpoolDraftData` 新增 `notesRules / deadlineSource / freightSource / shippingChargeText / giftAttributionText / pickedProductKeys / riderPriceOverrides / bundlePlans`；`Carpool` 新增 `deadlineSource / freightSource / shippingChargeText / giftAttributionText`；`QuoteVersionSnapshot` 新增 `shippingChargeText / giftAttributionText`；`buildV2Carpool` 写入新字段。
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，4.05s）。
+- `npm run test:all`：全绿（含 published-catalog 35/35、bundle 97/97、render 24/24、ia 同步更新）。
+
 ## 更新日志
 
 - 2026-12-07：M1.0 基线冻结。版本核实 629ad7a 三方一致；测试存档（前端 34/34、后端导入 OK）；PROJECT_STATE 更新至 12-07 现实（后端已上线、M1 路线、D9-D12 缺陷清单）。打基线标签 `baseline-2026-12-07`。

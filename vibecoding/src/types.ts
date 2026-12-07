@@ -167,6 +167,14 @@ export interface Carpool {
   maxPackageItems?: number
   /** 实际截团时间 */
   cutAt?: string
+  /** 招募截止时间的采用来源（官方截止 − 预留 / 车主手填）；未采用估算或旧车为空 */
+  deadlineSource?: string
+  /** 车主确认的正式国际运费采用来源（按平台运费估算 / 车主手填）；未采用估算或旧车为空 */
+  freightSource?: string
+  /** 车主填写的邮费收取方式（自由文本）；旧流程与旧车为空 */
+  shippingChargeText?: string
+  /** 车主填写的特典归属（自由文本） */
+  giftAttributionText?: string
   /** 延期记录 */
   extensions?: Array<{ at: string; deadline: string }>
   /** 招募截止时间到达后进入「等待车主处理」的时间 */
@@ -804,20 +812,36 @@ export interface EventSubmission {
 export interface CarpoolDraftData {
   description: string
   rules: string
+  /** 单一「拼车说明与规则」输入的合并值；旧草稿两段并存时兼容恢复 */
+  notesRules?: string
   purchaseMode: PurchaseMode
   /** 开放商品：整套凑套时 member 表示成员位置，setIndex 表示第几套（0 起） */
   productGroups: Array<{ productId: string; member?: string; quantity: number; price: number; setIndex?: number }>
   guarantees: PurchaseGuarantees
   fallbackRule: string
   deadline: string
+  /** 车主确认的招募截止采用来源 */
+  deadlineSource?: string
   /** 整车国际运费总额（元） */
   internationalFreight: number
+  /** 车主确认的正式运费采用来源 */
+  freightSource?: string
   /** 普通拼邮：最低成团金额（元） */
   minAmount: number
   /** 普通拼邮：整车国际包裹最大商品件数 */
   maxPackageItems: number
   /** 车主优先自购 */
   ownerHeld: Array<{ productId: string; member?: string; quantity: number; setIndex?: number }>
+  /** 车主填写的邮费收取方式（自由文本） */
+  shippingChargeText?: string
+  /** 车主填写的特典归属（自由文本） */
+  giftAttributionText?: string
+  /** 车主勾选开放的平台商品 product_key（与商品行状态同一份） */
+  pickedProductKeys?: string[]
+  /** 车员价覆盖（product_key → 元） */
+  riderPriceOverrides?: Record<string, number | null>
+  /** 车主主动开启凑套的商品 → 凑套方案 */
+  bundlePlans?: Record<string, unknown>
 }
 
 /** 拼车草稿 */

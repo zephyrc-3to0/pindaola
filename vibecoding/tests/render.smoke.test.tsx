@@ -73,7 +73,7 @@ const cases: Array<{ name: string; currentUserId: string; element: ReactNode; ex
   { name: '模拟管理员后台', currentUserId: 'u-owner', element: createElement(AdminPage), expect: '待审核投诉', adminMode: true },
   { name: '占位确认页（普通拼邮）', currentUserId: 'u-rider', element: createElement(ConfirmPage, { carpoolId: 'car-photocard', slotIds: ['pc-renjun-1'] }), expect: '未凑齐 / 未成团时的处理' },
   { name: '占位确认页（整套凑套）', currentUserId: 'u-rider', element: createElement(ConfirmPage, { carpoolId: 'car-dreamscape', slotIds: ['ds-renjun'] }), expect: '款式保障与交易规则' },
-  { name: '发起拼车（普通拼邮）', currentUserId: 'u-owner', element: createElement(CreatePage), expect: '拼车模式', hash: '#/create?group=g-nct&event=evt-dreamscape' },
+  { name: '发起拼车（普通拼邮）', currentUserId: 'u-owner', element: createElement(CreatePage), expect: '商品与开放设置', hash: '#/create?group=g-nct&event=evt-dreamscape' },
   { name: '消息中心', currentUserId: 'u-rider', element: createElement(MessagesPage), expect: '我加入的拼车群' },
   { name: '我参与的', currentUserId: 'u-rider', element: createElement(MinePage), expect: '我参与的' },
   { name: '我参与的（车主视角）', currentUserId: 'u-fourth', element: createElement(MinePage), expect: '我参与的' },

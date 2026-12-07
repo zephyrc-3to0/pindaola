@@ -113,6 +113,17 @@ export interface NewCarpoolInput {
    * 随车次一并落库，后续详情页按快照展示平台报价与限购约束，不受后端后续改价影响。
    */
   quoteVersionSnapshot?: QuoteVersionSnapshot
+  /**
+   * 车主确认的拼车说明与规则（单一可编辑输入）。
+   * 旧车仍读 carpool.rules / fallbackRule，不强制迁移。
+   */
+  ownerNotesRules?: string
+  /** 车主填写的邮费收取方式（自由文本；旧枚举值按原文恢复） */
+  shippingChargeText?: string
+  /** 车主填写的特典归属（自由文本） */
+  giftAttributionText?: string
+  /** 车主确认的正式国际运费采用来源；未采用估算时为空 */
+  freightSource?: string
 }
 
 /** M1.3 平台报价快照（发布时一次性写入） */
@@ -121,6 +132,10 @@ export interface QuoteVersionSnapshot {
   platformName: string
   offerVersion: number
   publishedAt: string | null
+  /** 车主填写的邮费收取方式（自由文本） */
+  shippingChargeText?: string
+  /** 车主填写的特典归属（自由文本） */
+  giftAttributionText?: string
   shipping: {
     baseAmount: number | null
     perUnit: number | null
@@ -232,6 +247,9 @@ export function buildV2Carpool(
     internationalFreightCents: Math.round(input.internationalFreight * 100),
     minAmountCents: bundle ? 0 : Math.round(input.minAmount * 100),
     maxPackageItems: bundle ? 0 : Math.max(1, input.maxPackageItems),
+    freightSource: input.freightSource,
+    shippingChargeText: input.shippingChargeText,
+    giftAttributionText: input.giftAttributionText,
     purchaseMode: input.purchaseMode,
     shareGroups,
     bundleSets: bundleSets || undefined,

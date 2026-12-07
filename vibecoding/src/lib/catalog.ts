@@ -117,15 +117,41 @@ export function eventLineupOf(data: AppData, eventId?: string): string[] {
 export type LineupSource = 'product' | 'event' | 'group' | 'none'
 
 /**
- * 商品可用的成员名单。
- * 优先级：商品指定阵容 → 活动指定阵容 → 所属团体的官方名单。
- * 全团商品（没有单独指定阵容）使用团体名单。
+ * 已核实的商品成员名单（展示用）。
+ * 只读商品自身 members 或已发布款式 shown_variants；活动 / 团体名单
+ * 不能冒充商品已核实成员，因此不参与这里的回退。
+ */
+export function verifiedMembersOf(data: AppData, productId?: string): string[] {
+  const product = productOf(data, productId)
+  if (product?.members?.length) return product.members
+  if (product?.source === 'ai-reviewed' && product.shownVariants?.trim()) {
+    return product.shownVariants
+      .split(/[\/、,，]/)
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0)
+  }
+  return []
+}
+
+/**
+ * 商品可指定的款式（可选成员 / 已核实款式原文）。
+ * 用于按件商品的行内选购与凑套成员位置配置；展示独立于拼车模式与随机状态。
+ */
+export function selectableVariantsOf(data: AppData, productId?: string): string[] {
+  return verifiedMembersOf(data, productId)
+}
+
+/**
+ * 商品可用的凑套成员名单。
+ * 优先级：商品已核实名单（members / shown_variants）→ 活动指定阵容 → 所属团体官方名单。
+ * 明确标注随机发货的商品不能因为团体有成员名单就变成指定成员凑套，返回空数组。
  */
 export function lineupForProduct(data: AppData, eventId?: string, productId?: string): string[] {
   const product = productOf(data, productId)
   // 明确标注随机属性的官方商品不能因为团体有成员名单就变成指定成员凑套。
   if (product?.source === 'ai-reviewed' && product.randomAttribute?.trim()) return []
-  if (product?.members?.length) return product.members
+  const verified = verifiedMembersOf(data, productId)
+  if (verified.length) return verified
   const event = eventOf(data, eventId)
   if (event?.members?.length) return event.members
   return memberNamesOf(data, event?.groupId)
@@ -135,7 +161,7 @@ export function lineupForProduct(data: AppData, eventId?: string, productId?: st
 export function lineupSourceOf(data: AppData, eventId?: string, productId?: string): LineupSource {
   const product = productOf(data, productId)
   if (product?.source === 'ai-reviewed' && product.randomAttribute?.trim()) return 'none'
-  if (product?.members?.length) return 'product'
+  if (verifiedMembersOf(data, productId).length) return 'product'
   const event = eventOf(data, eventId)
   if (event?.members?.length) return 'event'
   if (memberNamesOf(data, event?.groupId).length) return 'group'
