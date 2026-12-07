@@ -218,7 +218,10 @@ def apply_html_structured(parsed: ParsedProduct, html: dict) -> ParsedProduct:
 
 
 def _finalize_needs_review(parsed: ParsedProduct, html: dict) -> None:
-    """补充性 needs_review 检查（与 apply_html_structured 内部逻辑互补）。"""
+    """补充性 needs_review 检查（与 apply_html_structured 内部逻辑互补）。
+
+    注意：selection_rule 字段已移除（2026-12-02），相关检查不再适用。
+    """
     triggers: list[str] = []
     html_type = html.get("type")
     member_short = html.get("member_names_short") or []
@@ -227,24 +230,7 @@ def _finalize_needs_review(parsed: ParsedProduct, html: dict) -> None:
     if parsed.conflicts:
         triggers.append("has_conflicts")
 
-    # (2) 随机属性 vs 选择规则矛盾
-    sel_text = str(parsed.selection_rule.value or "").lower()
-    name_text = str(parsed.name.value or "").upper()
-    has_random_in_name = "RANDOM" in name_text
-    has_random_in_html_name = "RANDOM" in str(html.get("name_clean", "") or "").upper()
-    if (has_random_in_name or has_random_in_html_name) and sel_text:
-        specific_words = ("可指定", "可选", "指定成员", "指定购买", "choose specific", "select specific")
-        if any(w in sel_text for w in specific_words):
-            triggers.append("random_product_has_specific_selection_rule_contradiction")
-            parsed.conflicts.append({
-                "field": "selection_rule",
-                "model_value": str(parsed.selection_rule.value),
-                "html_value": "(random product, selection_rule should not claim member-specifiable)",
-                "resolution": "pending_human_review",
-                "reason": "random_product_should_not_have_specific_selection_rule",
-            })
-
-    # (3) ProductGroup 有成员但模型没识别 shown_variants
+    # (2) ProductGroup 有成员但模型没识别 shown_variants
     if html_type == "ProductGroup" and len(member_short) >= 2:
         shown_val = parsed.shown_variants.value
         if not shown_val:
@@ -255,19 +241,6 @@ def _finalize_needs_review(parsed: ParsedProduct, html: dict) -> None:
                 f"model failed to extract shown_variants; filled from html_jsonld hasVariant"
             )
             parsed.needs_review = True
-
-    # (4) 无法确认 selection_rule（有变体但规则模糊）
-    shown_items = _variant_items(parsed.shown_variants.value)
-    if len(shown_items) >= 2:
-        sel_val = parsed.selection_rule.value
-        if sel_val is None:
-            triggers.append("has_variants_but_selection_rule_missing")
-        else:
-            sel_lower = str(sel_val).lower()
-            explicitly_specify = any(k in sel_lower for k in ["可指定", "可以指定", "choose", "select", "指定"])
-            explicitly_random = any(k in sel_lower for k in ["随机", "random"])
-            if not explicitly_specify and not explicitly_random:
-                triggers.append("selection_rule_ambiguous_need_checkout_confirmation")
 
     if triggers:
         parsed.needs_review = True

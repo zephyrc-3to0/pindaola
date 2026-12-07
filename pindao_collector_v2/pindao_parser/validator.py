@@ -351,8 +351,12 @@ def validate_product(
     # 模型解析状态：是否提取到任何结构化内容
     model_status = "parsed" if not all_null else "empty"
     # 确定性校验状态（商品级聚合）
+    # M1.1 修复 B：detail_image_refs 虽不在 PARSE_FIELDS，但其契约失败
+    # （引用不存在的图片）也必须纳入 machine_failed，不得被放行
     machine_failed = any(raw_fields[k].machine_check_status == "failed"
                          for k in PARSE_FIELDS)
+    if raw_fields["detail_image_refs"].machine_check_status == "failed":
+        machine_failed = True
     machine_passed_any = any(raw_fields[k].machine_check_status == "passed"
                              for k in PARSE_FIELDS)
     any_value = any(raw_fields[k].value is not None for k in PARSE_FIELDS)
