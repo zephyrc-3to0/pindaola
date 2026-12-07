@@ -1,5 +1,37 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·M1.5：WELCOME 四平台报价矩阵全量补齐 108 条）
+
+- **本轮基线**：`f153c74`（round 10：RANDOM A 无成员单选 + 发布门控兜底）。
+- **改动范围**：仅报价数据与导入流程，不涉及前端、不涉及采集/解析。
+- **数据源**：用户提供的 `WELCOME-四平台报价对照.csv`（28 个官方商品键 29725~29752 × 4 平台 YETI/AIKEN/PINKYPOP/K4）。
+- **改动文件**：[import_welcome_samples.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/import_welcome_samples.py)
+  - 原 4 个硬编码 sample 函数（YETI 5 / AIKEN 4 / PINKYPOP 5 / K4 4 = 18 条）替换为矩阵驱动：
+    - `WELCOME_PRODUCTS`：28 个官方键 + 官方名（按 CSV 顺序 29725~29752）。
+    - `PLATFORM_RULES`：4 平台 shipping / gift_rule / evidence_url（保留原配置，证据 URL 替换为新浪原帖，与 CSV 来源列一致）。
+    - `PLATFORM_PRICES`：platform_code → product_key → (price_cny, per_order_limit, limit_scope)。
+    - `_build_samples()`：从矩阵构造 SAMPLES，**空价格格（price=None）直接跳过不创建行**。
+- **数量核算（离线冒烟已 PASS）**：
+  - 28 键 × 4 平台 = 112 单元格；
+  - 4 个空价格格（29730 YETI、29730 AIKEN、29733 AIKEN、29734 AIKEN）→ **108 条非空报价**；
+  - 各平台条数：YETI 27、AIKEN 25、PINKYPOP 28、K4 28；
+  - 已有 18 条（YETI 5 + AIKEN 4 + PINKYPOP 5 + K4 4）走幂等跳过；
+  - **新增 90 条**（YETI 22 + AIKEN 21 + PINKYPOP 23 + K4 24）。
+- **幂等保证**：upsert 逻辑不变（按 platform_event_id + product_key）；重复执行不产生重复记录；空价格格不创建行；短键升级 / 占位证据 URL 修复逻辑保留。
+- **限购口径**（沿用既有结论，与 round 9 前端口径一致）：
+  - YETI：29726/29727/29728/29729 per_order=30；29737 per_order=3；其余不限购；
+  - PINKYPOP：全部 per_parcel=15；29737 per_parcel=1；
+  - AIKEN / K4：不限购（pending_review）。
+- **验证（离线）**：
+  - `python -c "import backend.import_welcome_samples"` 导入 OK，samples=4。
+  - 离线冒烟（临时脚本，已删除）：108 条非空、4 空价格格、各平台键完整、条数全 PASS。
+- **BLOCKED（DB 实测）**：本地 PostgreSQL 55432 未运行（pgdata 目录为空壳）。需在 PG 运行后执行：
+  ```
+  python -m backend.migrate
+  python -m backend.import_welcome_samples <review_task_id>
+  ```
+  复跑同一命令第二次，应看到所有平台 `skipped`、`imported=[]`、无新增 platform_products 行。
+
 ## 当前状态（2026-12-07 收尾·M1.3 round 10：RANDOM A 无成员单选 + 发布门控兜底）
 
 - **本轮基线**：`5f86d2d`（round 9：统一 per_order 口径 + bundleEligible 双门控）。

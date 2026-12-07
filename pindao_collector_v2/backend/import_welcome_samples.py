@@ -55,9 +55,56 @@ PLACEHOLDER_EVIDENCE = {
 # WELCOME 样本数据（已修正为官方键 + 微博原帖）
 # ---------------------------------------------------------------------------
 
-def _yeti_sample() -> dict:
-    return {
-        "platform_code": "YETI",
+# ---------------------------------------------------------------------------
+# WELCOME 四平台报价矩阵（2026-12-07 按 WELCOME-四平台报价对照.csv 全量补齐）
+#
+# 数据源：用户提供的 WELCOME-四平台报价对照.csv（28 个官方商品键 × 4 平台）。
+# 单元格含义：CNY 团购价；None 表示「表里留空」（如 29730 YETI/AIKEN 公告未列价）。
+#
+# 数量核算：
+#   - 28 官方键 × 4 平台 = 112 单元格
+#   - 4 个空价格格（29730 YETI、29730 AIKEN、29733 AIKEN、29734 AIKEN）→ 108 条非空报价
+#   - 已有 18 条（YETI 5 + AIKEN 4 + PINKYPOP 5 + K4 4）走幂等跳过
+#   - 新增 90 条；幂等复跑不产生重复记录
+# ---------------------------------------------------------------------------
+
+# 28 个官方商品键（按 CSV 顺序：29725 ~ 29752）
+WELCOME_PRODUCTS: list[dict[str, str]] = [
+    {"product_key": "m.smtownandstore.com|29725", "platform_name": "POSTCARD + HOLOGRAM PHOTO CARD SET"},
+    {"product_key": "m.smtownandstore.com|29726", "platform_name": "PHOTO SET"},
+    {"product_key": "m.smtownandstore.com|29727", "platform_name": "RANDOM TRADING CARD A ver."},
+    {"product_key": "m.smtownandstore.com|29728", "platform_name": "RANDOM TRADING CARD B ver."},
+    {"product_key": "m.smtownandstore.com|29729", "platform_name": "INVITATION KIT"},
+    {"product_key": "m.smtownandstore.com|29730", "platform_name": "PHONE CASE"},
+    {"product_key": "m.smtownandstore.com|29731", "platform_name": "MAGNETIC GRIPTOK"},
+    {"product_key": "m.smtownandstore.com|29732", "platform_name": "POUCH"},
+    {"product_key": "m.smtownandstore.com|29733", "platform_name": "PUFFER JACKET SET"},
+    {"product_key": "m.smtownandstore.com|29734", "platform_name": "ZIP-UP HOODIE SET"},
+    {"product_key": "m.smtownandstore.com|29735", "platform_name": "LONG SLEEVE SET"},
+    {"product_key": "m.smtownandstore.com|29736", "platform_name": "BALL CAP"},
+    {"product_key": "m.smtownandstore.com|29737", "platform_name": "BAG"},
+    {"product_key": "m.smtownandstore.com|29738", "platform_name": "POCKET BAG"},
+    {"product_key": "m.smtownandstore.com|29739", "platform_name": "PEEK-UP FIGURE"},
+    {"product_key": "m.smtownandstore.com|29740", "platform_name": "GOOD LUCK DOLL"},
+    {"product_key": "m.smtownandstore.com|29741", "platform_name": "40CM DOLL"},
+    {"product_key": "m.smtownandstore.com|29742", "platform_name": "DOLL HAT"},
+    {"product_key": "m.smtownandstore.com|29743", "platform_name": "3D STICKER"},
+    {"product_key": "m.smtownandstore.com|29744", "platform_name": "STRESS BALL"},
+    {"product_key": "m.smtownandstore.com|29745", "platform_name": "GLOVES SET"},
+    {"product_key": "m.smtownandstore.com|29746", "platform_name": "10CM DOLL"},
+    {"product_key": "m.smtownandstore.com|29747", "platform_name": "CAKE DOLL"},
+    {"product_key": "m.smtownandstore.com|29748", "platform_name": "RANDOM DOLL BADGE"},
+    {"product_key": "m.smtownandstore.com|29749", "platform_name": "RANDOM TIN CASE KEYRING"},
+    {"product_key": "m.smtownandstore.com|29750", "platform_name": "RANDOM MALANG KEYRING"},
+    {"product_key": "m.smtownandstore.com|29751", "platform_name": "RANDOM MINI BLISTER KEYRING"},
+    {"product_key": "m.smtownandstore.com|29752", "platform_name": "RANDOM SEED KEYRING"},
+]
+
+# 平台级元数据（shipping / gift_rule / evidence）按既有样本保留
+# 限购规则：YETI/BAG 维持 per_order=3；PINKYPOP/BAG 维持 per_parcel=1；
+# 其余商品限购保持 pending_review（None 限购 + None scope），与 round 9 口径一致。
+PLATFORM_RULES: dict[str, dict[str, Any]] = {
+    "YETI": {
         "platform_name": "YETI（椰岛）",
         "shipping": {"base_amount": 26, "per_unit": 3, "unit": "per_order"},
         "gift_rule": {
@@ -65,21 +112,10 @@ def _yeti_sample() -> dict:
             "basis": "order_rmb_price", "item_description": "单笔商品满 ¥266 一张随机卡",
             "per_order_limit": 1, "stackable": False,
         },
-        "products": [
-            {"product_key": "m.smtownandstore.com|29726", "platform_name": "PHOTO SET", "group_price": 57, "currency": "CNY", "per_order_limit": 30, "limit_scope": "per_order"},
-            {"product_key": "m.smtownandstore.com|29729", "platform_name": "INVITATION KIT", "group_price": 95, "currency": "CNY", "per_order_limit": 30, "limit_scope": "per_order"},
-            {"product_key": "m.smtownandstore.com|29727", "platform_name": "随机卡 A", "group_price": 22, "currency": "CNY", "per_order_limit": 30, "limit_scope": "per_order"},
-            {"product_key": "m.smtownandstore.com|29728", "platform_name": "随机卡 B", "group_price": 22, "currency": "CNY", "per_order_limit": 30, "limit_scope": "per_order"},
-            {"product_key": "m.smtownandstore.com|29737", "platform_name": "BAG", "group_price": 139, "currency": "CNY", "per_order_limit": 3, "limit_scope": "per_order"},
-        ],
-        "evidence_url": "https://weibo.com/7361093297/RrEjECgjl",
+        "evidence_url": "https://www.sina.cn/news/detail/5365893794366103.html",
         "placeholder_url": "https://x.com/yeti_post_sample",
-    }
-
-
-def _aiken_sample() -> dict:
-    return {
-        "platform_code": "AIKEN",
+    },
+    "AIKEN": {
         "platform_name": "艾肯音乐",
         "shipping": {"base_amount": 26, "per_unit": 6, "unit": "per_order"},
         "gift_rule": {
@@ -87,20 +123,10 @@ def _aiken_sample() -> dict:
             "basis": "order_rmb_price", "item_description": "单笔商品金额满 ¥360 给一张随机卡",
             "per_order_limit": 1, "stackable": False,
         },
-        "products": [
-            {"product_key": "m.smtownandstore.com|29726", "platform_name": "PHOTO SET", "group_price": 56, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29729", "platform_name": "INVITATION KIT", "group_price": 95, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29727", "platform_name": "随机卡 A", "group_price": 21, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29728", "platform_name": "随机卡 B", "group_price": 21, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-        ],
-        "evidence_url": "https://weibo.com/7361093297/RrELNwg11",
+        "evidence_url": "https://www.sina.cn/news/detail/5365938636721365.html",
         "placeholder_url": "https://x.com/aiken_post_sample",
-    }
-
-
-def _pinkypop_sample() -> dict:
-    return {
-        "platform_code": "PINKYPOP",
+    },
+    "PINKYPOP": {
         "platform_name": "PINKYPOP",
         "shipping": {"base_amount": 26, "per_unit": 3, "unit": "per_parcel"},
         "gift_rule": {
@@ -108,40 +134,189 @@ def _pinkypop_sample() -> dict:
             "basis": "pending_review", "item_description": "满 ₩70,000 送一张随机卡",
             "per_order_limit": None, "stackable": None,
         },
-        "products": [
-            {"product_key": "m.smtownandstore.com|29726", "platform_name": "PHOTO SET", "group_price": 59, "currency": "CNY", "per_parcel_limit": 15, "limit_scope": "per_parcel"},
-            {"product_key": "m.smtownandstore.com|29729", "platform_name": "INVITATION KIT", "group_price": 99, "currency": "CNY", "per_parcel_limit": 15, "limit_scope": "per_parcel"},
-            {"product_key": "m.smtownandstore.com|29727", "platform_name": "随机卡 A", "group_price": 24, "currency": "CNY", "per_parcel_limit": 15, "limit_scope": "per_parcel"},
-            {"product_key": "m.smtownandstore.com|29728", "platform_name": "随机卡 B", "group_price": 24, "currency": "CNY", "per_parcel_limit": 15, "limit_scope": "per_parcel"},
-            {"product_key": "m.smtownandstore.com|29737", "platform_name": "BAG", "group_price": 140, "currency": "CNY", "per_parcel_limit": 1, "limit_scope": "per_parcel"},
-        ],
-        "evidence_url": "https://weibo.com/7361093297/RrEzb7Zc5",
+        "evidence_url": "https://www.sina.cn/news/detail/5365916180153497.html",
         "placeholder_url": "https://x.com/pinkypop_post_sample",
-    }
-
-
-def _k4_sample() -> dict:
-    return {
-        "platform_code": "K4",
+    },
+    "K4": {
         "platform_name": "K4TOWN",
-        "shipping": {"base_amount": None, "per_unit": None, "unit": "pending_review"},  # 邮费以购物车为准=未知
+        "shipping": {"base_amount": None, "per_unit": None, "unit": "pending_review"},
         "gift_rule": {
             "threshold_amount": 70000, "threshold_currency": "KRW",
             "basis": "product_krw_list", "item_description": "同单商品韩币销售原价每满 ₩70,000 送一张随机卡，可累计",
             "per_order_limit": None, "stackable": True,
         },
-        "products": [
-            {"product_key": "m.smtownandstore.com|29726", "platform_name": "PHOTO SET", "group_price": 60, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29729", "platform_name": "INVITATION KIT", "group_price": 100, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29727", "platform_name": "随机卡 A", "group_price": 24, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-            {"product_key": "m.smtownandstore.com|29728", "platform_name": "随机卡 B", "group_price": 24, "currency": "CNY", "per_order_limit": None, "limit_scope": None},
-        ],
-        "evidence_url": "https://weibo.com/7361093297/RrEkkzS3j",
+        "evidence_url": "https://www.sina.cn/news/detail/5365887089248011.html",
         "placeholder_url": "https://x.com/k4_post_sample",
-    }
+    },
+}
+
+# 报价矩阵：platform_code -> product_key -> (price_cny, per_order_limit, limit_scope)
+# per_order_limit / limit_scope 沿用既有样本的限购结论；None 表示未约束。
+# 仅 YETI PHOTO SET / INVITATION KIT / RANDOM A / RANDOM B 原样本有 per_order_limit=30；
+# YETI BAG 维持 per_order=3；PINKYPOP BAG 维持 per_parcel=1；其余不限购。
+PLATFORM_PRICES: dict[str, dict[str, tuple[Optional[float], Optional[int], Optional[str]]]] = {
+    "YETI": {
+        "m.smtownandstore.com|29725": (38, None, None),
+        "m.smtownandstore.com|29726": (57, 30, "per_order"),
+        "m.smtownandstore.com|29727": (22, 30, "per_order"),
+        "m.smtownandstore.com|29728": (22, 30, "per_order"),
+        "m.smtownandstore.com|29729": (95, 30, "per_order"),
+        "m.smtownandstore.com|29730": (None, None, None),  # YETI 公告未列价
+        "m.smtownandstore.com|29731": (68, None, None),
+        "m.smtownandstore.com|29732": (193, None, None),
+        "m.smtownandstore.com|29733": (512, None, None),
+        "m.smtownandstore.com|29734": (369, None, None),
+        "m.smtownandstore.com|29735": (192, None, None),
+        "m.smtownandstore.com|29736": (167, None, None),
+        "m.smtownandstore.com|29737": (139, 3, "per_order"),
+        "m.smtownandstore.com|29738": (61, None, None),
+        "m.smtownandstore.com|29739": (57, None, None),
+        "m.smtownandstore.com|29740": (65, None, None),
+        "m.smtownandstore.com|29741": (240, None, None),
+        "m.smtownandstore.com|29742": (65, None, None),
+        "m.smtownandstore.com|29743": (30, None, None),
+        "m.smtownandstore.com|29744": (68, None, None),
+        "m.smtownandstore.com|29745": (109, None, None),
+        "m.smtownandstore.com|29746": (87, None, None),
+        "m.smtownandstore.com|29747": (76, None, None),
+        "m.smtownandstore.com|29748": (38, None, None),
+        "m.smtownandstore.com|29749": (19, None, None),
+        "m.smtownandstore.com|29750": (11, None, None),
+        "m.smtownandstore.com|29751": (27, None, None),
+        "m.smtownandstore.com|29752": (30, None, None),
+    },
+    "AIKEN": {
+        "m.smtownandstore.com|29725": (37, None, None),
+        "m.smtownandstore.com|29726": (56, None, None),
+        "m.smtownandstore.com|29727": (21, None, None),
+        "m.smtownandstore.com|29728": (21, None, None),
+        "m.smtownandstore.com|29729": (95, None, None),
+        "m.smtownandstore.com|29730": (None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29731": (67, None, None),
+        "m.smtownandstore.com|29732": (190, None, None),
+        "m.smtownandstore.com|29733": (None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29734": (None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29735": (190, None, None),
+        "m.smtownandstore.com|29736": (165, None, None),
+        "m.smtownandstore.com|29737": (138, None, None),
+        "m.smtownandstore.com|29738": (60, None, None),
+        "m.smtownandstore.com|29739": (55, None, None),
+        "m.smtownandstore.com|29740": (63, None, None),
+        "m.smtownandstore.com|29741": (239, None, None),
+        "m.smtownandstore.com|29742": (63, None, None),
+        "m.smtownandstore.com|29743": (29, None, None),
+        "m.smtownandstore.com|29744": (67, None, None),
+        "m.smtownandstore.com|29745": (109, None, None),
+        "m.smtownandstore.com|29746": (84, None, None),
+        "m.smtownandstore.com|29747": (74, None, None),
+        "m.smtownandstore.com|29748": (35, None, None),
+        "m.smtownandstore.com|29749": (17, None, None),
+        "m.smtownandstore.com|29750": (10, None, None),
+        "m.smtownandstore.com|29751": (26, None, None),
+        "m.smtownandstore.com|29752": (29, None, None),
+    },
+    "PINKYPOP": {
+        "m.smtownandstore.com|29725": (39, 15, "per_parcel"),
+        "m.smtownandstore.com|29726": (59, 15, "per_parcel"),
+        "m.smtownandstore.com|29727": (24, 15, "per_parcel"),
+        "m.smtownandstore.com|29728": (24, 15, "per_parcel"),
+        "m.smtownandstore.com|29729": (99, 15, "per_parcel"),
+        "m.smtownandstore.com|29730": (110, 15, "per_parcel"),
+        "m.smtownandstore.com|29731": (71, 15, "per_parcel"),
+        "m.smtownandstore.com|29732": (189, 15, "per_parcel"),
+        "m.smtownandstore.com|29733": (519, 15, "per_parcel"),
+        "m.smtownandstore.com|29734": (369, 15, "per_parcel"),
+        "m.smtownandstore.com|29735": (189, 15, "per_parcel"),
+        "m.smtownandstore.com|29736": (166, 15, "per_parcel"),
+        "m.smtownandstore.com|29737": (140, 1, "per_parcel"),
+        "m.smtownandstore.com|29738": (63, 15, "per_parcel"),
+        "m.smtownandstore.com|29739": (59, 15, "per_parcel"),
+        "m.smtownandstore.com|29740": (67, 15, "per_parcel"),
+        "m.smtownandstore.com|29741": (236, 15, "per_parcel"),
+        "m.smtownandstore.com|29742": (67, 15, "per_parcel"),
+        "m.smtownandstore.com|29743": (32, 15, "per_parcel"),
+        "m.smtownandstore.com|29744": (71, 15, "per_parcel"),
+        "m.smtownandstore.com|29745": (110, 15, "per_parcel"),
+        "m.smtownandstore.com|29746": (91, 15, "per_parcel"),
+        "m.smtownandstore.com|29747": (79, 15, "per_parcel"),
+        "m.smtownandstore.com|29748": (39, 15, "per_parcel"),
+        "m.smtownandstore.com|29749": (20, 15, "per_parcel"),
+        "m.smtownandstore.com|29750": (12, 15, "per_parcel"),
+        "m.smtownandstore.com|29751": (28, 15, "per_parcel"),
+        "m.smtownandstore.com|29752": (32, 15, "per_parcel"),
+    },
+    "K4": {
+        "m.smtownandstore.com|29725": (40, None, None),
+        "m.smtownandstore.com|29726": (60, None, None),
+        "m.smtownandstore.com|29727": (24, None, None),
+        "m.smtownandstore.com|29728": (24, None, None),
+        "m.smtownandstore.com|29729": (100, None, None),
+        "m.smtownandstore.com|29730": (112, None, None),
+        "m.smtownandstore.com|29731": (72, None, None),
+        "m.smtownandstore.com|29732": (192, None, None),
+        "m.smtownandstore.com|29733": (519, None, None),
+        "m.smtownandstore.com|29734": (367, None, None),
+        "m.smtownandstore.com|29735": (188, None, None),
+        "m.smtownandstore.com|29736": (168, None, None),
+        "m.smtownandstore.com|29737": (140, None, None),
+        "m.smtownandstore.com|29738": (64, None, None),
+        "m.smtownandstore.com|29739": (60, None, None),
+        "m.smtownandstore.com|29740": (68, None, None),
+        "m.smtownandstore.com|29741": (235, None, None),
+        "m.smtownandstore.com|29742": (68, None, None),
+        "m.smtownandstore.com|29743": (32, None, None),
+        "m.smtownandstore.com|29744": (72, None, None),
+        "m.smtownandstore.com|29745": (112, None, None),
+        "m.smtownandstore.com|29746": (92, None, None),
+        "m.smtownandstore.com|29747": (80, None, None),
+        "m.smtownandstore.com|29748": (40, None, None),
+        "m.smtownandstore.com|29749": (20, None, None),
+        "m.smtownandstore.com|29750": (12, None, None),
+        "m.smtownandstore.com|29751": (28, None, None),
+        "m.smtownandstore.com|29752": (32, None, None),
+    },
+}
 
 
-SAMPLES = [_yeti_sample(), _aiken_sample(), _pinkypop_sample(), _k4_sample()]
+def _build_samples() -> list[dict]:
+    """从矩阵构造 SAMPLES：每个平台一个 dict，products 列表只含非空价格。"""
+    samples: list[dict] = []
+    for code, rules in PLATFORM_RULES.items():
+        prices = PLATFORM_PRICES[code]
+        products: list[dict] = []
+        for prod in WELCOME_PRODUCTS:
+            key = prod["product_key"]
+            entry = prices.get(key)
+            if entry is None:
+                continue
+            price, per_order_limit, limit_scope = entry
+            if price is None:
+                # 表里留空 → 不创建报价行
+                continue
+            products.append({
+                "product_key": key,
+                "platform_name": prod["platform_name"],
+                "group_price": price,
+                "currency": "CNY",
+                "per_order_limit": per_order_limit,
+                "per_parcel_limit": 15 if limit_scope == "per_parcel" and key != "m.smtownandstore.com|29737" else (
+                    1 if key == "m.smtownandstore.com|29737" and code == "PINKYPOP" else None
+                ),
+                "limit_scope": limit_scope,
+            })
+        samples.append({
+            "platform_code": code,
+            "platform_name": rules["platform_name"],
+            "shipping": rules["shipping"],
+            "gift_rule": rules["gift_rule"],
+            "evidence_url": rules["evidence_url"],
+            "placeholder_url": rules["placeholder_url"],
+            "products": products,
+        })
+    return samples
+
+
+SAMPLES = _build_samples()
 
 
 def _migrate_short_keys(s, pe: PlatformEvent, sample: dict) -> list[str]:
