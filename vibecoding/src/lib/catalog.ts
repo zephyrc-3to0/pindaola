@@ -79,6 +79,27 @@ export function randomAttributeIsSpecified(product: EventProduct | undefined): b
   return RANDOM_NEGATION.test(raw)
 }
 
+/**
+ * WELCOME 实验（按件购买 + 指定款成员选择）是否生效。
+ *
+ * 命中条件（本地实验开关，不写入后端审核数据）：
+ * - 活动 ID / 活动名 / 主商品名 任一命中 WELCOME|DREAMERS 关键词；
+ * - 主商品为 ai-reviewed（已审核发布）；
+ * - 主商品 randomAttribute 未确认随机（已明确随机的保留凑套逻辑）。
+ * 其他活动保持现有行为。
+ */
+const WELCOME_EVENT_PATTERN = /WELCOME|DREAMERS/i
+
+export function isWelcomeExperimentEvent(event: EventInfo | undefined, product: EventProduct | undefined): boolean {
+  if (!event || !product) return false
+  if (product.source !== 'ai-reviewed') return false
+  const haystack = `${event.id} ${event.name} ${product.name}`
+  if (!WELCOME_EVENT_PATTERN.test(haystack)) return false
+  // 已明确随机的主商品保留凑套逻辑，不进入指定款按件购买实验
+  if (randomBundleEligible(product)) return false
+  return true
+}
+
 export function groupsOf(data: AppData): ArtistGroup[] {
   return Array.isArray(data.groups) ? data.groups : []
 }

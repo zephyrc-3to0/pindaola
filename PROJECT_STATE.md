@@ -245,3 +245,29 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 
 ### 未决
 - 平台报价快照（`PlatformOffer`）目前不携带平台下单截止时间字段，后端补齐后 CreatePage 第 05 步的「平台下单截止」才能显示真实值。
+
+## 开车页收尾·第三轮（2026-12-07，基线 f655b9b）
+
+### 任务 1：移除「车员开放件数」输入与必填依赖
+- `src/pages/CreatePage.tsx`：删除 UnifiedProductRow 中「车员开放件数」number 输入框（原 L1273–1281）、`setOpenQuantity()`、`openQuantityOf()` 与行内 `onOpenQuantityChange` props。勾选「开放这个商品」（`pickedProductKeys`）本身占用 0 件。
+- `validate()` 发布校验不再要求「开放件数 > 0」：新门槛为 `pickedProductKeys.length === 0 && bundleOpenItems.length === 0` 时才报 `请至少勾选一个「开放这个商品」。`，勾选后、尚无车员占位时可以发布模拟车。
+- `buildInput()`：发布前 `openItems` 为空（车员后续上车占位才写入）；唯一例外是 WELCOME 指定款车主自购了某成员时，把该自购展开为对应「商品×成员」的开放位置，使旧的 ownerHeld → position 落位逻辑继续可用。
+- `cumulativePiecesOf()` 重命名语义为「车主自购（ownerHeld）+ 车员实际占位（openItems/riderPlaced）+ 凑套位置件数」共用 per_order_limit；每单限 1 件的商品，车主自购 1 件后同商品累计已达上限，车员无法再占 1 件。
+- 车主自定义售价 `itemPriceOf/setItemPrice` 改为按商品独立维护（`customItemPrices` state），不再写入 openItems。
+
+### 任务 2：WELCOME 实验默认（指定款按件购买 + 成员单选）
+- `src/lib/catalog.ts` 新增 `isWelcomeExperimentEvent(event, product)`：活动 ID / 活动名 / 主商品名 任一命中 `WELCOME|DREAMERS`、商品为 `ai-reviewed`、且 `randomBundleEligible(product) === false` 时命中。已明确随机的主商品保留现有凑套入口。命中是本地实验开关，不写入后端审核数据；其他活动的未知状态照旧。
+- `CreatePage.tsx` 的 `bundleEntries` 每行计算 `welcomeExperiment = isWelcomeExperimentEvent(event, product) && verifiedMembersOf(data, product.id).length > 0`；UnifiedProductRow 在勾选开放后展示「指定款成员」单选按钮组（来自 `verified`），车主自购与车员上车共用同一成员款（`heldMemberByProduct[productId]` 同步写入 `ownerHeld[].member`、默认 1 件）。没有已核实成员款式时不显示成员选择器，只按件购买。
+
+### 改动文件
+- `vibecoding/src/pages/CreatePage.tsx`（移除开放件数输入/校验、cumulativePiecesOf 语义、WELCOME 成员选择器与 state）
+- `vibecoding/src/lib/catalog.ts`（新增 `isWelcomeExperimentEvent`）
+- `vibecoding/tests/ia.flow.test.ts`（更新统一商品行断言、新增 3 条结构性回归）
+- `vibecoding/tests/published-catalog.flow.test.ts`（新增 `isWelcomeExperimentEvent` 5 条领域断言）
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，4.45s）。
+- `npm run test:all`：全绿（logistics 69 / reputation 75 / share 85 / v2 116 / ia 139 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 51）。
+
+### 未决
+- 车员「实际占位（riderPlaced）」链路尚未接入 CreatePage 发布后的购买页；当前 openItems 在发布时为空，ownerSelfPurchaseOp / 购买确认页继续按既有 position 机制工作，后续把 WELCOME 指定款成员款扩展到车员上车页（ConfirmPage）时再共用同一选择器。

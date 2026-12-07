@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -63,14 +63,20 @@ export function CreatePage() {
   ))
 
   const [form, setForm] = useState<FormState>({ title: '', notesRules: '' })
-  /** 开放份额：按「商品 × 成员款式」记录开放数量 */
+  /**
+   * 开放份额（车员占位用）：按「商品 × 成员款式」记录数量。
+   * 2026-12-07 收尾：车主不再在行内预设开放件数；
+   * openItems 只由「车员后续上车占位」写入，当前为空数组。
+   */
   const [openItems, setOpenItems] = useState<OpenItemInput[]>([])
+  /** WELCOME 实验：指定款车主已选成员（productId → 成员名） */
+  const [heldMemberByProduct, setHeldMemberByProduct] = useState<Record<string, string | undefined>>({})
   /** 凑套方案：商品 → 套数与每套成员（车主主动开启凑套后才存在） */
   const [bundlePlans, setBundlePlans] = useState<Record<string, BundlePlan>>({})
   /** 车主自留的凑套位置（位置键 → 是否认领） */
   const [ownerClaims, setOwnerClaims] = useState<Record<string, boolean>>({})
   /** 车主优先自购（按件商品的行内选购；凑套位置见 ownerClaims） */
-  const [ownerHeld, setOwnerHeld] = useState<Array<{ productId: string; member?: string; quantity: number }>>([])
+  const [ownerHeld, setOwnerHeld] = useState<Array<{ productId: string; member?: string; quantity: number; setIndex?: number }>>([])
   const [guarantees, setGuarantees] = useState<PurchaseGuarantees>({ fullSetOrdered: false, memberDesign: false })
   const [internationalFreight, setInternationalFreight] = useState('')
   /** 正式运费的采用来源（仅车主确认后写入）；未采用估算或手填时为空 */
@@ -248,73 +254,22 @@ export function CreatePage() {
     setBundlePlans((current) => ({ ...current, [productId]: plan }))
   }
 
-  const setOpenQuantity = (productId: string, member: string | undefined, quantity: number) => {
-    setOpenItems((current) => {
-      const key = openKey(productId, member)
-      const index = current.findIndex((item) => openKey(item.productId, item.member) === key)
-      const product = products.find((item) => item.id === productId)
-      if (!product) return current
-      // 开放份数：车员可买件数 = 整车计划件数 − 车主自购件数
-      const packageCapacity = Math.max(PACKAGE_ITEMS_RANGE.min, Math.min(PACKAGE_ITEMS_RANGE.max, Number(maxPackageItems) || 1))
-      const heldCount = ownerHeld.find((item) => item.productId === productId && (item.member ?? undefined) === (member ?? undefined))?.quantity ?? 0
-      const maximum = Math.max(0, packageCapacity - heldCount)
-      // per_order_limit 按同商品实际件数累计：开放份数不得让「开放+车主自购」超过每单上限
-      const perOrderLimit = perOrderLimitOf(productId)
-      const heldTotalAllMembers = ownerHeld
-        .filter((item) => item.productId === productId)
-        .reduce((sum, item) => sum + item.quantity, 0)
-      const perOrderMax = perOrderLimit === null
-        ? maximum
-        : Math.max(0, Math.min(maximum, perOrderLimit - heldTotalAllMembers))
-      const price = memberPriceOf(product, member)
-      const nextItem: OpenItemInput = {
-        productId,
-        member,
-        quantity: Math.max(0, Math.min(perOrderMax, Math.floor(quantity))),
-        price,
-        name: product.name,
-        spec: product.spec,
-        category: product.category,
-      }
-      if (index < 0) return nextItem.quantity > 0 ? [...current, nextItem] : current
-      const copy = [...current]
-      copy[index] = nextItem
-      return nextItem.quantity > 0 ? copy : copy.filter((item) => openKey(item.productId, item.member) !== key)
-    })
-    setErrors((current) => ({ ...current, items: undefined }))
-  }
-
-  const openQuantityOf = (productId: string, member?: string) => {
-    const key = openKey(productId, member)
-    return openItems.find((item) => openKey(item.productId, item.member) === key)?.quantity ?? 0
-  }
-
-  /** 阶段 4：AI 审核商品允许车主自定义拼车价格（与官方参考价分离） */
-  const setItemPrice = (productId: string, member: string | undefined, price: number) => {
-    const key = openKey(productId, member)
-    setOpenItems((current) => {
-      const index = current.findIndex((item) => openKey(item.productId, item.member) === key)
-      if (index < 0) return current
-      const copy = [...current]
-      copy[index] = { ...copy[index], price: Math.max(0, price) }
-      return copy
-    })
-  }
-
-  /** 车主自购件数（按件商品）：与开放份数共用同一剩余数量 */
+  /** 车主自购件数（按件商品）：与后续车员占位共用同一剩余数量与每单限购 */
   const setHeldQuantity = (productId: string, member: string | undefined, quantity: number) => {
     const key = openKey(productId, member)
-    const opened = openQuantityOf(productId, member)
     const packageCapacity = Math.max(PACKAGE_ITEMS_RANGE.min, Math.min(PACKAGE_ITEMS_RANGE.max, Number(maxPackageItems) || 1))
-    const maximum = Math.max(0, packageCapacity - opened)
-    // per_order_limit 按同商品实际件数累计：车主自购不得让「开放+车主自购」超过每单上限
+    // 剩余 = 整车计划件数 − 已被占用件数（车主自购 + 后续车员占位 openItems + 凑套位置）
+    const occupiedByProduct = (items: Array<{ productId: string; member?: string; quantity: number }>) => (
+      items.filter((item) => item.productId === productId).reduce((sum, item) => sum + item.quantity, 0)
+    )
+    const alreadyHeld = occupiedByProduct(ownerHeld.filter((item) => openKey(item.productId, item.member) !== key))
+    const opened = occupiedByProduct(openItems)
+    const maximum = Math.max(0, packageCapacity - alreadyHeld - opened - bundleOpenItems.filter((item) => item.productId === productId).length)
+    // per_order_limit 按同商品实际件数累计：车主自购不得让累计（车主自购 + 车员占位）超过每单上限
     const perOrderLimit = perOrderLimitOf(productId)
-    const openedTotalAllMembers = openItems
-      .filter((item) => item.productId === productId)
-      .reduce((sum, item) => sum + item.quantity, 0)
     const perOrderMax = perOrderLimit === null
       ? maximum
-      : Math.max(0, Math.min(maximum, perOrderLimit - openedTotalAllMembers))
+      : Math.max(0, Math.min(maximum, perOrderLimit - alreadyHeld - opened - bundleOpenItems.filter((item) => item.productId === productId).length))
     setOwnerHeld((current) => {
       const index = current.findIndex((item) => openKey(item.productId, item.member) === key)
       const copy = index >= 0 ? [...current] : [...current, { productId, member, quantity: 0 }]
@@ -327,6 +282,14 @@ export function CreatePage() {
   const heldQuantityOf = (productId: string, member?: string) => {
     const key = openKey(productId, member)
     return ownerHeld.find((item) => openKey(item.productId, item.member) === key)?.quantity ?? 0
+  }
+
+  /** 阶段 4：车主自定义拼车售价（按商品独立维护，不再写入 openItems） */
+  const [customItemPrices, setCustomItemPrices] = useState<Record<string, number | undefined>>({})
+  const itemPriceOf = (product: EventProduct) => customItemPrices[product.id] ?? product.price
+  const setItemPrice = (productId: string, price: number) => {
+    setCustomItemPrices((current) => ({ ...current, [productId]: Math.max(0, price) }))
+    setErrors((current) => ({ ...current, items: undefined }))
   }
 
   /**
@@ -342,16 +305,21 @@ export function CreatePage() {
     return Math.floor(item.per_order_limit)
   }
 
-  /** 同商品已累计件数（按件：车员开放 + 车主自购；凑套位置件数同样计入） */
+  /**
+   * 同商品已累计件数（per_order_limit 口径）。
+   * 2026-12-07 收尾：累计 = 车主自购（ownerHeld）+ 车员实际占位（riderPlaced）+ 凑套位置件数。
+   * 发布前 openItems 由车主不再预设，只代表「当前已被车员占位的件数」；
+   * 勾选「开放这个商品」本身占用 0 件。
+   */
   const cumulativePiecesOf = (productId: string) => {
-    const opened = openItems
+    const riderPlaced = openItems
       .filter((item) => item.productId === productId)
       .reduce((sum, item) => sum + item.quantity, 0)
     const held = ownerHeld
       .filter((item) => item.productId === productId)
       .reduce((sum, item) => sum + item.quantity, 0)
     const bundlePieces = bundleOpenItems.filter((item) => item.productId === productId).length
-    return opened + held + bundlePieces
+    return riderPlaced + held + bundlePieces
   }
 
   /** 同商品还可增加的件数（受 per_order_limit 约束）；无上限时返回 null */
@@ -377,17 +345,23 @@ export function CreatePage() {
     const members = lineupForProduct(data, eventId, product.id)
     const plan = bundlePlans[product.id] ?? defaultBundlePlan(product.id, members, 1, false)
     const verified = verifiedMembersOf(data, product.id)
+    const randomConfirmed = randomBundleEligible(product)
+    const specifiedConfirmed = randomAttributeIsSpecified(product)
+    // WELCOME 实验：仅在 WELCOME 活动、主商品未确认随机且已有已核实成员款式时，
+    // 展开「指定款按件购买 + 单选成员款」。其他活动保持现有行为。
+    const welcomeExperiment = isWelcomeExperimentEvent(event, product) && verified.length > 0
     return {
       product,
       members,
       plan,
       verified,
-      randomConfirmed: randomBundleEligible(product),
-      specifiedConfirmed: randomAttributeIsSpecified(product),
+      randomConfirmed,
+      specifiedConfirmed: specifiedConfirmed || welcomeExperiment,
+      welcomeExperiment,
       source: lineupSourceOf(data, eventId, product.id),
       positions: plan.opened ? bundlePositionsOf(plan) : [],
     }
-  }), [products, bundlePlans, data, eventId])
+  }), [products, bundlePlans, data, eventId, event])
 
   /** 凑套开放位置（仅已开启凑套的商品） */
   const bundleOpenItems: OpenItemInput[] = useMemo(() => bundleEntries.flatMap(({ product, positions }) => (
@@ -422,8 +396,8 @@ export function CreatePage() {
     return opened + held + bundleOpenItems.length
   }, [openItems, ownerHeld, bundleOpenItems])
 
-  /** 按件商品的有效开放份数（用于校验，避免车主自购与车员开放重复占量） */
-  const selectedProductCount = openItems.filter((item) => item.quantity > 0).length + bundleOpenItems.length
+  /** 已勾选「开放这个商品」的商品种类数（pickedProductKeys）+ 凑套开放位置数 */
+  const selectedProductCount = pickedProductKeys.length + bundleOpenItems.length
   const totalShares = totalPieces
   const heldTotal = ownerHeld.reduce((sum, item) => sum + item.quantity, 0) + bundleOwnerHeld.length
   const estimatedGoods = (
@@ -490,7 +464,12 @@ export function CreatePage() {
     const next: Record<string, string | undefined> = {}
     if (form.title.trim().length < 4) next.title = '请填写至少 4 个字的拼车标题。'
     if (form.notesRules.trim().length < 10) next.notesRules = '请至少用 10 个字说明拼车安排与规则。'
-    if (!totalShares) next.items = '请至少开放一个商品或成员位置。'
+    // 2026-12-07 收尾：发布不再要求「车员开放件数 > 0」。
+    // 只要勾选了至少一个「开放这个商品」（pickedProductKeys）或存在凑套开放位置即可发布；
+    // 勾选本身占用 0 件，尚无车员占位时也能发布模拟车。
+    if (pickedProductKeys.length === 0 && bundleOpenItems.length === 0) {
+      next.items = '请至少勾选一个「开放这个商品」。'
+    }
     if (!deadline) next.deadline = '请选择招募截止时间。'
     else if (latestCut && new Date(fromLocalInput(deadline)).getTime() > new Date(latestCut).getTime()) {
       next.deadline = `不能晚于已知的下单截止时间（${formatFullDateTime(latestCut)}）。`
@@ -506,15 +485,37 @@ export function CreatePage() {
     })
     if (overLimitProduct) {
       const limit = perOrderLimitOf(overLimitProduct.id)!
-      next.items = `「${overLimitProduct.name}」每单限 ${limit} 件（含车主自购与车员开放的同商品件数累计），请把同商品总件数降到 ${limit} 件以内。`
+      next.items = `「${overLimitProduct.name}」每单限 ${limit} 件（含车主自购与车员实际占位的同商品件数累计），请把同商品总件数降到 ${limit} 件以内。`
     }
     setErrors(next)
     return Object.keys(next).length === 0
   }
 
+  /**
+   * 发布载荷。2026-12-07 收尾：
+   * - 车主勾选「开放这个商品」不再预设开放件数，openItems 在发布前为空；
+   *   唯一例外是「车主自购了指定款成员（WELCOME 实验）」时，把该自购
+   *   展开为一个 1 件开放位置（与旧流程 ownerHeld 依赖开放位置一致）。
+   */
   const buildInput = () => {
+    const ownerHeldItems = ownerHeld.map((held) => ({ ...held, setIndex: undefined }))
+    // 指定款（WELCOME 实验）车主自购时，需要为其自购的成员款生成一个开放位置，
+    // 使旧流程的 ownerHeld → position 占位逻辑可以直接落位。
+    const welcomedHoldings = ownerHeldItems.filter((held) => held.member)
+    const welcomedOpenSlots: OpenItemInput[] = welcomedHoldings.map((held) => {
+      const product = products.find((entry) => entry.id === held.productId)
+      return {
+        productId: held.productId,
+        member: held.member,
+        quantity: held.quantity,
+        price: memberPriceOf(product, held.member),
+        name: product?.name ?? '',
+        spec: product?.spec ?? '',
+        category: product?.category ?? '',
+      }
+    })
     const items: OpenItemInput[] = [
-      ...openItems,
+      ...welcomedOpenSlots,
       ...bundleOpenItems,
     ]
     return {
@@ -538,7 +539,7 @@ export function CreatePage() {
       minAmount: minAmountNumber,
       maxPackageItems: packageItems,
       ownerHeld: [
-        ...ownerHeld.map((held) => ({ ...held, setIndex: undefined })),
+        ...ownerHeldItems,
         ...bundleOwnerHeld,
       ],
       platformEventId: selectedOffer ? `${eventId}::${selectedOffer.platform_code}` : undefined,
@@ -855,12 +856,27 @@ export function CreatePage() {
                       ))
                     }
                   }}
-                  openQuantity={openQuantityOf(entry.product.id)}
-                  onOpenQuantityChange={(quantity) => setOpenQuantity(entry.product.id, undefined, quantity)}
-                  heldQuantity={heldQuantityOf(entry.product.id)}
-                  onHeldQuantityChange={(quantity) => setHeldQuantity(entry.product.id, undefined, quantity)}
-                  itemPrice={openItems.find((item) => item.productId === entry.product.id && !item.member)?.price ?? entry.product.price}
-                  onItemPriceChange={(price) => setItemPrice(entry.product.id, undefined, price)}
+                  welcomeExperiment={entry.welcomeExperiment}
+                  heldMember={heldMemberByProduct[entry.product.id]}
+                  onHeldMemberChange={(member) => {
+                    setHeldMemberByProduct((current) => ({ ...current, [entry.product.id]: member }))
+                    // 切换成员时同步更新 ownerHeld 中的成员占位，默认 1 件
+                    setOwnerHeld((current) => {
+                      // 按件自购位置不带 setIndex（凑套位置走 ownerClaims）
+                      const index = current.findIndex((item) => item.productId === entry.product.id && item.setIndex === undefined)
+                      if (index >= 0) {
+                        const copy = [...current]
+                        copy[index] = { ...copy[index], member, quantity: Math.max(1, copy[index].quantity) }
+                        return copy
+                      }
+                      // 之前没有按件自购，先建一个 1 件占位
+                      return [...current, { productId: entry.product.id, member, quantity: 1 }]
+                    })
+                  }}
+                  heldQuantity={heldQuantityOf(entry.product.id, heldMemberByProduct[entry.product.id])}
+                  onHeldQuantityChange={(quantity) => setHeldQuantity(entry.product.id, heldMemberByProduct[entry.product.id], quantity)}
+                  itemPrice={itemPriceOf(entry.product)}
+                  onItemPriceChange={(price) => setItemPrice(entry.product.id, price)}
                   remainingPerOrderPieces={remainingPerOrderPiecesOf(entry.product.id)}
                   perOrderLimit={perOrderLimitOf(entry.product.id)}
                   onToggleOpened={(opened) => updatePlan(entry.product.id, toggleBundleOpened(entry.plan, opened))}
@@ -1145,6 +1161,9 @@ function UnifiedProductRow({
   verified,
   randomConfirmed,
   specifiedConfirmed,
+  welcomeExperiment,
+  heldMember,
+  onHeldMemberChange,
   plan,
   source,
   positions,
@@ -1154,8 +1173,6 @@ function UnifiedProductRow({
   picked,
   riderPrice,
   onTogglePicked,
-  openQuantity,
-  onOpenQuantityChange,
   heldQuantity,
   onHeldQuantityChange,
   itemPrice,
@@ -1172,6 +1189,11 @@ function UnifiedProductRow({
   verified: string[]
   randomConfirmed: boolean
   specifiedConfirmed: boolean
+  /** WELCOME 实验：主商品未确认随机且有已核实成员款式时为 true */
+  welcomeExperiment: boolean
+  /** 车主已选的指定款成员（单选） */
+  heldMember?: string
+  onHeldMemberChange: (member: string) => void
   plan: BundlePlan
   source: LineupSource
   positions: BundlePosition[]
@@ -1182,8 +1204,6 @@ function UnifiedProductRow({
   picked: boolean
   riderPrice: number | null
   onTogglePicked: (picked: boolean) => void
-  openQuantity: number
-  onOpenQuantityChange: (quantity: number) => void
   heldQuantity: number
   onHeldQuantityChange: (quantity: number) => void
   itemPrice: number
@@ -1251,19 +1271,32 @@ function UnifiedProductRow({
         </div>
       )}
 
-      {/* 按件选购区（无论是否开启凑套都展示） */}
+      {/* 按件选购区（勾选开放后展示；车员开放件数输入已移除，勾选即开放） */}
       {picked && (
         <div className="mt-3 space-y-2">
+          {/* WELCOME 实验：指定款成员单选（车员与车主共用同一选择器） */}
+          {welcomeExperiment && verified.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-ink">指定款成员</span>
+              {verified.map((member) => (
+                <button
+                  key={member}
+                  type="button"
+                  onClick={() => onHeldMemberChange(member)}
+                  aria-pressed={heldMember === member}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/30 ${
+                    heldMember === member
+                      ? 'border-sage bg-sageSoft text-primaryDark'
+                      : 'border-linen bg-white text-muted hover:border-sage/40 hover:text-ink'
+                  }`}
+                >
+                  {member}
+                </button>
+              ))}
+              <span className="text-[11px] text-muted">车员上车时也按同一名单选一个成员、占一件</span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold text-ink">车员开放件数</span>
-            <input
-              className="h-9 w-24 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
-              value={openQuantity}
-              onChange={(event) => onOpenQuantityChange(Number(event.target.value) || 0)}
-              type="number"
-              min="0"
-              title="车员可买件数（剩余 = 整车计划件数 − 车主自购）"
-            />
             <span className="text-xs font-semibold text-ink">车主自购件数</span>
             <input
               className="h-9 w-24 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
@@ -1271,13 +1304,13 @@ function UnifiedProductRow({
               onChange={(event) => onHeldQuantityChange(Number(event.target.value) || 0)}
               type="number"
               min="0"
-              title="车主自购件数（与车员共用剩余数量）"
+              title="车主自购件数（与后续车员占位共用整车余量与每单限购）"
             />
             <span className="text-[11px] text-muted">车员价：{riderPrice === null ? '缺失，待补价' : money(riderPrice)}</span>
           </div>
           {perOrderLimit !== null && (
             <p className="text-[11px] leading-5 text-sageDeep">
-              每单限 {perOrderLimit} 件（含车主自购与车员开放的同商品件数累计）；同商品剩余可定 {remainingPerOrderPieces} 件。
+              每单限 {perOrderLimit} 件（含车主自购与车员实际占位的同商品件数累计）；同商品剩余可定 {remainingPerOrderPieces} 件。
             </p>
           )}
           {product.source === 'ai-reviewed' && (

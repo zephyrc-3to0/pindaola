@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { lineupForProduct, lineupSourceOf, randomBundleEligible, verifiedMembersOf } from '../src/lib/catalog'
+import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -289,6 +289,28 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
     && randomBundleEligible(mk('确定款').eventProducts[0]) === false)
   // 种子商品非 ai-reviewed 时同样不允许
   check('randomBundleEligible: 非 ai-reviewed 商品不允许凑套', randomBundleEligible(base.eventProducts[0]) === false)
+}
+
+// --- WELCOME 实验门控：isWelcomeExperimentEvent ---
+{
+  const welcomeData = withPublishedPhotoSet()
+  const welcomeEvent = eventOf(welcomeData, EVENT_ID)
+  const welcomeProduct = welcomeData.eventProducts.find((item) => item.id === PRODUCT_KEY)!
+  check('WELCOME 实验：WELCOME 活动 + ai-reviewed 非随机主商品命中', isWelcomeExperimentEvent(welcomeEvent, welcomeProduct) === true)
+  // 其他活动的主商品名不含 WELCOME/DREAMERS，门控不命中
+  const otherEvent = eventOf(welcomeData, 'evt-dreamscape')
+  const otherProduct = welcomeData.eventProducts.find((item) => item.eventId === 'evt-dreamscape')
+  check('WELCOME 实验：其他活动的主商品不命中', isWelcomeExperimentEvent(otherEvent, otherProduct) === false)
+  check('WELCOME 实验：活动缺失时不命中', isWelcomeExperimentEvent(undefined, welcomeProduct) === false)
+  // 明确随机的主商品不进入实验（保留凑套入口）
+  const randomDetail: PublicEventDetail = {
+    ...PHOTO_SET_V6,
+    products: [{ ...PHOTO_SET_V6.products[0], random_attribute: '6 款中随机 1 款' }],
+  }
+  const randomData = mergePublishedCatalog(createInitialData(), [randomDetail])
+  check('WELCOME 实验：明确随机主商品不命中（保留凑套逻辑）', isWelcomeExperimentEvent(eventOf(randomData, EVENT_ID), randomData.eventProducts.find((item) => item.id === PRODUCT_KEY)) === false)
+  // 非 ai-reviewed 商品不命中
+  check('WELCOME 实验：非 ai-reviewed 商品不命中', isWelcomeExperimentEvent(welcomeEvent, createInitialData().eventProducts[0]) === false)
 }
 
 console.log(`\n${checks - failures}/${checks} 项通过`)
