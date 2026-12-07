@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from .db import session_scope
 from .platform_models import PlatformEvent, PlatformEvidence, PlatformOfferVersion, PlatformProduct
+from . import review_models  # noqa: F401  (register review_tasks in metadata so platform_events FK resolves)
 from .config import get_settings
 from .db import make_engine
 
