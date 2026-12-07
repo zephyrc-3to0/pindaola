@@ -66,10 +66,10 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 新增 `adapters/cafe24.py`：can_handle 匹配 8 个 Cafe24 站点；discover 复用「더보기」动态加载 + 活动名三档过滤；extract_image_sources 从 #prdDetail/#contents 提取并粗筛小图；normalize_product_url 去 category/display 后缀。
 - product_info_extractor 扩容：支持 YG「[사이즈]/[구성]/[재질]」方括号分节 + 值行；多语种重复块只取第一块韩文。
 
-## 已知缺陷与待清理（M1.0 复核后）
+## 已知缺陷与待清理（M1.1 修复后）
 
-- **修复 A（M1.1）**：草稿刷新缺陷——重新解析不刷新未审核草稿，前端徽章提示但不渲染新值。Plan A：解析回写同步未发布草稿。
-- **修复 B（M1.1）**：detail_image_refs 契约缺陷（machine_check_status=failed 仍被放行）；HTML 证据注入对 list 调用 split 的类型错误。
+- ~~修复 A（M1.1）~~：草稿刷新缺陷 **已修复**（commit `df62818`）。Plan A：parse_worker 解析完成后同步未发布草稿的 latest_ai_result/model/at；前端字段卡片渲染「最新 AI 值（重新解析）」。ai_snapshot 与 draft 不被覆盖。
+- ~~修复 B（M1.1）~~：detail_image_refs 契约 + selection_rule 残留 **已修复**（commit `1170f06`）。html_injection 移除 selection_rule 引用（原会 AttributeError 崩溃）；validator 把 detail_image_refs machine_check_status=failed 纳入商品级 machine_failed 聚合。
 - 统计快照与实际数据可不一致（改动 5 已记录，正式修复应让统计从实际数据重算）。
 - `vibecoding/pindao_collector/` 历史副本待删（删除前全仓查导入并跑导入冒烟）；`vibecoding/CLAUDE.md` 过时。
 - 受理页三档计数与关键词编辑未接入前端组件（后端 API 已就绪）。
