@@ -87,6 +87,27 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - M1 只做数据层 + 已核实信息展示，不做推荐逻辑（范围控制，M2 才做比价推荐）。
 - **M1.2 数据底座决策（D-M1-01~07）**：分清官方商品/平台活动/平台商品/车主方案四层；正价与团购价分字段携带币种/基数/单位/范围/条件；改价建版本保留旧版；四态 verified/not_mentioned/pending_review/not_applicable；费用未知不能编码为零；历史公告与当前可购状态分别表达。
 
+## M1.4 平台报价发布接口（2026-12-07）
+
+### 已落地
+- **管理员发布接口** `backend/platform_admin_api.py`：`POST /api/admin/platform-events/{id}/publish`，复用 `Depends(require_admin)`。
+  - 事务内锁行（SELECT FOR UPDATE）→ 关联匹配（PlatformProduct.product_key ↔ PublishedProduct.product_key，同 review_task_id + status=published）→ 门槛校验（至少一件关联商品带有效正价/团购价）→ 构建 JSON 快照 → 旧 published 版本 superseded → 写新版本（version=历史最大+1）→ PlatformEvent.status=published。
+  - 响应：platform_event_id、version、status、published_at、linked_count、unlinked_product_keys。
+- **公开 GET 改用快照** `backend/platform_public_api.py`：不再实时组装报价，改为从 `PlatformOfferVersion.snapshot` 读取。未重新发布的修改不直接对外生效。
+- **main.py 注册** platform_admin_router。
+
+### 验证（导入冒烟，DB BLOCKED）
+- Router 导入 OK，路由路径正确。
+- 前端 test:all 34/34 通过。
+
+### BLOCKED
+- DB 事务测试：PostgreSQL 55432 未运行。需部署后验证：无令牌 401、404、门槛失败回滚、版本切换、快照隔离（编辑草稿后 GET 仍展示旧值，发布后才展示新值）。
+
+### 待 Muse 处理
+- WELCOME 短键到官方键对应表（PHOTO_SET → 真实 product_key）。
+- 占位证据链接（`https://x.com/yeti_post_sample` 等）核对或替换。
+- 服务器四平台发布后外部验收。
+
 ## M1.2 平台报价数据底座（2026-12-07）
 
 ### 已落地

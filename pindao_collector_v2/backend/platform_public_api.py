@@ -34,7 +34,8 @@ def create_platform_public_router() -> APIRouter:
     def get_platform_offers(event_id: str, request: Request):
         """按已发布活动 ID 读取可选平台及其已关联报价和规则。
 
-        响应携带版本 ID 与证据引用。无报价时返回确定空态。
+        M1.4 修改：公开读取使用 published 版本快照，而非实时组装。
+        未重新发布的修改不直接对外生效。响应携带版本 ID 与证据引用。
         """
         engine = request.app.state.engine
         with session_scope(engine) as s:
@@ -69,85 +70,18 @@ def create_platform_public_router() -> APIRouter:
                     )
                 )
 
-                # 该平台下所有已关联商品
-                products = s.scalars(
-                    select(PlatformProduct).where(
-                        PlatformProduct.platform_event_id == pe.id,
-                        PlatformProduct.link_status == "linked",
-                    )
-                ).all()
-
-                # 组装商品报价
-                products_out = []
-                for pp in products:
-                    # 取该商品的证据
-                    ev_rows = s.scalars(
-                        select(PlatformEvidence).where(PlatformEvidence.platform_product_id == pp.id)
-                    ).all()
-                    evidence = [
-                        {
-                            "type": e.evidence_type,
-                            "source_url": e.source_url,
-                            "location": e.location,
-                            "content_excerpt": e.content_excerpt,
-                            "verified_at": e.verified_at.isoformat() if e.verified_at else None,
-                        }
-                        for e in ev_rows
-                    ]
-                    products_out.append({
-                        "product_key": pp.product_key,
-                        "platform_product_name": pp.platform_product_name,
-                        "list_price": {
-                            "amount": float(pp.list_price_amount) if pp.list_price_amount is not None else None,
-                            "currency": pp.list_price_currency,
-                        } if pp.list_price_amount is not None or pp.list_price_currency else None,
-                        "group_price": {
-                            "amount": float(pp.group_price_amount) if pp.group_price_amount is not None else None,
-                            "currency": pp.group_price_currency,
-                        } if pp.group_price_amount is not None or pp.group_price_currency else None,
-                        "price_unit": pp.price_unit,
-                        "per_order_limit": pp.per_order_limit,
-                        "per_parcel_limit": pp.per_parcel_limit,
-                        "limit_scope": pp.limit_scope,
-                        "shipping_exception": pp.shipping_exception,
-                        "evidence": evidence,
-                    })
-
-                # 活动级规则证据
-                event_ev_rows = s.scalars(
-                    select(PlatformEvidence).where(PlatformEvidence.platform_event_id == pe.id)
-                ).all()
-
+                # M1.4：从快照读取（而非实时组装）
+                snap = ver_row.snapshot or {}
                 platforms_out.append({
-                    "platform_code": pe.platform_code,
-                    "platform_name": pe.platform_name,
+                    "platform_code": snap.get("platform_code", pe.platform_code),
+                    "platform_name": snap.get("platform_name", pe.platform_name),
                     "offer_version": ver_row.version,
                     "published_at": ver_row.published_at.isoformat() if ver_row.published_at else None,
-                    "shipping": {
-                        "base_amount": float(pe.shipping_base_amount) if pe.shipping_base_amount is not None else None,
-                        "per_unit": float(pe.shipping_per_unit) if pe.shipping_per_unit is not None else None,
-                        "unit": pe.shipping_unit,
-                    } if pe.shipping_base_amount is not None or pe.shipping_per_unit is not None else None,
-                    "gift_rule": {
-                        "threshold_amount": float(pe.gift_threshold_amount) if pe.gift_threshold_amount is not None else None,
-                        "threshold_currency": pe.gift_threshold_currency,
-                        "basis": pe.gift_basis,
-                        "item_description": pe.gift_item_description,
-                        "per_order_limit": pe.gift_per_order_limit,
-                        "stackable": pe.gift_stackable,
-                    } if pe.gift_threshold_amount is not None or pe.gift_item_description else None,
-                    "rule_status": pe.rule_status,
-                    "products": products_out,
-                    "event_evidence": [
-                        {
-                            "type": e.evidence_type,
-                            "source_url": e.source_url,
-                            "location": e.location,
-                            "content_excerpt": e.content_excerpt,
-                            "verified_at": e.verified_at.isoformat() if e.verified_at else None,
-                        }
-                        for e in event_ev_rows
-                    ],
+                    "shipping": snap.get("shipping"),
+                    "gift_rule": snap.get("gift_rule"),
+                    "rule_status": snap.get("rule_status", pe.rule_status),
+                    "products": snap.get("products", []),
+                    "event_evidence": snap.get("event_evidence", []),
                 })
 
             return {
