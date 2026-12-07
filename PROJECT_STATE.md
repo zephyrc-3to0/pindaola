@@ -108,6 +108,12 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 占位证据链接（`https://x.com/yeti_post_sample` 等）核对或替换。
 - 服务器四平台发布后外部验收。
 
+### 导入脚本修正（2026-12-07，独立 commit）
+- 商品键从短键（PHOTO_SET/INVITATION_KIT/RANDOM_CARD_A/RANDOM_CARD_B/BAG）升级为官方键（`m.smtownandstore.com|<id>`，交叉核对自 collection_result_v2.csv）。
+- 证据 URL 从占位（x.com/..._sample）替换为造梦微博原帖（4 条）。
+- 存量修正逻辑：已有平台活动时，`_migrate_short_keys` 原地把短键行改为官方键（保留 id/报价/关联状态）；`_fix_evidence_urls` 原地更新 evidence_ref/source_url/evidence_refs 中的占位 URL；冲突检测（短键与官方键同时存在时回滚报错）。
+- 验证：计算清单 YETI ¥266 / 艾肯 ¥263 / K4 ¥280 不变；18 条商品（YETI 5/AIKEN 4/PINKYPOP 5/K4 4）；BAG 限购口径正确。
+
 ## M1.2 平台报价数据底座（2026-12-07）
 
 ### 已落地
