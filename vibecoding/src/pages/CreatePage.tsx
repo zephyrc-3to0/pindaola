@@ -21,7 +21,7 @@ import {
 } from '../lib/bundle'
 import { PACKAGE_ITEMS_RANGE } from '../config'
 import { getRoute } from '../utils'
-import type { OpenItemInput, QuoteVersionSnapshot } from '../lib/shareOps'
+import type { OpenItemInput, OpenProductDef, QuoteVersionSnapshot } from '../lib/shareOps'
 import { fetchPlatformOffers, type PlatformOffer, type PlatformOfferProduct } from '../lib/platformOffersApi'
 
 interface FormState {
@@ -493,47 +493,36 @@ export function CreatePage() {
 
   /**
    * 发布载荷。2026-12-07 收尾：
-   * - 车主勾选「开放这个商品」本身占 0 件，但发布时必须展开为开放份额，
-   *   否则车员无位置可认领：
-   *   · WELCOME 指定款（有 verifiedMembersOf）：为每个已核实成员生成 1 个开放份额；
-   *   · 其他商品：生成 1 个按件开放份额（无成员选择，按件认领）；
+   * - 车主勾选「开放这个商品」本身占 0 件，不再展开为固定 slot；
+   * - 开放商品元数据（productId、车员价、限购规则、可选手动款式）写入 openProducts；
+   * - 车员上车时通过 dynamicClaimOp 按余量与 per_order 限购动态创建 slot；
    * - 车主自购（ownerHeld）直接占位，不额外生成开放份额。
    */
   const buildInput = () => {
     const ownerHeldItems = ownerHeld.map((held) => ({ ...held, setIndex: undefined }))
 
-    // 把「已勾选开放」的商品展开为开放份额（车员上车认领的位置）
-    const pickedOpenSlots: OpenItemInput[] = products
+    // 开放商品元数据列表（不再预生成 slot）
+    const openProductDefs: OpenProductDef[] = products
       .filter((product) => pickedProductKeys.includes(product.id))
-      .flatMap((product) => {
+      .map((product) => {
         const verified = verifiedMembersOf(data, product.id)
-        const welcomeExp = isWelcomeExperimentEvent(event, product) && verified.length > 0
         const riderPrice = riderPriceFor(selectedOffer?.products.find((p) => p.product_key === product.id))
-        if (welcomeExp) {
-          // WELCOME 指定款：每个已核实成员 1 个开放份额
-          return verified.map((member) => ({
-            productId: product.id,
-            member,
-            quantity: 1,
-            price: riderPrice ?? memberPriceOf(product, member),
-            name: product.name,
-            spec: product.spec,
-            category: product.category,
-          }))
-        }
-        // 其他商品：1 个按件开放份额（无成员选择）
-        return [{
+        const offerProduct = selectedOffer?.products.find((p) => p.product_key === product.id)
+        return {
           productId: product.id,
-          quantity: 1,
-          price: riderPrice ?? product.price,
           name: product.name,
           spec: product.spec,
           category: product.category,
-        }]
+          riderPrice: riderPrice ?? memberPriceOf(product, verified[0]),
+          catalogPrice: product.price,
+          members: verified,
+          perOrderLimit: offerProduct?.per_order_limit ?? null,
+          perParcelLimit: offerProduct?.per_parcel_limit ?? null,
+          limitScope: offerProduct?.limit_scope ?? null,
+        }
       })
 
     const items: OpenItemInput[] = [
-      ...pickedOpenSlots,
       ...bundleOpenItems,
     ]
     return {
@@ -546,6 +535,7 @@ export function CreatePage() {
       // 移除整车模式必选项；行内凑套商品按 bundle 语义展开位置，其余按件开放
       purchaseMode: bundleOpenItems.length ? 'bundle' as const : 'single' as const,
       openItems: items,
+      openProducts: openProductDefs,
       guarantees: {
         fullSetOrdered: guarantees.fullSetOrdered || bundleOpenItems.length > 0,
         memberDesign: guarantees.memberDesign,

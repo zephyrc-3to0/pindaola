@@ -80,6 +80,36 @@ export interface OpenItemInput {
   setIndex?: number
 }
 
+/**
+ * 动态开放商品定义（2026-12-07 收尾：替代固定 slot 模式）。
+ *
+ * 发布时不再为每个开放商品预生成 slot；改为把开放商品的元数据
+ * （productId、车员价、限购规则、可选手动款式）写入 carpool.openProducts，
+ * 车员上车时通过 dynamicClaimOp 按余量与 per_order 限购动态生成 slot。
+ */
+export interface OpenProductDef {
+  /** 活动商品 ID */
+  productId: string
+  /** 商品名称（用于落库展示） */
+  name: string
+  /** 规格 */
+  spec: string
+  /** 类别 */
+  category: string
+  /** 车员价（元） */
+  riderPrice: number
+  /** 车主拼车售价（兜底目录价） */
+  catalogPrice?: number
+  /** 该商品可选手动款式（已核实成员名单）；空数组表示按件购买，不选成员 */
+  members: string[]
+  /** 每单限购（仅 per_order 作用域生效）；null/undefined 表示无每单上限 */
+  perOrderLimit: number | null
+  /** 每包限购（仅展示，不硬拦截） */
+  perParcelLimit: number | null
+  /** 限购作用域：per_order / per_parcel / pending_review / null */
+  limitScope: string | null
+}
+
 export interface NewCarpoolInput {
   /** 从草稿发布时用于在成功发布后移除源草稿，不进入车次模型 */
   sourceDraftId?: string
@@ -89,8 +119,14 @@ export interface NewCarpoolInput {
   description: string
   rules: string
   purchaseMode: PurchaseMode
-  /** 开放商品与成员位置 */
+  /**
+   * 需要在发布时预生成 slot 的开放位置（仅凑套位置 + 车主自购占位）。
+   * 2026-12-07 收尾：开放商品不再展开为固定 slot，车主勾选开放本身占 0 件；
+   * 只有凑套位置（bundleOpenItems）与车主自购需要预生成 slot。
+   */
   openItems: OpenItemInput[]
+  /** 动态开放商品列表（不再预生成 slot，车员认领时按需创建） */
+  openProducts?: OpenProductDef[]
   guarantees: PurchaseGuarantees
   fallbackRule: string
   /** 招募截止时间 */
@@ -167,7 +203,8 @@ export interface QuoteVersionSnapshot {
 /**
  * 根据活动商品目录构建 V2.0 车次。
  * - 整套凑套：每个「商品 × 成员位置」是一个开放分组；带 setIndex 的位置按「套次 × 成员」展开
- * - 普通拼邮：每个商品一个分组，份数上限取整车包裹容量
+ * - 普通拼邮（动态开放）：开放商品不再预生成 slot；openProducts 只存元数据，
+ *   车员上车时通过 dynamicClaimOp 按余量与 per_order 限购动态创建 slot
  */
 export function buildV2Carpool(
   ownerId: string,
@@ -181,10 +218,10 @@ export function buildV2Carpool(
   const bundle = input.purchaseMode === 'bundle'
   const groupIndexByKey = new Map<string, number>()
 
+  // 仅预生成：凑套位置（bundleOpenItems 经 openItems 传入）。
+  // 动态开放商品（openProducts）不在这里展开 slot——车员认领时才按需创建。
   input.openItems.forEach((item) => {
     // 同一个「商品 × 成员」的多套位置合并到同一个分组，详情页按成员成组展示。
-    // 单模式下若指定了成员（WELCOME 指定款按成员展开），也按「商品 × 成员」成组，
-    // 否则所有成员份额会被合并成一个商品组，车员无法在详情页区分成员款式。
     const groupKey = bundle || item.member ? `${item.productId}::${item.member ?? ''}` : item.productId
     let groupIndex = groupIndexByKey.get(groupKey)
     if (groupIndex === undefined) {
@@ -210,7 +247,6 @@ export function buildV2Carpool(
     const copies = hasSet ? 1 : Math.max(1, item.quantity)
     for (let index = 0; index < copies; index += 1) {
       const slotId = uid('slot')
-      // 单模式下若指定了成员（WELCOME 指定款），label 也需包含成员名以便车员区分
       const memberSuffix = item.member ? ` ${item.member}` : ''
       const label = hasSet
         ? positionLabel(item.spec, item.member ?? '', item.setIndex)
@@ -233,12 +269,42 @@ export function buildV2Carpool(
     ? positions.reduce((max, slot) => Math.max(max, (slot.setIndex ?? -1) + 1), 0)
     : 0
 
-  const basePrice = input.openItems[0]?.price ?? 0
+  // 动态开放商品为每种商品创建一个「虚拟分组」（初始 quantity=0，slotIds=[]），
+  // 车员认领时按余量动态添加 slot 到这个分组；车主自购时也复用同一分组。
+  const openProducts = input.openProducts ?? []
+  for (const def of openProducts) {
+    const groupKey = def.members.length > 0
+      ? `${def.productId}::__dynamic__` // 有成员款式的商品：动态成组按成员区分
+      : def.productId
+    const existing = groupIndexByKey.get(groupKey)
+    if (existing !== undefined) continue
+    const index = shareGroups.length
+    groupIndexByKey.set(groupKey, index)
+    shareGroups.push({
+      id: `grp-${carpoolId}-${index}`,
+      kind: 'product',
+      name: def.name,
+      version: def.spec,
+      productId: def.productId,
+      member: def.members.length > 0 ? undefined : undefined,
+      price: def.riderPrice,
+      quantity: 0,
+      slotIds: [],
+    })
+  }
+
+  const basePrice = input.openItems[0]?.price
+    ?? openProducts[0]?.riderPrice
+    ?? 0
+  const productNames = [
+    ...input.openItems.map((item) => item.name),
+    ...openProducts.map((item) => item.name),
+  ]
   const carpool: Carpool = {
     id: carpoolId,
     title: input.title,
     eventName,
-    productName: input.openItems.map((item) => item.name).filter((value, index, list) => list.indexOf(value) === index).join(' / ') || '拼车商品',
+    productName: productNames.filter((value, index, list) => list.indexOf(value) === index).join(' / ') || '拼车商品',
     price: basePrice,
     ownerId,
     deadline: input.deadline,
@@ -267,43 +333,104 @@ export function buildV2Carpool(
     platformEventId: input.platformEventId,
     quoteVersionSnapshot: input.quoteVersionSnapshot,
     deadlineSource: input.deadlineSource,
+    openProducts: openProducts.length ? openProducts : undefined,
   }
 
-  // 车主优先自购：确认后直接占位，不产生任何模拟付款
+  // 车主优先自购：确认后直接占位，不产生任何模拟付款。
+  // 动态开放商品（无预生成 slot）：按 ownerHeld 数量动态创建 slot 并立即占位。
   const ownerPurchases: OwnerPurchase[] = []
   const heldGroups = new Map<string, { productId: string; member?: string; price: number; setIndexes: number[]; quantity: number }>()
+
+  // 先把动态开放商品的车主自购落位（无预生成 slot 的情况）
+  const dynamicProductIds = new Set(openProducts.map((def) => def.productId))
+
   input.ownerHeld.forEach((held) => {
     const count = Math.max(0, held.quantity)
     if (!count) return
-    // 凑套时车主可以指定认领第几套的位置；未指定时按开放顺序取
-    const candidates = positions.filter((slot) => {
-      if (slot.occupantId) return false
-      const group = shareGroups.find((item) => item.id === slot.groupId)
-      if (!group || group.productId !== held.productId) return false
-      if ((group.member ?? undefined) !== (held.member ?? undefined)) return false
-      if (typeof held.setIndex === 'number' && slot.setIndex !== held.setIndex) return false
-      return true
-    })
-    const taken = candidates.slice(0, count)
-    if (!taken.length) return
-    taken.forEach((slot) => { slot.occupantId = ownerId })
-    const group = shareGroups.find((item) => item.id === taken[0].groupId)!
-    const key = `${held.productId}::${held.member ?? ''}`
+
+    // 凑套 / 已预生成 slot 的商品：从 positions 里取空 slot
+    if (dynamicProductIds.has(held.productId) === false || typeof held.setIndex === 'number') {
+      const candidates = positions.filter((slot) => {
+        if (slot.occupantId) return false
+        const group = shareGroups.find((item) => item.id === slot.groupId)
+        if (!group || group.productId !== held.productId) return false
+        if ((group.member ?? undefined) !== (held.member ?? undefined)) return false
+        if (typeof held.setIndex === 'number' && slot.setIndex !== held.setIndex) return false
+        return true
+      })
+      const taken = candidates.slice(0, count)
+      if (!taken.length) return
+      taken.forEach((slot) => { slot.occupantId = ownerId })
+      const group = shareGroups.find((item) => item.id === taken[0].groupId)!
+      const key = `${held.productId}::${held.member ?? ''}`
+      const existing = heldGroups.get(key)
+      const setIndexes = taken.map((slot) => slot.setIndex).filter((value): value is number => typeof value === 'number')
+      if (existing) {
+        existing.quantity += taken.length
+        existing.setIndexes = [...existing.setIndexes, ...setIndexes]
+      } else {
+        heldGroups.set(key, {
+          productId: held.productId,
+          member: held.member,
+          price: group.price,
+          setIndexes,
+          quantity: taken.length,
+        })
+      }
+      return
+    }
+
+    // 动态开放商品：按 ownerHeld 数量创建 slot 并立即占位
+    const def = openProducts.find((item) => item.productId === held.productId)
+    if (!def) return
+    const member = held.member
+    // 同一个「商品 × 成员」复用同一个分组
+    const groupKey = `${held.productId}::${member ?? ''}`
+    let groupIndex = groupIndexByKey.get(groupKey)
+    if (groupIndex === undefined) {
+      groupIndex = shareGroups.length
+      groupIndexByKey.set(groupKey, groupIndex)
+      shareGroups.push({
+        id: `grp-${carpoolId}-${groupIndex}`,
+        kind: 'product',
+        name: member ? `${def.spec} ${member}`.trim() : def.name,
+        version: def.spec,
+        productId: held.productId,
+        member,
+        price: def.riderPrice,
+        quantity: 0,
+        slotIds: [],
+      })
+    }
+    const group = shareGroups[groupIndex]
+    for (let i = 0; i < count; i += 1) {
+      const slotId = uid('slot')
+      const memberSuffix = member ? ` ${member}` : ''
+      positions.push({
+        id: slotId,
+        label: `${def.spec}${memberSuffix}`,
+        groupId: group.id,
+        price: def.riderPrice,
+        occupantId: ownerId,
+      })
+      group.slotIds.push(slotId)
+      group.quantity += 1
+    }
+    const key = groupKey
     const existing = heldGroups.get(key)
-    const setIndexes = taken.map((slot) => slot.setIndex).filter((value): value is number => typeof value === 'number')
     if (existing) {
-      existing.quantity += taken.length
-      existing.setIndexes = [...existing.setIndexes, ...setIndexes]
+      existing.quantity += count
     } else {
       heldGroups.set(key, {
         productId: held.productId,
-        member: held.member,
-        price: group.price,
-        setIndexes,
-        quantity: taken.length,
+        member,
+        price: def.riderPrice,
+        setIndexes: [],
+        quantity: count,
       })
     }
   })
+
   heldGroups.forEach((held) => {
     ownerPurchases.push({
       id: uid('ownbuy'),
@@ -976,4 +1103,166 @@ function validatePerOrderLimit(
     }
   }
   return ''
+}
+
+// ---------------------------------------------------------------------------
+// 动态认领（2026-12-07 收尾）
+// ---------------------------------------------------------------------------
+
+/**
+ * 车员动态认领输入：选商品 + 成员款式（可选） + 数量。
+ *
+ * 与旧「勾选预生成 slot」模式不同：开放商品在发布时不预生成 slot，
+ * 车员认领时才按余量（整车 maxPackageItems − 已占用）和 per_order 限购动态创建 slot，
+ * 然后走原有 reserveSlotsOp → confirmOrderOp 完成预留 + 模拟付款。
+ */
+export interface DynamicClaimInput {
+  productId: string
+  /** 成员款式（已核实成员名单中的一个）；不选成员时为 undefined */
+  member?: string
+  /** 认领数量（件） */
+  quantity: number
+}
+
+/**
+ * 动态认领：在一次状态迁移内完成「余量校验 → per_order 校验 → 创建 slot → 预留 → 模拟付款」。
+ *
+ * 1. 余量 = maxPackageItems − validOccupancyOf.totalSlots；
+ * 2. per_order_limit 仅当 limitScope='per_order'（或空）时硬拦截，per_parcel / pending_review 不拦截；
+ * 3. 创建 quantity 个 slot（按「商品 × 成员」成组），然后立即写入本次预留；
+ * 4. 调用 confirmOrderOp 完成正式占位与订单。
+ */
+export function dynamicClaimOp(
+  data: AppData,
+  userId: string,
+  carpoolId: string,
+  input: DynamicClaimInput,
+  options: ConfirmOrderOptions = {},
+): OpResult<Order> {
+  const carpool = data.carpools.find((item) => item.id === carpoolId)
+  if (!carpool) return fail('没有找到这辆拼车。', data)
+  if (carpool.status !== 'recruiting') return fail('这辆拼车已经停止接受新的占位。', data)
+  if (carpool.ownerId === userId) {
+    return fail('车主自购不经过模拟付款，请使用车主自购操作。', data)
+  }
+
+  const quantity = Math.max(1, Math.floor(input.quantity))
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    return fail('认领数量必须是大于 0 的整数。', data)
+  }
+
+  // 校验商品是否在开放列表中
+  const openProducts = carpool.openProducts ?? []
+  const def = openProducts.find((item) => item.productId === input.productId)
+  if (!def) {
+    return fail('该商品不在本车的开放列表中。', data)
+  }
+  // 成员款式校验
+  if (def.members.length > 0) {
+    if (!input.member) return fail('该商品需要选择一个成员款式。', data)
+    if (!def.members.includes(input.member)) {
+      return fail(`成员款式「${input.member}」不在该商品的已核实名单中。`, data)
+    }
+  }
+
+  // 1. 整车余量校验
+  const occupancy = validOccupancyOf(data, carpoolId)
+  const capacity = carpool.purchaseMode === 'single' ? (carpool.maxPackageItems ?? 0) : 0
+  if (capacity > 0) {
+    const activeReservations = carpool.positions.filter((slot) => (
+      !slot.occupantId && slot.reservation && isReservationAlive(slot)
+    )).length
+    const remaining = Math.max(0, capacity - occupancy.totalSlots - activeReservations)
+    if (quantity > remaining) {
+      return fail(`整车包裹只剩 ${remaining} 件容量，请减少本次购买数量。`, data)
+    }
+  }
+
+  // 2. per_order_limit 硬拦截（仅 per_order 作用域）
+  // per_parcel / pending_review / null 不硬拦截
+  const effectiveLimit = (() => {
+    if (def.perOrderLimit === null || def.perOrderLimit === undefined || def.perOrderLimit <= 0) return null
+    if (def.limitScope === 'per_parcel') return null // 每包限购不硬拦截
+    return Math.floor(def.perOrderLimit)
+  })()
+  if (effectiveLimit !== null) {
+    // 同商品已占位件数（含车主自购 + 已付款车员）
+    const occupiedByProduct = carpool.positions.filter((slot) => {
+      if (!slot.occupantId) return false
+      const group = (carpool.shareGroups ?? []).find((g) => g.slotIds.includes(slot.id))
+      return group?.productId === input.productId
+    }).length
+    if (occupiedByProduct + quantity > effectiveLimit) {
+      return fail(
+        `「${def.name}」每单限 ${effectiveLimit} 件（含车主自购与车员实际占位的同商品件数累计），当前已占 ${occupiedByProduct} 件，本次再占 ${quantity} 件会超过上限，请减少数量或选择其他商品。`,
+        data,
+      )
+    }
+  }
+
+  // 3. 动态创建 slot（按「商品 × 成员」成组）
+  const groupKey = `${input.productId}::${input.member ?? ''}`
+  const groups = [...(carpool.shareGroups ?? [])]
+  let group = groups.find((g) => (
+    g.productId === input.productId && (g.member ?? undefined) === (input.member ?? undefined)
+  ))
+  if (!group) {
+    const newId = `grp-${carpool.id}-${groups.length}`
+    group = {
+      id: newId,
+      kind: 'product',
+      name: input.member ? `${def.spec} ${input.member}`.trim() : def.name,
+      version: def.spec,
+      productId: input.productId,
+      member: input.member,
+      price: def.riderPrice,
+      quantity: 0,
+      slotIds: [],
+    }
+    groups.push(group)
+  }
+
+  const newSlotIds: string[] = []
+  const newPositions: PositionSlot[] = []
+  for (let i = 0; i < quantity; i += 1) {
+    const slotId = uid('slot')
+    newSlotIds.push(slotId)
+    newPositions.push({
+      id: slotId,
+      label: input.member ? `${def.spec} ${input.member}`.trim() : def.spec,
+      groupId: group.id,
+      price: def.riderPrice,
+    })
+    group.slotIds.push(slotId)
+    group.quantity += 1
+  }
+
+  const withSlots: AppData = {
+    ...data,
+    carpools: data.carpools.map((item) => (item.id !== carpoolId ? item : {
+      ...item,
+      positions: [...item.positions, ...newPositions],
+      shareGroups: groups,
+    })),
+  }
+
+  // 4. 预留 + 模拟付款（复用原事务）
+  const reserved = reserveSlotsOp(withSlots, userId, carpoolId, newSlotIds)
+  if (!reserved.ok || !reserved.data) {
+    // 预留失败：回滚动态创建的 slot（保留状态一致性）
+    const rolledBack: AppData = {
+      ...data,
+      carpools: data.carpools.map((item) => (item.id !== carpoolId ? item : {
+        ...item,
+        positions: item.positions,
+        shareGroups: (item.shareGroups ?? []).map((g) => (
+          g.id === group!.id
+            ? { ...g, slotIds: g.slotIds.filter((id) => !newSlotIds.includes(id)), quantity: Math.max(0, g.quantity - newSlotIds.length) }
+            : g
+        )),
+      })),
+    }
+    return fail(reserved.message, rolledBack)
+  }
+  return confirmOrderOp(reserved.next, userId, carpoolId, reserved.data.reservationId, options)
 }

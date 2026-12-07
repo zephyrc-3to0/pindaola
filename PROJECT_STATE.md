@@ -1,5 +1,16 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾：固定 slot → 动态选商品+数量）
+
+- **本轮改造核心**：发布时不再为「开放商品」预生成固定 slot；开放商品元数据写入 `carpool.openProducts`，车员上车时通过 `dynamicClaimOp` 按整车余量与 per_order 限购动态创建 slot 并完成模拟付款。
+- **CreatePage.buildInput()**：车主勾选「开放这个商品」（勾选本身占 0 件）→ 收集 productId / riderPrice / perOrderLimit / limitScope / members → 写入 `openProducts`；不再展开为 `pickedOpenSlots`。
+- **shareOps.buildV2Carpool()**：仅凑套位置（bundleOpenItems）预生成 slot；动态开放商品只创建空的 shareGroups 占位，车员认领时才按需追加 slot。
+- **shareOps.dynamicClaimOp()**：一次状态迁移内完成「余量校验（maxPackageItems - validOccupancyOf.totalSlots）→ per_order 校验（仅 limitScope='per_order' 或空硬拦截，per_parcel/pending_review 不拦截）→ 动态创建 slot → 预留 → 模拟付款」。
+- **DetailPage.tsx**：车员端从 `carpool.openProducts` 渲染开放商品列表；选商品 → 选成员款式（如有 verifiedMembersOf）→ 输入数量 → 提交 `dynamicClaim` action；UI 实时显示余量与 per_order 剩余可定件数。
+- **store.createCarpool()**：发布门槛改为「至少有一个凑套位置或至少有一个开放商品」；动态开放商品的车主自购不再要求对应预生成 slot。
+- **测试**：share.flow.test.ts 新增 17/18/19 三组（动态认领多件、per_order=1 拦截、per_parcel 不拦截），全部通过。
+- **验证**：`npm run build` 成功（4.16s）；`npm run test:all` 全绿（share 103/103, render 24/24, bundle 97/97, chat 77/77, published 51/51 等）。
+
 ## 当前状态（2026-12-07 基线冻结）
 
 - **基线版本**：GitHub main HEAD `629ad7a`（2026-12-02 23:28，Cafe24 通用适配器），共 22 次提交。本地/服务器/GitHub 三方一致。

@@ -11,6 +11,7 @@ import {
   cancelCarpoolOp,
   confirmOrderOp,
   confirmRuleChangeOp,
+  dynamicClaimOp,
   ensureChatOp,
   markOrderedOp,
   proposeRuleChangeOp,
@@ -477,6 +478,114 @@ section('16. 无快照或 per_parcel 作用域不启用 per_order_limit 拦截')
   let current = occupy(data, carpool.id, RIDER_A, [first.id]).data
   current = occupy(current, carpool.id, RIDER_B, [second.id]).data
   check('per_parcel 作用域不按 per_order_limit 拦截，两车位都能占位', current.carpools.find((c) => c.id === carpool.id)?.positions.filter((s) => s.occupantId).length === 2)
+}
+
+section('17. 动态认领：同一商品在余量允许时可认领第二件')
+{
+  // 2026-12-07 收尾：开放商品不再预生成 slot，车员认领时才动态创建
+  const draft: NewCarpoolInput = {
+    ...singleDraft,
+    title: '动态拼邮车',
+    openItems: [], // 不再预生成开放 slot
+    ownerHeld: [],
+    openProducts: [
+      {
+        productId: 'p-dynamic',
+        name: '动态小卡',
+        spec: '随机版',
+        category: '小卡',
+        riderPrice: 30,
+        members: [],
+        perOrderLimit: null,
+        perParcelLimit: null,
+        limitScope: null,
+      },
+    ],
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+  // 发布时无固定 slot
+  check('动态拼邮车发布时没有预生成开放 slot', carpool.positions.length === 0)
+  check('动态拼邮车记录了开放商品列表', (carpool.openProducts ?? []).length === 1)
+
+  const first = dynamicClaimOp(data, RIDER_A, carpool.id, { productId: 'p-dynamic', quantity: 1 })
+  check('车员第一次动态认领 1 件成功', first.ok)
+  const afterFirst = first.next.carpools.find((c) => c.id === carpool.id)!
+  check('第一次认领后动态生成了 1 个 slot', afterFirst.positions.length === 1)
+
+  const second = dynamicClaimOp(first.next, RIDER_B, carpool.id, { productId: 'p-dynamic', quantity: 1 })
+  check('车员在余量允许时可认领同商品第二件', second.ok)
+  const afterSecond = second.next.carpools.find((c) => c.id === carpool.id)!
+  check('第二次认领后累计 2 个 slot', afterSecond.positions.length === 2)
+}
+
+section('18. 动态认领：per_order_limit=1 时车主买完车员被拦截')
+{
+  // per_order_limit=1（per_order 作用域）：车主自购 1 件后，车员再占同商品应被拦截
+  const draft: NewCarpoolInput = {
+    ...singleDraft,
+    title: '动态限购车',
+    openItems: [],
+    ownerHeld: [
+      { productId: 'p-per-order-limit', quantity: 1 },
+    ],
+    openProducts: [
+      {
+        productId: 'p-per-order-limit',
+        name: '限购小卡',
+        spec: 'A 版',
+        category: '小卡',
+        riderPrice: 40,
+        members: [],
+        perOrderLimit: 1,
+        perParcelLimit: null,
+        limitScope: 'per_order',
+      },
+    ],
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+  // 车主自购的 1 件在 buildV2Carpool 中动态落位
+  check('车主自购 1 件已落位', carpool.positions.length === 1 && carpool.positions[0].occupantId === OWNER)
+
+  const denied = dynamicClaimOp(data, RIDER_A, carpool.id, { productId: 'p-per-order-limit', quantity: 1 })
+  check('per_order_limit=1 时车主买完，车员再被拦截', !denied.ok)
+  check('拦截原因提示每单限 1 件', denied.message.includes('每单限 1 件'))
+  const unchanged = denied.next.carpools.find((c) => c.id === carpool.id)!
+  check('拦截后没有新增 slot', unchanged.positions.length === 1)
+}
+
+section('19. 动态认领：per_parcel 作用域不做硬拦截')
+{
+  // per_parcel_limit=1 + limitScope=per_parcel：不硬拦截，车员可继续认领
+  const draft: NewCarpoolInput = {
+    ...singleDraft,
+    title: '每包限购动态车',
+    openItems: [],
+    ownerHeld: [],
+    openProducts: [
+      {
+        productId: 'p-per-parcel',
+        name: '每包限小卡',
+        spec: 'B 版',
+        category: '小卡',
+        riderPrice: 25,
+        members: [],
+        perOrderLimit: null,
+        perParcelLimit: 1,
+        limitScope: 'per_parcel',
+      },
+    ],
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+
+  const first = dynamicClaimOp(data, RIDER_A, carpool.id, { productId: 'p-per-parcel', quantity: 1 })
+  check('第一次认领成功（per_parcel 不拦截）', first.ok)
+  const second = dynamicClaimOp(first.next, RIDER_B, carpool.id, { productId: 'p-per-parcel', quantity: 1 })
+  check('per_parcel 作用域下第二次认领仍成功', second.ok)
+  const after = second.next.carpools.find((c) => c.id === carpool.id)!
+  check('两次认领累计 2 个 slot', after.positions.length === 2)
 }
 
 console.log(`\n${failures === 0 ? '全部通过' : '存在失败'}：${checks - failures}/${checks} 项检查通过`)

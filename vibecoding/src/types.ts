@@ -191,6 +191,12 @@ export interface Carpool {
   platformEventId?: string
   /** 发布时锁定的平台报价快照（含版本、运费、满赠、限购、车员价） */
   quoteVersionSnapshot?: import('./lib/shareOps').QuoteVersionSnapshot
+  /**
+   * 动态开放商品列表（2026-12-07 收尾）：
+   * 车主勾选开放的商品不再预生成 slot，车员认领时按余量与 per_order 限购动态创建 slot。
+   * 旧车 / 仅凑套车次缺省 undefined。
+   */
+  openProducts?: import('./lib/shareOps').OpenProductDef[]
 }
 
 /** V1.3-A：订单商品快照（已确认订单永不被后续修改覆盖） */

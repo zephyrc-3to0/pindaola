@@ -32,6 +32,7 @@ import {
   cancelCarpoolOp,
   confirmOrderOp,
   confirmRuleChangeOp,
+  dynamicClaimOp,
   markOrderedOp,
   proposeRuleChangeOp,
   purchaseSharesOp,
@@ -39,6 +40,7 @@ import {
   releaseReservationOp,
   reserveSlotsOp,
   type ConfirmOrderOptions,
+  type DynamicClaimInput,
   type NewCarpoolInput,
   type ReservationInfo,
   type RuleChangeDraft,
@@ -140,6 +142,8 @@ interface AppStoreValue {
   confirmPayment: (carpoolId: string, reservationId: string, options?: ConfirmOrderOptions) => ActionResult<Order>
   /** ConfirmPage 专用：同一次状态迁移内完成预留与付款，避免读取预留前的状态 */
   purchaseShares: (carpoolId: string, slotIds: string[], options?: ConfirmOrderOptions) => ActionResult<Order>
+  /** 动态认领：选商品 + 成员款式 + 数量，按余量与 per_order 限购动态创建 slot 并完成付款 */
+  dynamicClaim: (carpoolId: string, input: DynamicClaimInput, options?: ConfirmOrderOptions) => ActionResult<Order>
   // V2.0 招募与截团
   ownerSelfPurchase: (carpoolId: string, groupId: string, quantity: number) => ActionResult
   cancelOwnerSelfPurchase: (carpoolId: string, purchaseId: string) => ActionResult
@@ -288,7 +292,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       // V2.0：团体与活动来自当前活动上下文，不允许绕过活动直接发车
       const event = eventOf(data, input.eventId)
       if (!event || event.groupId !== input.groupId) return { ok: false, message: '请先在活动页面选择有效的团体与活动。' }
-      if (!input.openItems?.length) return { ok: false, message: '请至少开放一个商品。' }
+
+      // 2026-12-07 收尾：开放商品不再展开为固定 slot；发布门槛改为
+      // 「至少有一个凑套位置（bundle）或至少有一个开放商品（openProducts）」。
+      const hasOpenProducts = Array.isArray(input.openProducts) && input.openProducts.length > 0
+      const hasBundleItems = input.openItems.some((item) => typeof item.setIndex === 'number')
+      if (!hasOpenProducts && !hasBundleItems) {
+        return { ok: false, message: '请至少勾选一个「开放这个商品」或开启凑套。' }
+      }
 
       const itemKeys = new Set<string>()
       const openItems: NewCarpoolInput['openItems'] = []
@@ -318,6 +329,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         })
       }
 
+      // 动态开放商品列表校验：productId 必须来自当前活动目录
+      const openProducts: NewCarpoolInput['openProducts'] = (input.openProducts ?? []).map((def) => {
+        const product = data.eventProducts.find((entry) => entry.id === def.productId && entry.eventId === event.id)
+        if (!product) {
+          throw new Error(`开放商品「${def.productId}」不在当前活动目录中`)
+        }
+        return {
+          ...def,
+          name: product.name,
+          spec: product.spec,
+          category: product.category,
+        }
+      })
+
       // 动态公开目录：创建前重新核对当前发布版本。该检查是本地演示预检，不是服务端事务保证。
       if (data.eventProducts.some((product) => product.eventId === event.id && product.source === 'ai-reviewed')) {
         let detail
@@ -331,9 +356,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           return { ok: false, message: '暂时无法连接公开目录，不能确认活动仍在发布中。本次未创建拼车，请待服务恢复后重试。' }
         }
         const currentProducts = new Map(detail.products.map((product) => [product.product_key, product]))
-        const catalogChanged = openItems.some((item) => {
+        const allItems = [...openItems, ...openProducts.map((def) => ({
+          productId: def.productId,
+          price: def.riderPrice,
+          publishedVersion: undefined as number | undefined,
+        }))]
+        const catalogChanged = allItems.some((item) => {
           const published = currentProducts.get(item.productId)
-          return !published || published.version !== item.publishedVersion
+          return !published || (item.publishedVersion !== undefined && published.version !== item.publishedVersion)
         })
         if (catalogChanged) {
           setData((current) => mergePublishedEvent(current, detail))
@@ -355,16 +385,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       for (const held of input.ownerHeld ?? []) {
         if (!Number.isInteger(held.quantity) || held.quantity <= 0) return { ok: false, message: '车主自购数量必须是大于 0 的整数。' }
         // 凑套时车主可以认领指定套次的位置
-        const open = input.openItems.find((item) => (
+        const open = openItems.find((item) => (
           item.productId === held.productId
           && (item.member ?? undefined) === (held.member ?? undefined)
           && (typeof held.setIndex !== 'number' || item.setIndex === held.setIndex)
         ))
-        if (!open) return { ok: false, message: '车主自购的位置必须先在发车表单中开放。' }
-        const openedForMember = input.openItems
-          .filter((item) => item.productId === held.productId && (item.member ?? undefined) === (held.member ?? undefined))
-          .reduce((sum, item) => sum + item.quantity, 0)
-        if (held.quantity > openedForMember) return { ok: false, message: '车主自购数量不能超过对应商品的开放份数。' }
+        // 动态开放商品的车主自购：不再要求对应「预生成的开放位置」存在
+        const isDynamicProduct = openProducts.some((def) => def.productId === held.productId)
+        if (!open && !isDynamicProduct) {
+          return { ok: false, message: '车主自购的位置必须先在发车表单中开放。' }
+        }
         heldTotal += held.quantity
       }
       if (input.purchaseMode === 'single' && heldTotal > input.maxPackageItems) {
@@ -380,7 +410,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const { carpool, ownerPurchases } = buildV2Carpool(currentUser.id, { ...input, openItems }, event.name)
+      const { carpool, ownerPurchases } = buildV2Carpool(currentUser.id, { ...input, openItems, openProducts }, event.name)
       carpool.orderDeadline = event.orderDeadline
       const created: AppData = {
         ...data,
@@ -464,6 +494,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (!permission.ok) return { ok: false, message: permission.message }
       const result = purchaseSharesOp(data, currentUser.id, carpoolId, slotIds, options)
       // 成功、失败与超时都提交同一次事务的最终状态，确保失败路径释放预留。
+      setData(result.next)
+      return { ok: result.ok, message: result.message, data: result.data }
+    },
+
+    dynamicClaim(carpoolId, input, options = {}) {
+      const carpool = data.carpools.find((item) => item.id === carpoolId)
+      if (!carpool) return { ok: false, message: '没有找到这辆拼车。' }
+      if (carpool.ownerId === currentUser.id) {
+        return { ok: false, message: '车主自购不产生模拟付款，请返回车次详情直接确认自购。' }
+      }
+      const permission = checkPurchasePermission(data, currentUser.id, carpoolId)
+      if (!permission.ok) return { ok: false, message: permission.message }
+      const result = dynamicClaimOp(data, currentUser.id, carpoolId, input, options)
       setData(result.next)
       return { ok: result.ok, message: result.message, data: result.data }
     },
