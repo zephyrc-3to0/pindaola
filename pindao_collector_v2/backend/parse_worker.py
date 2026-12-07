@@ -367,6 +367,15 @@ def process_product_parse(
                 excerpt=parsed.raw_response_excerpt,
             )
 
+            # M1.1 修复 A（Plan A）：解析回写同步未发布草稿
+            # 重新解析后 ProductParse.result 更新了，但 ProductReviewDraft 的
+            # ai_snapshot 不更新 -> 前端只显示徽章不渲染新值。
+            # 此处同步 latest_ai_* 字段（仅未发布草稿，已发布/已批准不动）。
+            if parsed.overall_status == "completed":
+                _sync_draft_latest_ai(session, row.task_id, row.product_key,
+                                      row.result, row.model, row.prompt_version,
+                                      row.finished_at)
+
     except (ModelCallError, InvalidModelOutput) as e:
         with session_scope(engine) as session:
             row = session.get(ProductParse, parse_id)
@@ -402,6 +411,38 @@ def process_product_parse(
                 task_id = None
         if task_id:
             _update_task_parse_status(engine, task_id)
+
+
+def _sync_draft_latest_ai(
+    session,
+    task_id: str,
+    product_key: str,
+    result: dict,
+    model: Optional[str],
+    prompt_version: Optional[str],
+    finished_at,
+) -> int:
+    """M1.1 修复 A（Plan A）：解析完成后同步未发布草稿的 latest_ai_* 字段。
+
+    只更新 latest_ai_result / latest_ai_model / latest_ai_at（供审核台展示最新 AI 值），
+    不覆盖 ai_snapshot（首次快照，审计用）和 draft（人工已确认/修订的值）。
+    已批准（approved）或已发布（published）的草稿不动。
+
+    返回同步的草稿数。
+    """
+    from .review_models import ProductReviewDraft
+    drafts = session.scalars(
+        select(ProductReviewDraft).where(
+            ProductReviewDraft.task_id == task_id,
+            ProductReviewDraft.product_key == product_key,
+            ProductReviewDraft.status.in_(["pending", "in_review"]),
+        )
+    ).all()
+    for d in drafts:
+        d.latest_ai_result = result
+        d.latest_ai_model = model
+        d.latest_ai_at = finished_at
+    return len(drafts)
 
 
 def _check_duplicate_oid(session, task_id: str, self_key: str, oid) -> Optional[str]:

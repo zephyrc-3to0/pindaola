@@ -672,7 +672,7 @@ export function ReviewWorkbenchPage() {
                     <Card className="p-4">
                       <h3 className="text-sm font-bold text-ink">字段审核</h3>
                       <p className="mt-1 text-xs leading-5 text-muted">
-                        高风险字段（价格 / 随机属性 / 套装组成 / 展示款式）必须逐个人工确认；低风险字段（名称 / 中文摘要 / 材质尺寸）可用上方「一键批量确认」。
+                        高风险字段（价格 / 随机属性 / 套装组成 / 展示款式）必须逐个人工确认；低风险字段（名称 / 材质尺寸）可用上方「一键批量确认」。
                       </p>
                       <div className="mt-3 space-y-3">
                         {product.review_fields.map((field) => {
@@ -697,6 +697,13 @@ export function ReviewWorkbenchPage() {
                               </div>
                               <div className="mt-2 grid gap-1 text-xs">
                                 <p className="text-muted">AI 原值：<span className="text-bark">{formatValue(aiVal)}</span></p>
+                                {/* M1.1 修复 A：重新解析后显示最新 AI 值（不覆盖人工稿） */}
+                                {product.latest_ai?.[field]?.value != null &&
+                                  product.latest_ai[field].value !== aiVal && (
+                                  <p className="text-sageDeep">
+                                    最新 AI 值（重新解析）：<span className="font-semibold">{formatValue(product.latest_ai[field].value)}</span>
+                                  </p>
+                                )}
                                 <p className="text-muted">审核稿：<span className="font-semibold text-ink">{formatValue(draftVal)}</span></p>
                                 {product.ai_snapshot?.[field]?.evidence && (
                                   <p className="text-muted">证据：<span className="text-muted">{product.ai_snapshot[field].evidence}</span></p>
