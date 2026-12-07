@@ -150,130 +150,142 @@ PLATFORM_RULES: dict[str, dict[str, Any]] = {
     },
 }
 
-# 报价矩阵：platform_code -> product_key -> (price_cny, per_order_limit, limit_scope)
-# per_order_limit / limit_scope 沿用既有样本的限购结论；None 表示未约束。
-# 仅 YETI PHOTO SET / INVITATION KIT / RANDOM A / RANDOM B 原样本有 per_order_limit=30；
-# YETI BAG 维持 per_order=3；PINKYPOP BAG 维持 per_parcel=1；其余不限购。
-PLATFORM_PRICES: dict[str, dict[str, tuple[Optional[float], Optional[int], Optional[str]]]] = {
+# 报价矩阵：platform_code -> product_key -> (price_cny, per_order_limit, per_parcel_limit, limit_scope)
+# per_order_limit / per_parcel_limit / limit_scope 沿用既有样本与公告核对结论；None 表示未约束。
+#
+# PINKYPOP 打包口径（2026-12-07 按公告原文纠正，公告原文三组）：
+#   - 09/10/11/12/13（29733/29734/29735/29736/29737）大件组 → per_parcel_limit=1
+#   - 03/04/25/26/27/28（29727/29728/29748/29749/29750/29751/29752）随机小物组 → per_parcel_limit=30
+#   - 其余 17 个（29725/29726/29729/29730/29731/29732/29738/29739/29740/29741/
+#     29742/29743/29744/29745/29746/29747）→ per_parcel_limit=5
+#   （「混合购买时一个包裹最多 15 件」是混合购买上限，不是单品打包数，不写入 per_parcel_limit。）
+#
+# YETI：29726/29727/29728/29729 per_order=30；29737 per_order=3；其余不限购。
+PLATFORM_PRICES: dict[str, dict[str, tuple[Optional[float], Optional[int], Optional[int], Optional[str]]]] = {
     "YETI": {
-        "m.smtownandstore.com|29725": (38, None, None),
-        "m.smtownandstore.com|29726": (57, 30, "per_order"),
-        "m.smtownandstore.com|29727": (22, 30, "per_order"),
-        "m.smtownandstore.com|29728": (22, 30, "per_order"),
-        "m.smtownandstore.com|29729": (95, 30, "per_order"),
-        "m.smtownandstore.com|29730": (None, None, None),  # YETI 公告未列价
-        "m.smtownandstore.com|29731": (68, None, None),
-        "m.smtownandstore.com|29732": (193, None, None),
-        "m.smtownandstore.com|29733": (512, None, None),
-        "m.smtownandstore.com|29734": (369, None, None),
-        "m.smtownandstore.com|29735": (192, None, None),
-        "m.smtownandstore.com|29736": (167, None, None),
-        "m.smtownandstore.com|29737": (139, 3, "per_order"),
-        "m.smtownandstore.com|29738": (61, None, None),
-        "m.smtownandstore.com|29739": (57, None, None),
-        "m.smtownandstore.com|29740": (65, None, None),
-        "m.smtownandstore.com|29741": (240, None, None),
-        "m.smtownandstore.com|29742": (65, None, None),
-        "m.smtownandstore.com|29743": (30, None, None),
-        "m.smtownandstore.com|29744": (68, None, None),
-        "m.smtownandstore.com|29745": (109, None, None),
-        "m.smtownandstore.com|29746": (87, None, None),
-        "m.smtownandstore.com|29747": (76, None, None),
-        "m.smtownandstore.com|29748": (38, None, None),
-        "m.smtownandstore.com|29749": (19, None, None),
-        "m.smtownandstore.com|29750": (11, None, None),
-        "m.smtownandstore.com|29751": (27, None, None),
-        "m.smtownandstore.com|29752": (30, None, None),
+        "m.smtownandstore.com|29725": (38, None, None, None),
+        "m.smtownandstore.com|29726": (57, 30, None, "per_order"),
+        "m.smtownandstore.com|29727": (22, 30, None, "per_order"),
+        "m.smtownandstore.com|29728": (22, 30, None, "per_order"),
+        "m.smtownandstore.com|29729": (95, 30, None, "per_order"),
+        "m.smtownandstore.com|29730": (None, None, None, None),  # YETI 公告未列价
+        "m.smtownandstore.com|29731": (68, None, None, None),
+        "m.smtownandstore.com|29732": (193, None, None, None),
+        "m.smtownandstore.com|29733": (512, None, None, None),
+        "m.smtownandstore.com|29734": (369, None, None, None),
+        "m.smtownandstore.com|29735": (192, None, None, None),
+        "m.smtownandstore.com|29736": (167, None, None, None),
+        "m.smtownandstore.com|29737": (139, 3, None, "per_order"),
+        "m.smtownandstore.com|29738": (61, None, None, None),
+        "m.smtownandstore.com|29739": (57, None, None, None),
+        "m.smtownandstore.com|29740": (65, None, None, None),
+        "m.smtownandstore.com|29741": (240, None, None, None),
+        "m.smtownandstore.com|29742": (65, None, None, None),
+        "m.smtownandstore.com|29743": (30, None, None, None),
+        "m.smtownandstore.com|29744": (68, None, None, None),
+        "m.smtownandstore.com|29745": (109, None, None, None),
+        "m.smtownandstore.com|29746": (87, None, None, None),
+        "m.smtownandstore.com|29747": (76, None, None, None),
+        "m.smtownandstore.com|29748": (38, None, None, None),
+        "m.smtownandstore.com|29749": (19, None, None, None),
+        "m.smtownandstore.com|29750": (11, None, None, None),
+        "m.smtownandstore.com|29751": (27, None, None, None),
+        "m.smtownandstore.com|29752": (30, None, None, None),
     },
     "AIKEN": {
-        "m.smtownandstore.com|29725": (37, None, None),
-        "m.smtownandstore.com|29726": (56, None, None),
-        "m.smtownandstore.com|29727": (21, None, None),
-        "m.smtownandstore.com|29728": (21, None, None),
-        "m.smtownandstore.com|29729": (95, None, None),
-        "m.smtownandstore.com|29730": (None, None, None),  # 艾肯公告未列价
-        "m.smtownandstore.com|29731": (67, None, None),
-        "m.smtownandstore.com|29732": (190, None, None),
-        "m.smtownandstore.com|29733": (None, None, None),  # 艾肯公告未列价
-        "m.smtownandstore.com|29734": (None, None, None),  # 艾肯公告未列价
-        "m.smtownandstore.com|29735": (190, None, None),
-        "m.smtownandstore.com|29736": (165, None, None),
-        "m.smtownandstore.com|29737": (138, None, None),
-        "m.smtownandstore.com|29738": (60, None, None),
-        "m.smtownandstore.com|29739": (55, None, None),
-        "m.smtownandstore.com|29740": (63, None, None),
-        "m.smtownandstore.com|29741": (239, None, None),
-        "m.smtownandstore.com|29742": (63, None, None),
-        "m.smtownandstore.com|29743": (29, None, None),
-        "m.smtownandstore.com|29744": (67, None, None),
-        "m.smtownandstore.com|29745": (109, None, None),
-        "m.smtownandstore.com|29746": (84, None, None),
-        "m.smtownandstore.com|29747": (74, None, None),
-        "m.smtownandstore.com|29748": (35, None, None),
-        "m.smtownandstore.com|29749": (17, None, None),
-        "m.smtownandstore.com|29750": (10, None, None),
-        "m.smtownandstore.com|29751": (26, None, None),
-        "m.smtownandstore.com|29752": (29, None, None),
+        "m.smtownandstore.com|29725": (37, None, None, None),
+        "m.smtownandstore.com|29726": (56, None, None, None),
+        "m.smtownandstore.com|29727": (21, None, None, None),
+        "m.smtownandstore.com|29728": (21, None, None, None),
+        "m.smtownandstore.com|29729": (95, None, None, None),
+        "m.smtownandstore.com|29730": (None, None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29731": (67, None, None, None),
+        "m.smtownandstore.com|29732": (190, None, None, None),
+        "m.smtownandstore.com|29733": (None, None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29734": (None, None, None, None),  # 艾肯公告未列价
+        "m.smtownandstore.com|29735": (190, None, None, None),
+        "m.smtownandstore.com|29736": (165, None, None, None),
+        "m.smtownandstore.com|29737": (138, None, None, None),
+        "m.smtownandstore.com|29738": (60, None, None, None),
+        "m.smtownandstore.com|29739": (55, None, None, None),
+        "m.smtownandstore.com|29740": (63, None, None, None),
+        "m.smtownandstore.com|29741": (239, None, None, None),
+        "m.smtownandstore.com|29742": (63, None, None, None),
+        "m.smtownandstore.com|29743": (29, None, None, None),
+        "m.smtownandstore.com|29744": (67, None, None, None),
+        "m.smtownandstore.com|29745": (109, None, None, None),
+        "m.smtownandstore.com|29746": (84, None, None, None),
+        "m.smtownandstore.com|29747": (74, None, None, None),
+        "m.smtownandstore.com|29748": (35, None, None, None),
+        "m.smtownandstore.com|29749": (17, None, None, None),
+        "m.smtownandstore.com|29750": (10, None, None, None),
+        "m.smtownandstore.com|29751": (26, None, None, None),
+        "m.smtownandstore.com|29752": (29, None, None, None),
     },
     "PINKYPOP": {
-        "m.smtownandstore.com|29725": (39, 15, "per_parcel"),
-        "m.smtownandstore.com|29726": (59, 15, "per_parcel"),
-        "m.smtownandstore.com|29727": (24, 15, "per_parcel"),
-        "m.smtownandstore.com|29728": (24, 15, "per_parcel"),
-        "m.smtownandstore.com|29729": (99, 15, "per_parcel"),
-        "m.smtownandstore.com|29730": (110, 15, "per_parcel"),
-        "m.smtownandstore.com|29731": (71, 15, "per_parcel"),
-        "m.smtownandstore.com|29732": (189, 15, "per_parcel"),
-        "m.smtownandstore.com|29733": (519, 15, "per_parcel"),
-        "m.smtownandstore.com|29734": (369, 15, "per_parcel"),
-        "m.smtownandstore.com|29735": (189, 15, "per_parcel"),
-        "m.smtownandstore.com|29736": (166, 15, "per_parcel"),
-        "m.smtownandstore.com|29737": (140, 1, "per_parcel"),
-        "m.smtownandstore.com|29738": (63, 15, "per_parcel"),
-        "m.smtownandstore.com|29739": (59, 15, "per_parcel"),
-        "m.smtownandstore.com|29740": (67, 15, "per_parcel"),
-        "m.smtownandstore.com|29741": (236, 15, "per_parcel"),
-        "m.smtownandstore.com|29742": (67, 15, "per_parcel"),
-        "m.smtownandstore.com|29743": (32, 15, "per_parcel"),
-        "m.smtownandstore.com|29744": (71, 15, "per_parcel"),
-        "m.smtownandstore.com|29745": (110, 15, "per_parcel"),
-        "m.smtownandstore.com|29746": (91, 15, "per_parcel"),
-        "m.smtownandstore.com|29747": (79, 15, "per_parcel"),
-        "m.smtownandstore.com|29748": (39, 15, "per_parcel"),
-        "m.smtownandstore.com|29749": (20, 15, "per_parcel"),
-        "m.smtownandstore.com|29750": (12, 15, "per_parcel"),
-        "m.smtownandstore.com|29751": (28, 15, "per_parcel"),
-        "m.smtownandstore.com|29752": (32, 15, "per_parcel"),
+        # 其余 17 个：每包最多 5 件
+        "m.smtownandstore.com|29725": (39, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29726": (59, None, 5, "per_parcel"),
+        # 随机小物组（03/04/25/26/27/28）：每包最多 30 件
+        "m.smtownandstore.com|29727": (24, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29728": (24, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29729": (99, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29730": (110, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29731": (71, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29732": (189, None, 5, "per_parcel"),
+        # 大件组（09/10/11/12/13）：每包最多 1 件
+        "m.smtownandstore.com|29733": (519, None, 1, "per_parcel"),
+        "m.smtownandstore.com|29734": (369, None, 1, "per_parcel"),
+        "m.smtownandstore.com|29735": (189, None, 1, "per_parcel"),
+        "m.smtownandstore.com|29736": (166, None, 1, "per_parcel"),
+        "m.smtownandstore.com|29737": (140, None, 1, "per_parcel"),
+        # 其余：每包最多 5 件
+        "m.smtownandstore.com|29738": (63, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29739": (59, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29740": (67, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29741": (236, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29742": (67, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29743": (32, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29744": (71, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29745": (110, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29746": (91, None, 5, "per_parcel"),
+        "m.smtownandstore.com|29747": (79, None, 5, "per_parcel"),
+        # 随机小物组（24/25/26/27/28）：每包最多 30 件
+        "m.smtownandstore.com|29748": (39, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29749": (20, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29750": (12, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29751": (28, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29752": (32, None, 30, "per_parcel"),
     },
     "K4": {
-        "m.smtownandstore.com|29725": (40, None, None),
-        "m.smtownandstore.com|29726": (60, None, None),
-        "m.smtownandstore.com|29727": (24, None, None),
-        "m.smtownandstore.com|29728": (24, None, None),
-        "m.smtownandstore.com|29729": (100, None, None),
-        "m.smtownandstore.com|29730": (112, None, None),
-        "m.smtownandstore.com|29731": (72, None, None),
-        "m.smtownandstore.com|29732": (192, None, None),
-        "m.smtownandstore.com|29733": (519, None, None),
-        "m.smtownandstore.com|29734": (367, None, None),
-        "m.smtownandstore.com|29735": (188, None, None),
-        "m.smtownandstore.com|29736": (168, None, None),
-        "m.smtownandstore.com|29737": (140, None, None),
-        "m.smtownandstore.com|29738": (64, None, None),
-        "m.smtownandstore.com|29739": (60, None, None),
-        "m.smtownandstore.com|29740": (68, None, None),
-        "m.smtownandstore.com|29741": (235, None, None),
-        "m.smtownandstore.com|29742": (68, None, None),
-        "m.smtownandstore.com|29743": (32, None, None),
-        "m.smtownandstore.com|29744": (72, None, None),
-        "m.smtownandstore.com|29745": (112, None, None),
-        "m.smtownandstore.com|29746": (92, None, None),
-        "m.smtownandstore.com|29747": (80, None, None),
-        "m.smtownandstore.com|29748": (40, None, None),
-        "m.smtownandstore.com|29749": (20, None, None),
-        "m.smtownandstore.com|29750": (12, None, None),
-        "m.smtownandstore.com|29751": (28, None, None),
-        "m.smtownandstore.com|29752": (32, None, None),
+        "m.smtownandstore.com|29725": (40, None, None, None),
+        "m.smtownandstore.com|29726": (60, None, None, None),
+        "m.smtownandstore.com|29727": (24, None, None, None),
+        "m.smtownandstore.com|29728": (24, None, None, None),
+        "m.smtownandstore.com|29729": (100, None, None, None),
+        "m.smtownandstore.com|29730": (112, None, None, None),
+        "m.smtownandstore.com|29731": (72, None, None, None),
+        "m.smtownandstore.com|29732": (192, None, None, None),
+        "m.smtownandstore.com|29733": (519, None, None, None),
+        "m.smtownandstore.com|29734": (367, None, None, None),
+        "m.smtownandstore.com|29735": (188, None, None, None),
+        "m.smtownandstore.com|29736": (168, None, None, None),
+        "m.smtownandstore.com|29737": (140, None, None, None),
+        "m.smtownandstore.com|29738": (64, None, None, None),
+        "m.smtownandstore.com|29739": (60, None, None, None),
+        "m.smtownandstore.com|29740": (68, None, None, None),
+        "m.smtownandstore.com|29741": (235, None, None, None),
+        "m.smtownandstore.com|29742": (68, None, None, None),
+        "m.smtownandstore.com|29743": (32, None, None, None),
+        "m.smtownandstore.com|29744": (72, None, None, None),
+        "m.smtownandstore.com|29745": (112, None, None, None),
+        "m.smtownandstore.com|29746": (92, None, None, None),
+        "m.smtownandstore.com|29747": (80, None, None, None),
+        "m.smtownandstore.com|29748": (40, None, None, None),
+        "m.smtownandstore.com|29749": (20, None, None, None),
+        "m.smtownandstore.com|29750": (12, None, None, None),
+        "m.smtownandstore.com|29751": (28, None, None, None),
+        "m.smtownandstore.com|29752": (32, None, None, None),
     },
 }
 
@@ -289,7 +301,7 @@ def _build_samples() -> list[dict]:
             entry = prices.get(key)
             if entry is None:
                 continue
-            price, per_order_limit, limit_scope = entry
+            price, per_order_limit, per_parcel_limit, limit_scope = entry
             if price is None:
                 # 表里留空 → 不创建报价行
                 continue
@@ -299,9 +311,7 @@ def _build_samples() -> list[dict]:
                 "group_price": price,
                 "currency": "CNY",
                 "per_order_limit": per_order_limit,
-                "per_parcel_limit": 15 if limit_scope == "per_parcel" and key != "m.smtownandstore.com|29737" else (
-                    1 if key == "m.smtownandstore.com|29737" and code == "PINKYPOP" else None
-                ),
+                "per_parcel_limit": per_parcel_limit,
                 "limit_scope": limit_scope,
             })
         samples.append({
@@ -413,6 +423,7 @@ def import_welcome_samples(engine, review_task_id: str) -> dict[str, Any]:
     """导入 WELCOME 四平台样本到指定活动。返回导入结果摘要。"""
     results: dict[str, Any] = {
         "imported": [], "skipped": [], "upgraded": [], "evidence_fixed": 0,
+        "products_added": 0, "products_corrected": 0,
     }
 
     with session_scope(engine) as s:
@@ -470,6 +481,9 @@ def import_welcome_samples(engine, review_task_id: str) -> dict[str, Any]:
                 results["evidence_fixed"] += fixed
 
             # upsert PlatformProducts（用官方键）
+            # 已有行：同步纠正 per_parcel_limit / per_order_limit / limit_scope / 价格 / 平台名
+            # （PINKYPOP 打包数按公告三组纠正；其余平台限购口径同步）
+            # 新增行：按矩阵创建。两种情况都不产生重复记录。
             for p in sample["products"]:
                 existing = s.scalar(
                     select(PlatformProduct).where(
@@ -478,7 +492,28 @@ def import_welcome_samples(engine, review_task_id: str) -> dict[str, Any]:
                     )
                 )
                 if existing is not None:
-                    continue  # 幂等
+                    changed = False
+                    if existing.platform_product_name != p["platform_name"]:
+                        existing.platform_product_name = p["platform_name"]
+                        changed = True
+                    if existing.group_price_amount != p["group_price"]:
+                        existing.group_price_amount = p["group_price"]
+                        changed = True
+                    if existing.group_price_currency != p["currency"]:
+                        existing.group_price_currency = p["currency"]
+                        changed = True
+                    if existing.per_order_limit != p.get("per_order_limit"):
+                        existing.per_order_limit = p.get("per_order_limit")
+                        changed = True
+                    if existing.per_parcel_limit != p.get("per_parcel_limit"):
+                        existing.per_parcel_limit = p.get("per_parcel_limit")
+                        changed = True
+                    if existing.limit_scope != p.get("limit_scope"):
+                        existing.limit_scope = p.get("limit_scope")
+                        changed = True
+                    if changed:
+                        results["products_corrected"] += 1
+                    continue
 
                 s.add(PlatformProduct(
                     id=_uid("pp"),
@@ -494,6 +529,7 @@ def import_welcome_samples(engine, review_task_id: str) -> dict[str, Any]:
                     link_status="unlinked",
                     evidence_refs=[{"type": "post", "url": sample["evidence_url"]}],
                 ))
+                results["products_added"] += 1
 
     return results
 
@@ -511,6 +547,8 @@ def main():
     print(f"skipped: {result['skipped']}")
     print(f"upgraded: {result['upgraded']}")
     print(f"evidence_fixed: {result['evidence_fixed']}")
+    print(f"products_added: {result['products_added']}")
+    print(f"products_corrected: {result['products_corrected']}")
 
 
 if __name__ == "__main__":

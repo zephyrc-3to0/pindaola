@@ -1,5 +1,29 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·M1.5.1：PINKYPOP 打包数按公告三组纠正）
+
+- **本轮基线**：`a60a688`（M1.5：WELCOME 四平台报价矩阵 108 条）。
+- **问题**：原代码把 PINKYPOP 全部写成 `per_parcel_limit=15`（除 29737=1），是把公告里「混合购买时一个包裹最多 15 件」的混合购买上限误当成单品打包数。
+- **公告原文三组**（来源：PINKYPOP 微博原帖）：
+  - 09/10/11/12/13（29733/29734/29735/29736/29737 大件组）→ 每包最多 **1 件**
+  - 03/04/25/26/27/28（29727/29728/29748/29749/29750/29751/29752 随机小物组）→ 每包最多 **30 件**
+  - 其余 16 个（29725/29726/29729/29730/29731/29732/29738/29739/29740/29741/29742/29743/29744/29745/29746/29747）→ 每包最多 **5 件**
+- **改动**（仅 [import_welcome_samples.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/import_welcome_samples.py)）：
+  - `PLATFORM_PRICES` 元组从三元组 `(price, per_order_limit, limit_scope)` 升级为四元组 `(price, per_order_limit, per_parcel_limit, limit_scope)`，YETI/AIKEN/K4 的 per_parcel_limit 全填 None。
+  - PINKYPOP 矩阵按公告三组填 1/5/30。
+  - `_build_samples` 直接取 `per_parcel_limit`，移除原先 `15 if limit_scope == 'per_parcel' ... else 1` 的派生 hack。
+  - **upsert 主流程**：已有行不再 `continue` 跳过，而是同步纠正 `per_parcel_limit` / `per_order_limit` / `limit_scope` / 价格 / 平台名；新增行按矩阵创建。两种情况都不产生重复记录。results 新增 `products_added` / `products_corrected` 计数。
+- **数量不变**：108 条非空报价原样保留（YETI 27 + AIKEN 25 + PINKYPOP 28 + K4 28）；开车和上车流程照旧。
+- **离线冒烟（已 PASS）**：
+  - 108 条不变；
+  - PINKYPOP 大件组 5 个全=1、随机小物组 7 个全=30、其余 16 个全=5；
+  - 旧 5 条已有值（29726=15→5、29727=15→30、29728=15→30、29729=15→5、29737=1 不变）会被 upsert 同步纠正。
+- **DB 实测仍 BLOCKED**（PG 55432 未运行）。复跑命令：
+  ```
+  python -m backend.import_welcome_samples <review_task_id>
+  ```
+  期望输出：`products_added: 0`、`products_corrected: 5`（仅 PINKYPOP 旧 5 条被纠正）；再跑一次应 `products_corrected: 0`。
+
 ## 当前状态（2026-12-07 收尾·M1.5：WELCOME 四平台报价矩阵全量补齐 108 条）
 
 - **本轮基线**：`f153c74`（round 10：RANDOM A 无成员单选 + 发布门控兜底）。
