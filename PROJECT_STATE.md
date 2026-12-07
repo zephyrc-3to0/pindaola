@@ -1,5 +1,27 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·M1.3 round 9：限购口径统一 + 凑套门控 bundleEligible）
+
+- **本轮基线**：`de2a5f4`（round 8：member blank default, unified confirm, RANDOM A bundle disabled）。
+- **任务 1：限购口径统一为 `limitScope === 'per_order'` 才硬拦截**。
+  - 四处校验统一改为「仅当 `limitScope === 'per_order'` 时才做按单硬拦截」；`pending_review` / `null` / 空 / `per_parcel` 都不硬拦截、只展示。
+  - [CreatePage.tsx perOrderLimitOf](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L301-L307)：`item.limit_scope !== 'per_order'` 时返回 null（原先是 `=== 'per_parcel'` 才跳过）。
+  - [shareOps.ts validatePerOrderLimit](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/shareOps.ts#L1077-L1079)：快照构建 `limitByProduct` 时 `item.limitScope !== 'per_order'` 跳过（原先是 `=== 'per_parcel'` 才跳过）。
+  - [shareOps.ts dynamicClaimOp](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/shareOps.ts#L1198-L1202)：`def.limitScope !== 'per_order'` 时 effectiveLimit=null（原先是 `=== 'per_parcel'` 才跳过）。
+  - [recruitOps.ts ownerSelfPurchaseOp](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/recruitOps.ts#L255-L289)：新增 per_order 硬拦截块（原先没有），优先读 `quoteVersionSnapshot.items`，其次读 `openProducts` 元数据；仅 `limitScope === 'per_order'` 时硬拦截。
+  - [DetailPage.tsx perOrderRemaining](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/DetailPage.tsx#L82-L90)：展示侧剩余可定件数同步改为 `def.limitScope !== 'per_order'` 返回 null。
+- **任务 2：凑套开启须同时有「主商品随机已核实 + 整套定义已核实」**。
+  - [catalog.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/catalog.ts#L88-L109) 新增两个纯函数：
+    - `packageContentsVerified(product)`：`packageContents` 为数组且至少一条 `item` 非空字符串。
+    - `bundleEligible(product)` = `randomBundleEligible(product) && packageContentsVerified(product)`，作为凑套开启的唯一门控。
+  - [CreatePage.tsx bundleEntries](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L345-L375)：每行新增 `contentsVerified` / `bundleOk` 字段；`plan` 在 `bundleOk=false` 时强制 `opened=false`，`positions` 也只在 `bundleOk && plan.opened` 时生成。
+  - [CreatePage.tsx UnifiedProductRow](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L1366-L1400)：凑套开关区和凑套配置面板都改用 `bundleOk`（替换原先的 `randomConfirmed && !randomPending`）。
+  - [CreatePage.tsx 草稿恢复](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L221-L250)：恢复草稿时仅当 `bundleEligible(product)` 为 true 才还原凑套 plan 和 ownerClaims；否则不生成凑套位置、不生成凑套 slot。
+- **测试**：
+  - `tests/share.flow.test.ts` 新增 section 21「限购口径统一：limitScope 三种口径」（7 条断言）：同一 `perOrderLimit=1`，`per_order` 硬拦截、`pending_review` 不拦截、`null` 不拦截。
+  - `tests/published-catalog.flow.test.ts` 新增 `bundleEligible` 11 条领域断言：RANDOM A（随机属性 + 空 packageContents）不允许凑套；正向样本（随机属性 + 6 个成员卡 packageContents）允许凑套；否定词/空 randomAttribute/非 ai-reviewed 均不允许。
+- **验证**：`npm run build` 成功（vite 5.60s）；`npm run test:all` 全绿（logistics 69 / reputation 75 / share 119 / v2 116 / ia 139 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 66）。
+
 ## 当前状态（2026-12-07 收尾·修复轮：动态认领四件套补齐）
 
 - **本轮修复核心**：在 27831c6 上补齐四件事——成员选择初始留空、所有动态商品统一确认弹窗、RANDOM A 凑套入口「待核实」并禁用、混合车凑套满了但整车有余量时按件商品仍可认领。

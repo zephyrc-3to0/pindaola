@@ -86,6 +86,29 @@ export function randomBundlePending(product: EventProduct | undefined): boolean 
 }
 
 /**
+ * 套组构成是否已核实（packageContents 非空且有至少一条成员/款式记录）。
+ * 缺成员池或整套定义时不应允许凑套。
+ */
+export function packageContentsVerified(product: EventProduct | undefined): boolean {
+  if (!product) return false
+  const contents = product.packageContents
+  if (!Array.isArray(contents) || contents.length === 0) return false
+  return contents.some((item) => item && typeof item.item === 'string' && item.item.trim().length > 0)
+}
+
+/**
+ * 凑套开启门控（统一口径）：
+ * 1. 主商品 randomAttribute 已核实为「随机」（非 pending_review、非否定词）；
+ * 2. 整套定义已核实（packageContents 非空且有成员/款式列表）。
+ *
+ * 页面开关、buildInput 发布、草稿恢复三处共用同一判断；任一条件缺失时禁用凑套。
+ * 与 randomBundlePending 的关系：bundleEligible = randomBundleEligible && packageContentsVerified。
+ */
+export function bundleEligible(product: EventProduct | undefined): boolean {
+  return randomBundleEligible(product) && packageContentsVerified(product)
+}
+
+/**
  * 指定款判断：random_attribute 明确为「指定 / 固定 / 可挑款」等否定词时，
  * 车员能选一个成员款、买一件；不提供凑套配置。
  */

@@ -659,5 +659,89 @@ section('20. 混合车：凑套位置满了但整车有余量，按件商品仍�
   check('按件动态认领的 slot 属于 p-dynamic-piece 分组', afterClaim.shareGroups?.some((g) => g.productId === 'p-dynamic-piece' && g.slotIds.length === 1) === true)
 }
 
+section('21. 限购口径统一：limitScope 三种口径（per_order / pending_review / null）')
+{
+  // 同一限购数字 perOrderLimit=1，分别验证三种 limitScope
+  // per_order → 硬拦截；pending_review → 不拦截；null/空 → 不拦截
+  const base = createInitialData()
+
+  const buildLimitCar = (limitScope: string | null) => {
+    const draft: NewCarpoolInput = {
+      ...singleDraft,
+      title: `限购口径测试-${String(limitScope)}`,
+      openItems: [
+        { productId: 'p-scope-test', member: undefined, quantity: 2, price: 50, name: '口径小卡', spec: 'A 版', category: '小卡' },
+      ],
+      quoteVersionSnapshot: {
+        platformCode: 'TEST',
+        platformName: 'TEST',
+        offerVersion: 1,
+        publishedAt: null,
+        shipping: null,
+        giftRule: null,
+        ruleStatus: 'verified',
+        items: [
+          { productKey: 'p-scope-test', platformProductName: '口径小卡', riderPrice: 50, priceUnit: 'per_order', perOrderLimit: 1, perParcelLimit: null, limitScope },
+        ],
+      },
+    }
+    return withCarpool(base, draft)
+  }
+
+  // 口径 1：limitScope='per_order' → 硬拦截（车主自购 1 件后车员再占被拦截）
+  {
+    const { data: d1, carpool: c1 } = buildLimitCar('per_order')
+    const group = c1.shareGroups!.find((g) => g.productId === 'p-scope-test')!
+    const held = ownerSelfPurchaseOp(d1, OWNER, c1.id, { groupId: group.id, quantity: 1 })
+    check('per_order 口径：车主自购 1 件成功', held.ok)
+    // 找到车主自购后仍空闲的 slot（不能用 c1.positions.find(!occupantId)，那会取到车主已占的那个）
+    const c1After = held.next.carpools.find((c) => c.id === c1.id)!
+    const remainingSlot = c1After.positions.find((s) => !s.occupantId)!
+    const reserved = reserveSlotsOp(held.next, RIDER_A, c1.id, [remainingSlot.id])
+    if (reserved.ok && reserved.data) {
+      const paid = confirmOrderOp(reserved.next, RIDER_A, c1.id, reserved.data.reservationId)
+      check('per_order 口径：车员再占同商品被硬拦截', !paid.ok)
+      check('per_order 口径：拦截提示每单限 1 件', paid.message.includes('每单限 1 件'))
+    } else {
+      check('per_order 口径：车员再占同商品被硬拦截', false)
+      check('per_order 口径：拦截提示每单限 1 件', false)
+    }
+  }
+
+  // 口径 2：limitScope='pending_review' → 不硬拦截（只提示），车员可继续占位
+  {
+    const { data: d2, carpool: c2 } = buildLimitCar('pending_review')
+    const group = c2.shareGroups!.find((g) => g.productId === 'p-scope-test')!
+    const held = ownerSelfPurchaseOp(d2, OWNER, c2.id, { groupId: group.id, quantity: 1 })
+    check('pending_review 口径：车主自购 1 件成功', held.ok)
+    const c2After = held.next.carpools.find((c) => c.id === c2.id)!
+    const remainingSlot = c2After.positions.find((s) => !s.occupantId)!
+    const reserved = reserveSlotsOp(held.next, RIDER_A, c2.id, [remainingSlot.id])
+    if (reserved.ok && reserved.data) {
+      const paid = confirmOrderOp(reserved.next, RIDER_A, c2.id, reserved.data.reservationId)
+      check('pending_review 口径：车员再占同商品不硬拦截', paid.ok)
+    } else {
+      check('pending_review 口径：车员再占同商品不硬拦截', false)
+    }
+  }
+
+  // 口径 3：limitScope=null/空 → 不硬拦截，车员可继续占位
+  {
+    const { data: d3, carpool: c3 } = buildLimitCar(null)
+    const group = c3.shareGroups!.find((g) => g.productId === 'p-scope-test')!
+    const held = ownerSelfPurchaseOp(d3, OWNER, c3.id, { groupId: group.id, quantity: 1 })
+    check('null 口径：车主自购 1 件成功', held.ok)
+    const c3After = held.next.carpools.find((c) => c.id === c3.id)!
+    const remainingSlot = c3After.positions.find((s) => !s.occupantId)!
+    const reserved = reserveSlotsOp(held.next, RIDER_A, c3.id, [remainingSlot.id])
+    if (reserved.ok && reserved.data) {
+      const paid = confirmOrderOp(reserved.next, RIDER_A, c3.id, reserved.data.reservationId)
+      check('null 口径：车员再占同商品不硬拦截', paid.ok)
+    } else {
+      check('null 口径：车员再占同商品不硬拦截', false)
+    }
+  }
+}
+
 console.log(`\n${failures === 0 ? '全部通过' : '存在失败'}：${checks - failures}/${checks} 项检查通过`)
 if (failures > 0) process.exit(1)

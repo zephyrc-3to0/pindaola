@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomBundlePending, randomAttributeIsSpecified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomBundlePending, randomAttributeIsSpecified, bundleEligible, packageContentsVerified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -219,10 +219,14 @@ export function CreatePage() {
     if (draft.data.riderPriceOverrides) setRiderPriceOverrides(draft.data.riderPriceOverrides)
 
     // 凑套草稿：按商品聚合全部「套次 × 成员」记录再还原
+    // 但仅当商品当前仍满足 bundleEligible（randomConfirmed && packageContentsVerified）时才还原；
+    // 否则视为草稿已失效的凑套位置，不还原凑套 plan，也不生成凑套 slot。
     const plans: Record<string, BundlePlan> = {}
     const claims: Record<string, boolean> = {}
     const productIds = [...new Set(draft.data.productGroups.map((item) => item.productId))]
     productIds.forEach((productId) => {
+      const product = products.find((entry) => entry.id === productId)
+      if (!bundleEligible(product)) return
       const members = lineupForProduct(data, eventId, productId)
       const plan = restoreBundlePlan(
         productId,
@@ -233,6 +237,9 @@ export function CreatePage() {
     })
     draft.data.ownerHeld.forEach((held) => {
       if (!held.member) return
+      // 草稿恢复时凑套位置同样需要 bundleEligible 才恢复自留
+      const product = products.find((entry) => entry.id === held.productId)
+      if (!bundleEligible(product)) return
       const count = Math.max(1, held.quantity)
       const start = held.setIndex ?? 0
       for (let index = 0; index < count; index += 1) {
@@ -295,12 +302,13 @@ export function CreatePage() {
   /**
    * per_order_limit 拦截：按「同商品实际件数累计」（车主自购 + 车员开放同商品件数）。
    * 以 YETI BAG 每单限 3 件为例：车主买 1 件后车员同商品开放最多 2 件，合计第 4 件拦截。
-   * 仅当快照带有效数字上限时启用；limitScope=per_parcel/pending_review 或缺失时不拦截，只展示。
+   * 统一口径：仅当 limitScope === 'per_order' 时硬拦截；
+   * limitScope=pending_review / null / 空 / per_parcel 都不硬拦截，只展示。
    */
   const perOrderLimitOf = (productId: string): number | null => {
     if (!selectedOffer) return null
     const item = selectedOffer.products.find((offerProduct) => offerProduct.product_key === productId)
-    if (!item || item.limit_scope === 'per_parcel') return null
+    if (!item || item.limit_scope !== 'per_order') return null
     if (item.per_order_limit === null || item.per_order_limit === undefined || item.per_order_limit <= 0) return null
     return Math.floor(item.per_order_limit)
   }
@@ -349,6 +357,10 @@ export function CreatePage() {
     // RANDOM A：randomAttribute 命中「随机 / RANDOM」但 packageContents 待核实
     // → 凑套入口显示「待核实」并禁用，车员按件认领
     const randomPending = randomBundlePending(product)
+    // 整套定义是否已核实（packageContents 非空且有成员/款式列表）
+    const contentsVerified = packageContentsVerified(product)
+    // 凑套开启统一门控：randomConfirmed && contentsVerified
+    const bundleOk = bundleEligible(product)
     const specifiedConfirmed = randomAttributeIsSpecified(product)
     // WELCOME 实验：仅在 WELCOME 活动、主商品未确认随机且已有已核实成员款式时，
     // 展开「指定款按件购买 + 单选成员款」。其他活动保持现有行为。
@@ -356,14 +368,16 @@ export function CreatePage() {
     return {
       product,
       members,
-      plan,
+      plan: bundleOk ? plan : { ...plan, opened: false },
       verified,
       randomConfirmed,
       randomPending,
+      contentsVerified,
+      bundleOk,
       specifiedConfirmed: specifiedConfirmed || welcomeExperiment,
       welcomeExperiment,
       source: lineupSourceOf(data, eventId, product.id),
-      positions: plan.opened ? bundlePositionsOf(plan) : [],
+      positions: bundleOk && plan.opened ? bundlePositionsOf(plan) : [],
     }
   }), [products, bundlePlans, data, eventId, event])
 
@@ -850,6 +864,8 @@ export function CreatePage() {
                   verified={entry.verified}
                   randomConfirmed={entry.randomConfirmed}
                   randomPending={entry.randomPending}
+                  contentsVerified={entry.contentsVerified}
+                  bundleOk={entry.bundleOk}
                   specifiedConfirmed={entry.specifiedConfirmed}
                   plan={entry.plan}
                   source={entry.source}
@@ -1174,6 +1190,8 @@ function UnifiedProductRow({
   verified,
   randomConfirmed,
   randomPending,
+  contentsVerified,
+  bundleOk,
   specifiedConfirmed,
   welcomeExperiment,
   heldMember,
@@ -1204,6 +1222,10 @@ function UnifiedProductRow({
   randomConfirmed: boolean
   /** RANDOM A：随机属性已确认但套组构成待核实 → 凑套入口显示「待核实」并禁用 */
   randomPending: boolean
+  /** 整套定义是否已核实（packageContents 非空） */
+  contentsVerified: boolean
+  /** 凑套开启统一门控：randomConfirmed && contentsVerified */
+  bundleOk: boolean
   specifiedConfirmed: boolean
   /** WELCOME 实验：主商品未确认随机且有已核实成员款式时为 true */
   welcomeExperiment: boolean
@@ -1350,7 +1372,7 @@ function UnifiedProductRow({
 
       {/* 凑套开关：只有购买规则已确认随机发货且套组构成已核实的商品才能开启 */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {randomConfirmed && !randomPending ? (
+        {bundleOk ? (
           <label className="flex items-center gap-2 text-xs font-semibold text-ink">
             <input
               type="checkbox"
@@ -1378,11 +1400,11 @@ function UnifiedProductRow({
           <span className="text-[11px] text-muted">购买规则未确认随机发货：按原购买单位按件开放，不提供凑套</span>
         )}
         {product.randomAttribute?.trim() && (
-          <span className="text-[11px] text-sageDeep">{randomConfirmed && !randomPending ? '随机属性' : randomPending ? '随机属性（套组构成待核实）' : specifiedConfirmed ? '指定属性' : '属性'}：{product.randomAttribute}</span>
+          <span className="text-[11px] text-sageDeep">{bundleOk ? '随机属性' : randomPending ? '随机属性（套组构成待核实）' : specifiedConfirmed ? '指定属性' : '属性'}：{product.randomAttribute}</span>
         )}
       </div>
 
-      {plan.opened && randomConfirmed && !randomPending && members.length > 0 && (
+      {plan.opened && bundleOk && members.length > 0 && (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-xs font-semibold text-ink">凑几套</span>

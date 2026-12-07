@@ -1059,7 +1059,8 @@ export function validateSelection(carpool: Carpool | undefined, slotIds: string[
  * - 本次预留件数 = reservedSlots 中该商品分组下的份额数；
  * - 两者之和 > quoteVersionSnapshot 中该商品的 per_order_limit 时拦截。
  *
- * 仅当快照带有效数字上限且 limitScope ≠ per_parcel 时启用；旧车 / 无快照 / per_parcel / 待审核 不拦截。
+ * 仅当快照带有效数字上限且 limitScope === 'per_order' 时启用；
+ * 旧车 / 无快照 / per_parcel / pending_review / null 都不硬拦截，只展示。
  *
  * 返回错误消息字符串；通过时返回空串。
  */
@@ -1074,7 +1075,7 @@ function validatePerOrderLimit(
   const limitByProduct = new Map<string, number>()
   for (const item of snapshot.items) {
     if (item.perOrderLimit === null || item.perOrderLimit === undefined || item.perOrderLimit <= 0) continue
-    if (item.limitScope === 'per_parcel') continue
+    if (item.limitScope !== 'per_order') continue
     limitByProduct.set(item.productKey, Math.floor(item.perOrderLimit))
   }
   if (limitByProduct.size === 0) return ''
@@ -1139,7 +1140,7 @@ export interface DynamicClaimInput {
  * 动态认领：在一次状态迁移内完成「余量校验 → per_order 校验 → 创建 slot → 预留 → 模拟付款」。
  *
  * 1. 余量 = maxPackageItems − validOccupancyOf.totalSlots；
- * 2. per_order_limit 仅当 limitScope='per_order'（或空）时硬拦截，per_parcel / pending_review 不拦截；
+ * 2. per_order_limit 仅当 limitScope === 'per_order' 时硬拦截，per_parcel / pending_review / null / 空 不硬拦截；
  * 3. 创建 quantity 个 slot（按「商品 × 成员」成组），然后立即写入本次预留；
  * 4. 调用 confirmOrderOp 完成正式占位与订单。
  */
@@ -1193,10 +1194,10 @@ export function dynamicClaimOp(
   }
 
   // 2. per_order_limit 硬拦截（仅 per_order 作用域）
-  // per_parcel / pending_review / null 不硬拦截
+  // per_parcel / pending_review / null / 空 都不硬拦截
   const effectiveLimit = (() => {
     if (def.perOrderLimit === null || def.perOrderLimit === undefined || def.perOrderLimit <= 0) return null
-    if (def.limitScope === 'per_parcel') return null // 每包限购不硬拦截
+    if (def.limitScope !== 'per_order') return null // 非 per_order 作用域不硬拦截
     return Math.floor(def.perOrderLimit)
   })()
   if (effectiveLimit !== null) {

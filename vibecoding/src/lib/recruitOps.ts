@@ -252,6 +252,42 @@ export function ownerSelfPurchaseOp(
     return fail(`该商品只剩 ${freeSlots.length} 份可自购，无法认领 ${quantity} 份。`, data)
   }
 
+  // per_order_limit 硬拦截（仅 limitScope === 'per_order'）
+  // 统一口径：pending_review / null / 空 / per_parcel 都不硬拦截，只展示。
+  // 优先读 quoteVersionSnapshot（发布时落库的快照），其次读 openProducts 元数据。
+  const productId = group.productId
+  if (productId) {
+    const snapshotItem = (carpool.quoteVersionSnapshot?.items ?? []).find((item) => item.productKey === productId)
+    const openDef = (carpool.openProducts ?? []).find((def) => def.productId === productId)
+    const effectiveLimit = (() => {
+      if (snapshotItem) {
+        if (snapshotItem.perOrderLimit === null || snapshotItem.perOrderLimit === undefined || snapshotItem.perOrderLimit <= 0) return null
+        if (snapshotItem.limitScope !== 'per_order') return null
+        return Math.floor(snapshotItem.perOrderLimit)
+      }
+      if (openDef) {
+        if (openDef.perOrderLimit === null || openDef.perOrderLimit === undefined || openDef.perOrderLimit <= 0) return null
+        if (openDef.limitScope !== 'per_order') return null
+        return Math.floor(openDef.perOrderLimit)
+      }
+      return null
+    })()
+    if (effectiveLimit !== null) {
+      // 同商品已占位件数（含车主自购 + 已付款车员）
+      const occupiedByProduct = carpool.positions.filter((slot) => {
+        if (!slot.occupantId) return false
+        const slotGroup = (carpool.shareGroups ?? []).find((g) => g.slotIds.includes(slot.id))
+        return slotGroup?.productId === productId
+      }).length
+      if (occupiedByProduct + quantity > effectiveLimit) {
+        return fail(
+          `「${group.name}」每单限 ${effectiveLimit} 件（含车主自购与车员实际占位的同商品件数累计），当前已占 ${occupiedByProduct} 件，本次再占 ${quantity} 件会超过上限，请减少数量或选择其他商品。`,
+          data,
+        )
+      }
+    }
+  }
+
   // 整车件数上限统一按 maxPackageItems 校验，不再只限于 single 模式。
   // 混合车（bundle + openProducts 并存）也受整车件数约束；纯凑套车（maxPackageItems=0）不受限。
   if ((carpool.maxPackageItems ?? 0) > 0) {

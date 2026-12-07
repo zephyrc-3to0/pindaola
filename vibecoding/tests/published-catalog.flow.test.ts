@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, randomBundlePending, verifiedMembersOf } from '../src/lib/catalog'
+import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, randomBundlePending, bundleEligible, packageContentsVerified, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -334,6 +334,57 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
   check('WELCOME 实验：明确随机主商品不命中（保留凑套逻辑）', isWelcomeExperimentEvent(eventOf(randomData, EVENT_ID), randomData.eventProducts.find((item) => item.id === PRODUCT_KEY)) === false)
   // 非 ai-reviewed 商品不命中
   check('WELCOME 实验：非 ai-reviewed 商品不命中', isWelcomeExperimentEvent(welcomeEvent, createInitialData().eventProducts[0]) === false)
+}
+
+// --- bundleEligible 统一门控：randomConfirmed && packageContentsVerified ---
+{
+  const base = createInitialData()
+  const mk = (ra: unknown, pc: unknown) => {
+    const d = structuredClone(base) as AppData
+    const p = d.eventProducts[0]
+    p.source = 'ai-reviewed'
+    p.randomAttribute = ra as never
+    p.packageContents = pc as never
+    return d
+  }
+
+  // RANDOM A 样本：randomAttribute=「6 款中随机 1 款」但 packageContents 为空
+  // → 即使有「概念卡＋自拍卡」的单件构成，仍然只允许按件认领，无成员单选
+  const randomA = mk('6 款中随机 1 款', null).eventProducts[0]
+  check('bundleEligible: RANDOM A（随机属性 + 空 packageContents）→ 不允许凑套', bundleEligible(randomA) === false)
+  check('bundleEligible: RANDOM A 仍判为待核实', randomBundlePending(randomA) === true)
+  check('bundleEligible: RANDOM A 的 randomConfirmed 为 true（但 packageContents 缺失）', randomBundleEligible(randomA) === true)
+  check('bundleEligible: RANDOM A 的 packageContentsVerified 为 false', packageContentsVerified(randomA) === false)
+
+  // RANDOM A 变体：packageContents 为空数组
+  const randomA2 = mk('RANDOM A', []).eventProducts[0]
+  check('bundleEligible: RANDOM A（空数组 packageContents）→ 不允许凑套', bundleEligible(randomA2) === false)
+
+  // 正向凑套样本：randomAttribute=「6 款中随机 1 款」 + packageContents 含 6 个成员卡
+  const positive = mk('6 款中随机 1 款', [
+    { item: '成员卡 1', quantity: 1 },
+    { item: '成员卡 2', quantity: 1 },
+    { item: '成员卡 3', quantity: 1 },
+    { item: '成员卡 4', quantity: 1 },
+    { item: '成员卡 5', quantity: 1 },
+    { item: '成员卡 6', quantity: 1 },
+  ]).eventProducts[0]
+  check('bundleEligible: 正向样本（随机属性 + 完整 packageContents）→ 允许凑套', bundleEligible(positive) === true)
+  check('bundleEligible: 正向样本的 packageContentsVerified 为 true', packageContentsVerified(positive) === true)
+  check('bundleEligible: 正向样本不算待核实', randomBundlePending(positive) === false)
+
+  // 否定词样本：randomAttribute=「指定成员可挑款」 + packageContents 非空
+  // → 不允许凑套（randomConfirmed=false）
+  const specified = mk('指定成员可挑款', [{ item: '成员卡 1', quantity: 1 }]).eventProducts[0]
+  check('bundleEligible: 指定款（否定词）→ 不允许凑套', bundleEligible(specified) === false)
+
+  // 空 randomAttribute + packageContents 非空
+  // → 不允许凑套（randomConfirmed=false）
+  const emptyRa = mk(null, [{ item: '成员卡 1', quantity: 1 }]).eventProducts[0]
+  check('bundleEligible: 空 randomAttribute → 不允许凑套', bundleEligible(emptyRa) === false)
+
+  // 非 ai-reviewed 商品
+  check('bundleEligible: 非 ai-reviewed 商品不允许凑套', bundleEligible(base.eventProducts[0]) === false)
 }
 
 console.log(`\n${checks - failures}/${checks} 项通过`)

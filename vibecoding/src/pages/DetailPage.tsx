@@ -79,12 +79,12 @@ export function DetailPage({ carpoolId }: { carpoolId: string }) {
     return g?.productId === productId
   }).length ?? 0
 
-  // per_order_limit 剩余可定件数
+  // per_order_limit 剩余可定件数（仅 limitScope === 'per_order' 才显示硬剩余）
   const perOrderRemaining = (productId: string) => {
     const def = openProducts.find((item) => item.productId === productId)
     if (!def) return null
     if (def.perOrderLimit === null || def.perOrderLimit === undefined || def.perOrderLimit <= 0) return null
-    if (def.limitScope === 'per_parcel') return null // 每包限购不硬拦截
+    if (def.limitScope !== 'per_order') return null // 非 per_order 作用域不硬拦截
     const occupied = occupiedByProduct(productId)
     return Math.max(0, Math.floor(def.perOrderLimit) - occupied)
   }
