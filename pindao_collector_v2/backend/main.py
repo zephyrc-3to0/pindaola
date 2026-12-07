@@ -34,6 +34,7 @@ from . import parse_worker
 from .review_api import create_review_router
 from .public_api import create_public_router
 from .submission_api import create_admin_submission_router, create_submission_router
+from .platform_public_api import create_platform_public_router
 from .auth import require_admin
 from pindao_parser import PROMPT_VERSION
 
@@ -100,6 +101,8 @@ def create_app() -> FastAPI:
     # 阶段 4.2：官方活动投稿（公开投稿 + 管理员收录管理）
     app.include_router(create_submission_router())
     app.include_router(create_admin_submission_router())
+    # M1.2：平台报价公开读取（只返回已发布版本）
+    app.include_router(create_platform_public_router())
 
     # ------------------------------------------------------------------
     @app.get("/health", response_model=HealthResponse, tags=["meta"])

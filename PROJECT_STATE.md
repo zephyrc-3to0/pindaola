@@ -85,6 +85,36 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - 团体归类只接受唯一证据命中，无法识别进「团体待归类」。
 - 字段值保留韩文原文（不做中译），翻译后续迭代再议（2026-12-02 柔决定）。
 - M1 只做数据层 + 已核实信息展示，不做推荐逻辑（范围控制，M2 才做比价推荐）。
+- **M1.2 数据底座决策（D-M1-01~07）**：分清官方商品/平台活动/平台商品/车主方案四层；正价与团购价分字段携带币种/基数/单位/范围/条件；改价建版本保留旧版；四态 verified/not_mentioned/pending_review/not_applicable；费用未知不能编码为零；历史公告与当前可购状态分别表达。
+
+## M1.2 平台报价数据底座（2026-12-07）
+
+### 已落地
+- **迁移 0005_platform_offers.sql**：新增 4 表（platform_events / platform_products / platform_offer_versions / platform_evidence），幂等可重复执行。
+- **ORM 模型** `backend/platform_models.py`：PlatformEvent / PlatformProduct / PlatformOfferVersion / PlatformEvidence。
+- **公开读取接口** `backend/platform_public_api.py`：`GET /api/public/events/{event_id}/platform-offers`，只返回已发布版本（status=published 的 platform_offer_versions），未关联（link_status=unlinked）和草稿不出现。
+- **样本导入** `backend/import_welcome_samples.py`：WELCOME 四平台（YETI/艾肯/PINKYPOP/K4）按原始证据录入，幂等（按 platform_code + product_key upsert），状态 pending_review 待审核。
+- **main.py 注册** platform_public_router。
+
+### 验证结果（内存验证，无需 DB）
+- 计算清单：PHOTO_SET×3 + INVITATION_KIT×1 = YETI ¥266 / 艾肯 ¥263 / K4 ¥280（全部命中）。
+- 限购口径：YETI BAG per_order=3；PINKYPOP BAG per_parcel=1（正确区分每单/每包）。
+- K4 运费 base=None（未知，不编码为零）。
+- 满赠基数：艾肯=order_rmb_price（人民币）；K4=product_krw_list（韩币原价）。
+- 后端导入冒烟：全部 OK；前端 test:all 34/34 通过。
+
+### BLOCKED
+- DB 迁移与读写测试：PostgreSQL 55432 未运行。需 `python -m backend.migrate` 建表后用 `python -m backend.import_welcome_samples <review_task_id>` 导入样本，再审核发布后验证公开接口。
+
+### 未决字段
+- PINKYPOP 满赠计入金额及拆包计费（basis=pending_review）。
+- K4 具体计入商品的韩币原价需核对证据。
+- 偶像便利店补充样本待导入（独立于首批四平台）。
+
+### 下一步（按 M1 路线）
+- 开车页 B：接口消费者选平台、勾开放商品、设整车上限、调整车主定价。
+- 购买策略推荐：用同一发布版本，数据缺项用条件式结论。
+- AI 自动导入。
 
 ## 更新日志
 
