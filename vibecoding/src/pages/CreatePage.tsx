@@ -147,7 +147,8 @@ export function CreatePage() {
   )
 
   /** 平台商品的有效车员价：优先取车主覆盖，其次 group_price.amount；缺失返回 null */
-  const riderPriceFor = (product: PlatformOfferProduct): number | null => {
+  const riderPriceFor = (product: PlatformOfferProduct | undefined | null): number | null => {
+    if (!product) return null
     const override = riderPriceOverrides[product.product_key]
     if (override !== undefined) return override
     const base = product.group_price?.amount
@@ -752,7 +753,7 @@ export function CreatePage() {
                   claims={ownerClaims}
                   offerProduct={selectedOffer?.products.find((item) => item.product_key === entry.product.id) ?? null}
                   picked={pickedProductKeys.includes(entry.product.id)}
-                  riderPrice={selectedOffer ? riderPriceFor(selectedOffer.products.find((item) => item.product_key === entry.product.id)!) : null}
+                  riderPrice={selectedOffer ? riderPriceFor(selectedOffer.products.find((item) => item.product_key === entry.product.id)) : null}
                   onTogglePicked={(picked) => {
                     const offerProduct = selectedOffer?.products.find((item) => item.product_key === entry.product.id)
                     if (offerProduct) togglePickedProduct(offerProduct, picked)
