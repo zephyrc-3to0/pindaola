@@ -402,5 +402,82 @@ section('14. V1.1 物流与 V1.2 信誉流程仍然可用')
   check('信誉分随事件推导一致', scoreFromEvents(complete.next.reputationEvents, RIDER_A) === scoreFromEvents(complete.next.reputationEvents, RIDER_A))
 }
 
+section('15. per_order_limit 按商品级累计校验（限购按商品不按成员）')
+{
+  // 构建一个带 quoteVersionSnapshot 的车：p-photo-set 每单限 1 件
+  const draft: NewCarpoolInput = {
+    ...singleDraft,
+    title: '每单限购测试车',
+    openItems: [
+      { productId: 'p-photo-set', member: 'MARK', quantity: 1, price: 80, name: 'PHOTO SET', spec: '指定款', category: '周边' },
+      { productId: 'p-photo-set', member: 'JENO', quantity: 1, price: 80, name: 'PHOTO SET', spec: '指定款', category: '周边' },
+    ],
+    quoteVersionSnapshot: {
+      platformCode: 'YETI',
+      platformName: 'YETI',
+      offerVersion: 1,
+      publishedAt: null,
+      shipping: null,
+      giftRule: null,
+      ruleStatus: 'verified',
+      items: [
+        { productKey: 'p-photo-set', platformProductName: 'PHOTO SET', riderPrice: 80, priceUnit: 'per_order', perOrderLimit: 1, perParcelLimit: null, limitScope: 'per_order' },
+      ],
+    },
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+  const markSlot = carpool.positions.find((s) => s.label.includes('MARK'))!
+  const jenoSlot = carpool.positions.find((s) => s.label.includes('JENO'))!
+
+  // 车主先自购 MARK 那件
+  const ownerGroup = carpool.shareGroups!.find((g) => g.member === 'MARK')!
+  const held = ownerSelfPurchaseOp(data, OWNER, carpool.id, { groupId: ownerGroup.id, quantity: 1 })
+  check('车主先自购指定款 1 件', held.ok)
+
+  // 车员再想认领同商品的 JENO 件 → 同商品已占 1 件，本次再占 1 件，超过 per_order_limit=1
+  const reserved = reserveSlotsOp(held.next, RIDER_A, carpool.id, [jenoSlot.id])
+  check('车员预留同商品另一个成员份额成功（预留不校验限购）', Boolean(reserved.ok && reserved.data))
+  if (reserved.ok && reserved.data) {
+    const paid = confirmOrderOp(reserved.next, RIDER_A, carpool.id, reserved.data.reservationId)
+    check('同商品已占 1 件后，车员再占同商品被 per_order_limit 拦截', !paid.ok)
+    check('拦截原因提示每单限 1 件', paid.message.includes('每单限 1 件'))
+  } else {
+    check('车员预留同商品另一个成员份额成功（预留不校验限购）', false)
+    check('同商品已占 1 件后，车员再占同商品被 per_order_limit 拦截', false)
+    check('拦截原因提示每单限 1 件', false)
+  }
+}
+
+section('16. 无快照或 per_parcel 作用域不启用 per_order_limit 拦截')
+{
+  // 快照中同商品 perParcelLimit=1（每包），limitScope=per_parcel，不应被 per_order 拦截
+  const draft: NewCarpoolInput = {
+    ...singleDraft,
+    title: '每包限购车',
+    openItems: [
+      { productId: 'p-bag', member: undefined, quantity: 2, price: 50, name: 'BAG', spec: '单包', category: '周边' },
+    ],
+    quoteVersionSnapshot: {
+      platformCode: 'PINKYPOP',
+      platformName: 'PINKYPOP',
+      offerVersion: 1,
+      publishedAt: null,
+      shipping: null,
+      giftRule: null,
+      ruleStatus: 'pending_review',
+      items: [
+        { productKey: 'p-bag', platformProductName: 'BAG', riderPrice: 50, priceUnit: 'parcel', perOrderLimit: null, perParcelLimit: 1, limitScope: 'per_parcel' },
+      ],
+    },
+  }
+  const base = createInitialData()
+  const { data, carpool } = withCarpool(base, draft)
+  const [first, second] = carpool.positions
+  let current = occupy(data, carpool.id, RIDER_A, [first.id]).data
+  current = occupy(current, carpool.id, RIDER_B, [second.id]).data
+  check('per_parcel 作用域不按 per_order_limit 拦截，两车位都能占位', current.carpools.find((c) => c.id === carpool.id)?.positions.filter((s) => s.occupantId).length === 2)
+}
+
 console.log(`\n${failures === 0 ? '全部通过' : '存在失败'}：${checks - failures}/${checks} 项检查通过`)
 if (failures > 0) process.exit(1)

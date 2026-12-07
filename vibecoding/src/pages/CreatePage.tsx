@@ -493,29 +493,47 @@ export function CreatePage() {
 
   /**
    * 发布载荷。2026-12-07 收尾：
-   * - 车主勾选「开放这个商品」不再预设开放件数，openItems 在发布前为空；
-   *   唯一例外是「车主自购了指定款成员（WELCOME 实验）」时，把该自购
-   *   展开为一个 1 件开放位置（与旧流程 ownerHeld 依赖开放位置一致）。
+   * - 车主勾选「开放这个商品」本身占 0 件，但发布时必须展开为开放份额，
+   *   否则车员无位置可认领：
+   *   · WELCOME 指定款（有 verifiedMembersOf）：为每个已核实成员生成 1 个开放份额；
+   *   · 其他商品：生成 1 个按件开放份额（无成员选择，按件认领）；
+   * - 车主自购（ownerHeld）直接占位，不额外生成开放份额。
    */
   const buildInput = () => {
     const ownerHeldItems = ownerHeld.map((held) => ({ ...held, setIndex: undefined }))
-    // 指定款（WELCOME 实验）车主自购时，需要为其自购的成员款生成一个开放位置，
-    // 使旧流程的 ownerHeld → position 占位逻辑可以直接落位。
-    const welcomedHoldings = ownerHeldItems.filter((held) => held.member)
-    const welcomedOpenSlots: OpenItemInput[] = welcomedHoldings.map((held) => {
-      const product = products.find((entry) => entry.id === held.productId)
-      return {
-        productId: held.productId,
-        member: held.member,
-        quantity: held.quantity,
-        price: memberPriceOf(product, held.member),
-        name: product?.name ?? '',
-        spec: product?.spec ?? '',
-        category: product?.category ?? '',
-      }
-    })
+
+    // 把「已勾选开放」的商品展开为开放份额（车员上车认领的位置）
+    const pickedOpenSlots: OpenItemInput[] = products
+      .filter((product) => pickedProductKeys.includes(product.id))
+      .flatMap((product) => {
+        const verified = verifiedMembersOf(data, product.id)
+        const welcomeExp = isWelcomeExperimentEvent(event, product) && verified.length > 0
+        const riderPrice = riderPriceFor(selectedOffer?.products.find((p) => p.product_key === product.id))
+        if (welcomeExp) {
+          // WELCOME 指定款：每个已核实成员 1 个开放份额
+          return verified.map((member) => ({
+            productId: product.id,
+            member,
+            quantity: 1,
+            price: riderPrice ?? memberPriceOf(product, member),
+            name: product.name,
+            spec: product.spec,
+            category: product.category,
+          }))
+        }
+        // 其他商品：1 个按件开放份额（无成员选择）
+        return [{
+          productId: product.id,
+          quantity: 1,
+          price: riderPrice ?? product.price,
+          name: product.name,
+          spec: product.spec,
+          category: product.category,
+        }]
+      })
+
     const items: OpenItemInput[] = [
-      ...welcomedOpenSlots,
+      ...pickedOpenSlots,
       ...bundleOpenItems,
     ]
     return {

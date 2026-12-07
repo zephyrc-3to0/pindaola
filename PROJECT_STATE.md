@@ -270,4 +270,39 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - `npm run test:all`：全绿（logistics 69 / reputation 75 / share 85 / v2 116 / ia 139 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 51）。
 
 ### 未决
-- 车员「实际占位（riderPlaced）」链路尚未接入 CreatePage 发布后的购买页；当前 openItems 在发布时为空，ownerSelfPurchaseOp / 购买确认页继续按既有 position 机制工作，后续把 WELCOME 指定款成员款扩展到车员上车页（ConfirmPage）时再共用同一选择器。
+- ~~车员「实际占位（riderPlaced）」链路尚未接入 CreatePage 发布后的购买页~~ 本轮已接入：勾选开放的商品在发布时展开为实际开放份额（openItems），车员在 DetailPage 按成员/件认领，ConfirmPage 确认后正式占位。
+
+## 开放商品 → 发布 → 车员选购 → 确认占位 链路补齐（2026-12-07，基线 8e73d40）
+
+### 任务 1：发布时保存开放商品
+- `CreatePage.tsx#buildInput()`：把 `pickedProductKeys` 勾选开放的商品展开为实际开放份额（`pickedOpenSlots`），不再为空：
+  - WELCOME 指定款（`isWelcomeExperimentEvent` + `verifiedMembersOf` 非空）：为每个已核实成员生成 1 个开放份额（带 `member` 字段），车员上车时直接选对应成员份额；
+  - 其他商品（含 RANDOM A 随机款）：生成 1 个按件开放份额（无 `member`），车员按件认领；
+  - 车员价优先用 `riderPriceFor`（车主覆盖 > group_price），缺失回退商品目录价。
+- `shareOps.ts#buildV2Carpool()`：单模式下若 `item.member` 非空（WELCOME 指定款），按「商品 × 成员」成组（`groupKey` 含 member），label 也带成员名后缀；否则按原逻辑按商品成组。旧车 / 无 member 的车行为完全不变。
+- 勾选「开放这个商品」本身占 0 件；开放份额数量 = 展开后的实际份数（WELCOME 每个成员 1 份，其他 1 份）。
+
+### 任务 2：车员上车选购
+- 车员上车页面 = `DetailPage.tsx`（左侧商品份额卡片 + 右侧「选购」侧栏）。开放份额发布后即出现在商品分组中，车员点击选择份额后进入 `ConfirmPage`。
+- 成员选择器复用发布时已展开的份额：WELCOME 指定款按成员成组（MARK / JENO / … 各一组），车员选哪个成员的份额就是买那个成员款式，无需在车员端再做成员选择器。
+- `ConfirmPage.tsx` 的商品与数量列表（L131–153）已通过 `groupItem.member` 和 `slot.setIndex` 展示所选成员和「数量 1」，无需新增成员选择器。
+- RANDOM A 随机款：按件开放 1 个份额，凑套入口不展开（`randomBundleEligible` 为 true 时车主已主动开启凑套的才会有凑套位置）。
+
+### 任务 3：提交占位时校验余量
+- `shareOps.ts#validatePerOrderLimit()`（L926–978）：新增纯函数，按商品级累计校验：
+  - 从 `carpool.quoteVersionSnapshot.items` 读取每个商品的 `perOrderLimit` 和 `limitScope`；
+  - 仅当 `perOrderLimit > 0` 且 `limitScope ≠ 'per_parcel'` 时启用；
+  - 同商品已占位件数 = `carpool.positions` 中该商品分组下所有 `occupantId` 非空的份额（含车主自购 + 已付款车员）；
+  - 本次预留件数 = `reservedSlots` 中该商品分组下的份额数；
+  - 两者之和 > 上限时返回错误消息字符串。
+- `confirmOrderOp()`（L521–526）：在整车包裹容量校验后、生成订单前调用 `validatePerOrderLimit`，不通过时释放预留并拦截。
+- 限购按商品级（不是按成员、不是按个人）：车主自购 MARK 件后，车员再占同商品 JENO 件会被拦截。
+
+### 改动文件
+- `vibecoding/src/pages/CreatePage.tsx`（buildInput 展开 pickedOpenSlots）
+- `vibecoding/src/lib/shareOps.ts`（buildV2Carpool 单模式成员成组 + label 带成员名；新增 validatePerOrderLimit；confirmOrderOp 调用）
+- `vibecoding/tests/share.flow.test.ts`（新增 section 15/16 共 5 条 per_order_limit 领域断言）
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，4.28s）。
+- `npm run test:all`：全绿（logistics 69 / reputation 75 / share 90 / v2 116 / ia 139 / render 24 / incremental 30 / group 65 / bundle 97 / proof 37 / retired 40 / chat-sync 77 / published 51，总计 905 项）。

@@ -182,8 +182,10 @@ export function buildV2Carpool(
   const groupIndexByKey = new Map<string, number>()
 
   input.openItems.forEach((item) => {
-    // 同一个「商品 × 成员」的多套位置合并到同一个分组，详情页按成员成组展示
-    const groupKey = bundle ? `${item.productId}::${item.member ?? ''}` : item.productId
+    // 同一个「商品 × 成员」的多套位置合并到同一个分组，详情页按成员成组展示。
+    // 单模式下若指定了成员（WELCOME 指定款按成员展开），也按「商品 × 成员」成组，
+    // 否则所有成员份额会被合并成一个商品组，车员无法在详情页区分成员款式。
+    const groupKey = bundle || item.member ? `${item.productId}::${item.member ?? ''}` : item.productId
     let groupIndex = groupIndexByKey.get(groupKey)
     if (groupIndex === undefined) {
       groupIndex = shareGroups.length
@@ -191,7 +193,7 @@ export function buildV2Carpool(
       shareGroups.push({
         id: `grp-${carpoolId}-${groupIndex}`,
         kind: bundle ? 'bundle' : 'product',
-        name: bundle ? `${item.spec} ${item.member ?? ''}`.trim() : item.name,
+        name: bundle || item.member ? `${item.spec} ${item.member ?? ''}`.trim() : item.name,
         version: item.spec,
         productId: item.productId,
         officialProductId: item.officialProductId,
@@ -208,11 +210,13 @@ export function buildV2Carpool(
     const copies = hasSet ? 1 : Math.max(1, item.quantity)
     for (let index = 0; index < copies; index += 1) {
       const slotId = uid('slot')
+      // 单模式下若指定了成员（WELCOME 指定款），label 也需包含成员名以便车员区分
+      const memberSuffix = item.member ? ` ${item.member}` : ''
       const label = hasSet
         ? positionLabel(item.spec, item.member ?? '', item.setIndex)
         : bundle
           ? (copies > 1 ? `${item.spec} ${item.member} ${index + 1}` : `${item.spec} ${item.member}`)
-          : (copies > 1 ? `${item.spec} ${index + 1}` : item.spec)
+          : (copies > 1 ? `${item.spec}${memberSuffix} ${index + 1}` : `${item.spec}${memberSuffix}`)
       positions.push({
         id: slotId,
         label,
@@ -514,6 +518,13 @@ export function confirmOrderOp(
     if (occupiedCount + reservedSlots.length > (carpool.maxPackageItems ?? 0)) {
       return fail('整车包裹容量已满，预留已释放。', releaseReservationOp(cleaned, userId, carpoolId, reservationId).next)
     }
+  }
+
+  // per_order_limit 按商品级累计校验（限购按商品，不按成员/个人）：
+  // 同商品已占位（车主自购 + 车员已付款）+ 本次预留份数，不能超过快照中该商品的 per_order_limit。
+  const limitError = validatePerOrderLimit(carpool, reservedSlots)
+  if (limitError) {
+    return fail(limitError, releaseReservationOp(cleaned, userId, carpoolId, reservationId).next)
   }
 
   const orderId = uid('order')
@@ -900,4 +911,69 @@ export function validateSelection(carpool: Carpool | undefined, slotIds: string[
     return { ok: false, message: '所选份额正在被其他车员预留，请稍后再试。' }
   }
   return { ok: true, message: '' }
+}
+
+/**
+ * per_order_limit 按商品级累计校验。
+ *
+ * 限购按商品（不是按成员、不是按个人）：
+ * - 同商品已占位件数 = carpool.positions 中该商品分组下所有 occupantId 非空的份额（含车主自购）；
+ * - 本次预留件数 = reservedSlots 中该商品分组下的份额数；
+ * - 两者之和 > quoteVersionSnapshot 中该商品的 per_order_limit 时拦截。
+ *
+ * 仅当快照带有效数字上限且 limitScope ≠ per_parcel 时启用；旧车 / 无快照 / per_parcel / 待审核 不拦截。
+ *
+ * 返回错误消息字符串；通过时返回空串。
+ */
+function validatePerOrderLimit(
+  carpool: Carpool,
+  reservedSlots: PositionSlot[],
+): string {
+  const snapshot = carpool.quoteVersionSnapshot
+  if (!snapshot || !Array.isArray(snapshot.items) || snapshot.items.length === 0) return ''
+
+  // 构建 productId → per_order_limit（仅 per_order 作用域）
+  const limitByProduct = new Map<string, number>()
+  for (const item of snapshot.items) {
+    if (item.perOrderLimit === null || item.perOrderLimit === undefined || item.perOrderLimit <= 0) continue
+    if (item.limitScope === 'per_parcel') continue
+    limitByProduct.set(item.productKey, Math.floor(item.perOrderLimit))
+  }
+  if (limitByProduct.size === 0) return ''
+
+  const groups = carpool.shareGroups ?? []
+  const productIdOfSlot = (slot: PositionSlot): string | null => {
+    const group = groups.find((g) => g.slotIds.includes(slot.id))
+    return group?.productId ?? null
+  }
+
+  // 本次预留按商品累计
+  const reservedByProduct = new Map<string, number>()
+  for (const slot of reservedSlots) {
+    const productId = productIdOfSlot(slot)
+    if (!productId || !limitByProduct.has(productId)) continue
+    reservedByProduct.set(productId, (reservedByProduct.get(productId) ?? 0) + 1)
+  }
+  if (reservedByProduct.size === 0) return ''
+
+  // 同商品已占位件数（含车主自购 + 已付款车员）
+  const occupiedByProduct = new Map<string, number>()
+  for (const slot of carpool.positions) {
+    if (!slot.occupantId) continue
+    const productId = productIdOfSlot(slot)
+    if (!productId || !limitByProduct.has(productId)) continue
+    occupiedByProduct.set(productId, (occupiedByProduct.get(productId) ?? 0) + 1)
+  }
+
+  for (const [productId, reservedCount] of reservedByProduct) {
+    const limit = limitByProduct.get(productId)!
+    const occupied = occupiedByProduct.get(productId) ?? 0
+    if (occupied + reservedCount > limit) {
+      // 找到商品名用于错误提示
+      const group = groups.find((g) => g.productId === productId)
+      const productName = group?.name ?? productId
+      return `「${productName}」每单限 ${limit} 件（含车主自购与车员实际占位的同商品件数累计），当前已占 ${occupied} 件，本次再占 ${reservedCount} 件会超过上限，请减少数量或选择其他商品。`
+    }
+  }
+  return ''
 }
