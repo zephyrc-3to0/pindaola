@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, latestCutDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, latestCutDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -79,6 +79,8 @@ export function CreatePage() {
   const [maxPackageItems, setMaxPackageItems] = useState('20')
   /** 招募截止保持空白，车主自行填写或主动「采用此时间」 */
   const [deadline, setDeadline] = useState('')
+  /** 车主已确认的招募截止采用来源（采用参考时间 / 车主手填）；未确认时为空 */
+  const [deadlineSource, setDeadlineSource] = useState('')
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -204,6 +206,7 @@ export function CreatePage() {
     setMinAmount(String(draft.data.minAmount ?? 600))
     setMaxPackageItems(String(draft.data.maxPackageItems ?? 20))
     setDeadline(draft.data.deadline ? toLocalInput(draft.data.deadline) : '')
+    setDeadlineSource(draft.data.deadlineSource ?? '')
     setShippingChargeText(draft.data.shippingChargeText ?? '')
     setGiftAttributionText(draft.data.giftAttributionText ?? '')
     if (draft.data.pickedProductKeys) setPickedProductKeys(draft.data.pickedProductKeys)
@@ -255,11 +258,19 @@ export function CreatePage() {
       const packageCapacity = Math.max(PACKAGE_ITEMS_RANGE.min, Math.min(PACKAGE_ITEMS_RANGE.max, Number(maxPackageItems) || 1))
       const heldCount = ownerHeld.find((item) => item.productId === productId && (item.member ?? undefined) === (member ?? undefined))?.quantity ?? 0
       const maximum = Math.max(0, packageCapacity - heldCount)
+      // per_order_limit 按同商品实际件数累计：开放份数不得让「开放+车主自购」超过每单上限
+      const perOrderLimit = perOrderLimitOf(productId)
+      const heldTotalAllMembers = ownerHeld
+        .filter((item) => item.productId === productId)
+        .reduce((sum, item) => sum + item.quantity, 0)
+      const perOrderMax = perOrderLimit === null
+        ? maximum
+        : Math.max(0, Math.min(maximum, perOrderLimit - heldTotalAllMembers))
       const price = memberPriceOf(product, member)
       const nextItem: OpenItemInput = {
         productId,
         member,
-        quantity: Math.max(0, Math.min(maximum, Math.floor(quantity))),
+        quantity: Math.max(0, Math.min(perOrderMax, Math.floor(quantity))),
         price,
         name: product.name,
         spec: product.spec,
@@ -296,10 +307,18 @@ export function CreatePage() {
     const opened = openQuantityOf(productId, member)
     const packageCapacity = Math.max(PACKAGE_ITEMS_RANGE.min, Math.min(PACKAGE_ITEMS_RANGE.max, Number(maxPackageItems) || 1))
     const maximum = Math.max(0, packageCapacity - opened)
+    // per_order_limit 按同商品实际件数累计：车主自购不得让「开放+车主自购」超过每单上限
+    const perOrderLimit = perOrderLimitOf(productId)
+    const openedTotalAllMembers = openItems
+      .filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0)
+    const perOrderMax = perOrderLimit === null
+      ? maximum
+      : Math.max(0, Math.min(maximum, perOrderLimit - openedTotalAllMembers))
     setOwnerHeld((current) => {
       const index = current.findIndex((item) => openKey(item.productId, item.member) === key)
       const copy = index >= 0 ? [...current] : [...current, { productId, member, quantity: 0 }]
-      const normalized = Math.max(0, Math.min(maximum, Math.floor(quantity)))
+      const normalized = Math.max(0, Math.min(perOrderMax, Math.floor(quantity)))
       if (index >= 0) copy[index] = { ...copy[index], quantity: normalized }
       return copy.filter((item) => item.quantity > 0)
     })
@@ -308,6 +327,38 @@ export function CreatePage() {
   const heldQuantityOf = (productId: string, member?: string) => {
     const key = openKey(productId, member)
     return ownerHeld.find((item) => openKey(item.productId, item.member) === key)?.quantity ?? 0
+  }
+
+  /**
+   * per_order_limit 拦截：按「同商品实际件数累计」（车主自购 + 车员开放同商品件数）。
+   * 以 YETI BAG 每单限 3 件为例：车主买 1 件后车员同商品开放最多 2 件，合计第 4 件拦截。
+   * 仅当快照带有效数字上限时启用；limitScope=per_parcel/pending_review 或缺失时不拦截，只展示。
+   */
+  const perOrderLimitOf = (productId: string): number | null => {
+    if (!selectedOffer) return null
+    const item = selectedOffer.products.find((offerProduct) => offerProduct.product_key === productId)
+    if (!item || item.limit_scope === 'per_parcel') return null
+    if (item.per_order_limit === null || item.per_order_limit === undefined || item.per_order_limit <= 0) return null
+    return Math.floor(item.per_order_limit)
+  }
+
+  /** 同商品已累计件数（按件：车员开放 + 车主自购；凑套位置件数同样计入） */
+  const cumulativePiecesOf = (productId: string) => {
+    const opened = openItems
+      .filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0)
+    const held = ownerHeld
+      .filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0)
+    const bundlePieces = bundleOpenItems.filter((item) => item.productId === productId).length
+    return opened + held + bundlePieces
+  }
+
+  /** 同商品还可增加的件数（受 per_order_limit 约束）；无上限时返回 null */
+  const remainingPerOrderPiecesOf = (productId: string): number | null => {
+    const limit = perOrderLimitOf(productId)
+    if (limit === null) return null
+    return Math.max(0, limit - cumulativePiecesOf(productId))
   }
 
   const freightNumber = (() => {
@@ -331,7 +382,7 @@ export function CreatePage() {
       members,
       plan,
       verified,
-      randomConfirmed: Boolean(product.source === 'ai-reviewed' && product.randomAttribute?.trim()),
+      randomConfirmed: randomBundleEligible(product),
       source: lineupSourceOf(data, eventId, product.id),
       positions: plan.opened ? bundlePositionsOf(plan) : [],
     }
@@ -394,11 +445,18 @@ export function CreatePage() {
     // PINKYPOP unit=per_parcel 按包裹计费；包裹数无法确定时按 1 个包裹保守估算并标注
     const parcels = 1
     const pieces = Math.max(0, totalPieces)
-    const estimate = base + (perUnit > 0 && shipping.unit !== 'per_parcel' ? perUnit * Math.max(0, pieces - 1) : 0)
+    const perParcel = shipping.unit === 'per_parcel'
+    const estimate = perParcel
+      ? base
+      : base + (perUnit > 0 ? perUnit * Math.max(0, pieces - 1) : 0)
+    const basis = perParcel
+      ? `基础费 ¥${base}（按 ${parcels} 个包裹保守估算，实际包裹数待打包时复核）`
+      : `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（共 ${pieces} 件，首件含在基础费内）`
     return {
       amount: estimate,
-      basis: `基础费 ¥${base}${perUnit > 0 && shipping.unit !== 'per_parcel' ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（共 ${pieces} 件，首件含在基础费内）`,
+      basis,
       parcels,
+      perParcel,
     }
   }, [selectedOffer, totalPieces])
 
@@ -407,6 +465,20 @@ export function CreatePage() {
 
   /** 已有正式运费在参考值失效时提示复核 */
   const staleFreight = Boolean(internationalFreight) && Boolean(selectedOffer) && !freightEstimate && !isK4
+
+  /**
+   * 招募截止冲突提示：车主已选截止与「活动目录占位 / 平台最晚截团」中较早值冲突时提示。
+   * UTC 字符串通过 fromLocalInput 转成 ISO 后比较；datetime-local 输入按浏览器本地时区解释。
+   */
+  const deadlineConflict = (() => {
+    if (!deadline) return ''
+    const chosen = new Date(fromLocalInput(deadline)).getTime()
+    if (Number.isNaN(chosen)) return ''
+    if (latestCut && chosen > new Date(latestCut).getTime()) {
+      return `冲突提示：当前招募截止晚于平台最晚允许截团时间（${formatFullDateTime(latestCut)}）；切平台后已保留你的原选值，请按新口径调整或确认沿用。`
+    }
+    return ''
+  })()
 
   const validate = () => {
     const next: Record<string, string | undefined> = {}
@@ -421,6 +493,15 @@ export function CreatePage() {
     if (minAmountNumber <= 0) next.minAmount = '最低成团金额需要大于 0。'
     if (packageItems < PACKAGE_ITEMS_RANGE.min) next.packageItems = '包裹最大件数至少为 1。'
     if (heldTotal > packageItems) next.items = '车主自购总件数不能超过整车包裹上限。'
+    // per_order_limit 按同商品实际件数累计兜底校验（输入钳制之外防止越界）
+    const overLimitProduct = products.find((product) => {
+      const limit = perOrderLimitOf(product.id)
+      return limit !== null && cumulativePiecesOf(product.id) > limit
+    })
+    if (overLimitProduct) {
+      const limit = perOrderLimitOf(overLimitProduct.id)!
+      next.items = `「${overLimitProduct.name}」每单限 ${limit} 件（含车主自购与车员开放的同商品件数累计），请把同商品总件数降到 ${limit} 件以内。`
+    }
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -446,6 +527,7 @@ export function CreatePage() {
       },
       fallbackRule: form.notesRules.trim(),
       deadline: fromLocalInput(deadline),
+      deadlineSource,
       internationalFreight: freightNumber,
       minAmount: minAmountNumber,
       maxPackageItems: packageItems,
@@ -546,6 +628,7 @@ export function CreatePage() {
         guarantees,
         fallbackRule: form.notesRules.trim(),
         deadline,
+        deadlineSource,
         internationalFreight: freightNumber,
         freightSource,
         minAmount: minAmountNumber,
@@ -770,6 +853,8 @@ export function CreatePage() {
                   onHeldQuantityChange={(quantity) => setHeldQuantity(entry.product.id, undefined, quantity)}
                   itemPrice={openItems.find((item) => item.productId === entry.product.id && !item.member)?.price ?? entry.product.price}
                   onItemPriceChange={(price) => setItemPrice(entry.product.id, undefined, price)}
+                  remainingPerOrderPieces={remainingPerOrderPiecesOf(entry.product.id)}
+                  perOrderLimit={perOrderLimitOf(entry.product.id)}
                   onToggleOpened={(opened) => updatePlan(entry.product.id, toggleBundleOpened(entry.plan, opened))}
                   onChangeSets={(sets) => updatePlan(entry.product.id, resizeBundlePlan(entry.plan, sets))}
                   onToggleMember={(member, setIndex, included) => updatePlan(entry.product.id, toggleBundleMember(entry.plan, member, setIndex, included))}
@@ -830,9 +915,6 @@ export function CreatePage() {
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">¥</span>
                   <input className={`${inputClass} pl-8`} value={internationalFreight} onChange={(e) => { setInternationalFreight(e.target.value); setFreightSource('') }} type="number" min="0" step="0.01" />
                 </div>
-              </Field>
-              <Field label="拼车说明与规则">
-                <textarea className={textareaClass} value={form.notesRules} onChange={(e) => updateField('notesRules', e.target.value)} placeholder={NOTES_RULES_PLACEHOLDER} maxLength={500} />
               </Field>
             </div>
 
@@ -907,44 +989,77 @@ export function CreatePage() {
           <Card className="p-5 sm:p-7">
             <SectionTitle index="05" title="招募时间" hint="平台统一保留最低采购预留时间" />
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="官方下单截止时间">
+              <Field label="官方活动下单截止（来源：活动目录，占位值）">
                 <div className="flex min-h-11 items-center rounded-xl border border-linen bg-cream px-3.5 text-sm font-semibold text-ink">
                   {formatFullDateTime(event.orderDeadline)}
+                  <span className="ml-2 text-[11px] font-normal text-muted">{timezoneLabelOf(event.orderDeadline)}</span>
                 </div>
+                <p className="mt-1 text-[11px] leading-5 text-muted">
+                  当前活动目录的 orderDeadline 为演示占位值（后端审核尚未回传真实官方截止）；采用前请核对官方页面。
+                </p>
               </Field>
-              <Field label="平台最晚允许截团时间（参考）">
+              <Field label={`平台最晚允许截团（参考：官方截止 − ${MIN_RESERVE_HOURS}h 预留）`}>
                 <div className="flex min-h-11 items-center rounded-xl border border-linen bg-cream px-3.5 text-sm font-semibold text-ink">
                   {latestCut ? formatFullDateTime(latestCut) : '—'}
+                  {latestCut && (
+                    <span className="ml-2 text-[11px] font-normal text-muted">{timezoneLabelOf(latestCut)}</span>
+                  )}
                 </div>
+                <p className="mt-1 text-[11px] leading-5 text-muted">
+                  取官方活动截止与平台快照中已知的下单截止中较早的一个；当前为「活动目录占位」口径。
+                  {selectedOffer ? ` 已选平台「${selectedOffer.platform_name}」快照暂未携带平台截止，待后端补齐。` : ''}
+                </p>
               </Field>
-              <Field label="招募截止时间" required error={errors.deadline} className="sm:col-span-2" hint={`官方截止 − ${MIN_RESERVE_HOURS} 小时预留；保持空白，车主自行填写或主动采用`}>
+              <Field label="招募截止时间" required error={errors.deadline} className="sm:col-span-2" hint={`保持空白，车主自行填写或主动「采用此时间」；采用后记录来源`}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input className={inputClass} value={deadline} onChange={(e) => { setDeadline(e.target.value); setErrors((c) => ({ ...c, deadline: undefined })) }} type="datetime-local" />
+                  <input
+                    className={inputClass}
+                    value={deadline}
+                    onChange={(e) => {
+                      setDeadline(e.target.value)
+                      // 车主手动改回手填口径：来源记录为「车主手填」
+                      if (e.target.value) setDeadlineSource('车主手填')
+                      else setDeadlineSource('')
+                      setErrors((c) => ({ ...c, deadline: undefined }))
+                    }}
+                    type="datetime-local"
+                  />
                   {latestCut && (
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => setDeadline(toLocalInput(latestCut))}
+                      onClick={() => {
+                        setDeadline(toLocalInput(latestCut))
+                        setDeadlineSource(`官方截止 − ${MIN_RESERVE_HOURS}h 预留（${timezoneLabelOf(latestCut)}）`)
+                      }}
                     >
                       采用此时间
                     </Button>
                   )}
                 </div>
+                {deadlineSource && (
+                  <p className="mt-1 text-[11px] leading-5 text-sageDeep">
+                    采用来源：{deadlineSource}
+                  </p>
+                )}
               </Field>
             </div>
             <p className="mt-3 text-xs leading-5 text-muted">
               最低采购预留时间为 {MIN_RESERVE_HOURS} 小时（统一配置项）。招募截止时间不得超过平台最晚允许截团时间。
               切换平台后刷新截止信息并保留车主已选的招募时间；若与新的已知下单截止冲突，请按提示调整。
+              {deadlineConflict && (
+                <span className="mt-1 block text-danger">{deadlineConflict}</span>
+              )}
             </p>
           </Card>
 
           {/* 06 规则与预览 */}
           <Card className="p-5 sm:p-7">
             <SectionTitle index="06" title="拼车规则与发布" hint="草稿统一在车主管理中查看" />
-            <Field label="拼车说明与规则（最终核对）" required error={errors.notesRules}>
-              <textarea className={textareaClass} value={form.notesRules} onChange={(e) => updateField('notesRules', e.target.value)} placeholder={NOTES_RULES_PLACEHOLDER} maxLength={500} />
-            </Field>
+            <p className="text-sm leading-6 text-muted">
+              拼车说明与规则已在第 01 步「基本信息」统一填写，此处不再重复输入；草稿、预览与发布都只读该份内容。
+            </p>
           </Card>
         </div>
 
@@ -1026,6 +1141,8 @@ function UnifiedProductRow({
   onHeldQuantityChange,
   itemPrice,
   onItemPriceChange,
+  remainingPerOrderPieces,
+  perOrderLimit,
   onToggleOpened,
   onChangeSets,
   onToggleMember,
@@ -1049,6 +1166,10 @@ function UnifiedProductRow({
   onHeldQuantityChange: (quantity: number) => void
   itemPrice: number
   onItemPriceChange: (price: number) => void
+  /** per_order_limit 下同商品还可增加的件数；无每单上限时为 null */
+  remainingPerOrderPieces: number | null
+  /** 每单件数上限；无上限时为 null */
+  perOrderLimit: number | null
   onToggleOpened: (opened: boolean) => void
   onChangeSets: (sets: number) => void
   onToggleMember: (member: string, setIndex: number, included: boolean) => void
@@ -1123,6 +1244,11 @@ function UnifiedProductRow({
             />
             <span className="text-[11px] text-muted">车员价：{riderPrice === null ? '缺失，待补价' : money(riderPrice)}</span>
           </div>
+          {perOrderLimit !== null && (
+            <p className="text-[11px] leading-5 text-sageDeep">
+              每单限 {perOrderLimit} 件（含车主自购与车员开放的同商品件数累计）；同商品剩余可定 {remainingPerOrderPieces} 件。
+            </p>
+          )}
           {product.source === 'ai-reviewed' && (
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-ink">车主拼车售价（元/件）</span>
@@ -1318,6 +1444,13 @@ function formatShipping(offer: PlatformOffer): string {
     parts.push(`+¥${shipping.per_unit}/${shipping.unit === 'per_order' ? '单' : shipping.unit === 'per_parcel' ? '包' : shipping.unit}`)
   }
   return parts.length ? parts.join(' ') : '运费待确认（购物车结算）'
+}
+
+/** 给 ISO / 占位时间标注时区：含 Z 或 ±HH:mm 的视为 UTC 偏移；无偏移的本地时间标注「本地时区（占位）」 */
+function timezoneLabelOf(iso?: string): string {
+  if (!iso) return ''
+  if (/Z$|[+-]\d{2}:?\d{2}$/.test(iso)) return 'UTC'
+  return '本地时区（占位）'
 }
 
 /** M1.3 满赠规则展示 */

@@ -138,6 +138,16 @@ section('3. 发布拼车页面为六个业务分区')
   check('招募截止保持空白，车主主动采用', create.includes('采用此时间'))
   check('邮费收取方式与特典归属改为自由文本示例', create.includes('邮费收取方式') && create.includes('特典归属') && create.includes('可点击填入后继续修改'))
   check('拼车说明与规则合并为一处输入', create.includes('拼车说明与规则'))
+  // M1.5 第二轮新增：删除重复输入框 / per_order_limit 按件数累计 / 招募截止来源
+  const notesRulesInputs = create.split('<textarea').length - 1
+  check('拼车说明与规则只剩一处可编辑 textarea（第 04/06 步重复输入框已删）', notesRulesInputs === 1)
+  check('per_order_limit 按同商品实际件数累计拦截（车主+车员共用额度）', create.includes('perOrderLimitOf') && create.includes('cumulativePiecesOf') && create.includes('同商品实际件数累计'))
+  check('凑套资格门控只用 randomBundleEligible（明确随机才展开凑套）', create.includes('randomBundleEligible'))
+  check('招募截止展示来源与时区并标注占位', create.includes('deadlineSource') && create.includes('timezoneLabelOf') && create.includes('占位值'))
+  check('切平台保留车主已选截止并提示冲突', create.includes('deadlineConflict') && create.includes('冲突提示'))
+  check('正式运费不自动填入、仅车主采用才写入', create.includes('采用此估算') && create.includes('freightSource'))
+  check('K4 显示运费待确认（购物车结算）且可手填', create.includes('运费待确认（购物车结算）'))
+  check('per_parcel 按 1 个包裹保守估算并标注', create.includes('perParcel') && create.includes('按 1 个包裹保守估算'))
 }
 
 section('4. 详情页与购买确认页')

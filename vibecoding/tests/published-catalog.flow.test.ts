@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { lineupForProduct, lineupSourceOf, verifiedMembersOf } from '../src/lib/catalog'
+import { lineupForProduct, lineupSourceOf, randomBundleEligible, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -263,6 +263,26 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
   d2.eventProducts[0].members = ['MEMBER_A']
   d2.eventProducts[0].shownVariants = ['FROM_VARIANTS'] as never
   check('verifiedMembersOf: members 优先于 shownVariants', verifiedMembersOf(d2, pid)[0] === 'MEMBER_A')
+}
+
+// --- M1.5 第二轮：凑套资格门控 randomBundleEligible ---
+{
+  const base = createInitialData()
+  const pid = base.eventProducts[0].id
+  const mk = (ra: unknown) => {
+    const d = structuredClone(base) as AppData
+    const p = d.eventProducts[0]
+    p.source = 'ai-reviewed'
+    p.randomAttribute = ra as never
+    return d
+  }
+  check('randomBundleEligible: 明确「随机」才允许凑套', randomBundleEligible(mk('6 款中随机 1 款').eventProducts[0]) === true)
+  check('randomBundleEligible: RANDOM/랜덤 归一化也允许', randomBundleEligible(mk('RANDOM').eventProducts[0]) === true && randomBundleEligible(mk('랜덤').eventProducts[0]) === true)
+  check('randomBundleEligible: 空值/非随机文案不允许', randomBundleEligible(mk(null).eventProducts[0]) === false
+    && randomBundleEligible(mk('').eventProducts[0]) === false
+    && randomBundleEligible(mk('指定成员可挑款').eventProducts[0]) === false)
+  // 种子商品非 ai-reviewed 时同样不允许
+  check('randomBundleEligible: 非 ai-reviewed 商品不允许凑套', randomBundleEligible(base.eventProducts[0]) === false)
 }
 
 console.log(`\n${checks - failures}/${checks} 项通过`)

@@ -185,6 +185,32 @@ M1 目标：代购平台报价与购买规则理解。Muse 出简报与验收、
 - `npm run build`：成功（tsc -b + vite build，4.05s）。
 - `npm run test:all`：全绿（含 published-catalog 35/35、bundle 97/97、render 24/24、ia 同步更新）。
 
+## 开车页体验修订·第二轮（2026-12-07，基线 2b75258）
+
+### 本轮补齐（核对上一轮已完成项后只补缺口）
+- **凑套资格门控精确化**：新增 `catalog.ts#randomBundleEligible(product)`，只有 `randomAttribute` 明确命中「随机 / RANDOM / 랜덤」归一化文案的 `ai-reviewed` 商品才展开凑套开关；赠品随机（`증정품은 랜덤`）等与主商品购买单位无关的文案不算随机款。固定套装按原购买单位按件选购，不显示凑套控件。
+- **per_order_limit 拦截按件数累计**：CreatePage 新增 `perOrderLimitOf / cumulativePiecesOf / remainingPerOrderPiecesOf`，从「勾选种类数」粗粒度改为「同商品实际件数累计（车员开放 + 车主自购 + 凑套位置件数）」。YETI BAG 每单限 3 件时，车主买 1 件后车员同商品开放最多 2 件，第 4 件在输入钳制与 `validate()` 双处拦截并提示；行内展示「每单限 N 件；同商品剩余可定 M 件」。`limit_scope=per_parcel` / 缺失 / `pending_review` 时不拦截、只展示。
+- **国际运费估算补口**：正式运费保持空白不自动填；车主「采用此估算」才写入并记 `freightSource`；切平台/改件数只更新参考值、旧值保留 + `staleFreight` 提示复核；K4 显示「运费待确认（购物车结算）」+ 可手填；`unit=per_parcel`（PINKYPOP）按 1 个包裹保守估算并标注「实际包裹数待打包时复核」。
+- **招募截止来源与冲突**：新增 `deadlineSource`（采用参考时间 / 车主手填）；UTC 字符串经 `toLocalInput / fromLocalInput` 互转；展示官方活动截止与平台最晚截团的来源与时区（`timezoneLabelOf`：含 Z/±HH:mm 标 UTC，无偏移标「本地时区（占位）」）；`event.orderDeadline` 明确标注为演示占位值（后端审核未回传真实官方截止）；`deadlineConflict` 在切平台后保留车主已选值并与新较早值冲突时红色提示。
+- **车主规则说明精简**：删除第 04 步（费用设置）与第 06 步（拼车规则与发布）中重复的「拼车说明与规则」textarea，全页只剩第 01 步一处可编辑输入；草稿/预览/发布/重载都读第 01 步 `form.notesRules`；校验只要求填一次（`validate().notesRules`）。
+- **D17 持久化**：`NewCarpoolInput` 新增 `deadlineSource`，`buildV2Carpool` 写入 `Carpool.deadlineSource`；发布载荷正式字段（deadline / internationalFreight / notesRules / shippingChargeText / giftAttributionText / freightSource / deadlineSource）只读车主已确认输入，不再直接读参考值。
+
+### 改动文件
+- `vibecoding/src/pages/CreatePage.tsx`（门控接入、限购累计、招募来源/冲突、删除重复 textarea、per_parcel 估算标注、timezoneLabelOf）
+- `vibecoding/src/lib/catalog.ts`（新增 `randomBundleEligible`）
+- `vibecoding/src/lib/shareOps.ts`（`NewCarpoolInput.deadlineSource` + `buildV2Carpool` 写入）
+- `vibecoding/tests/ia.flow.test.ts`（新增 8 条结构性回归）
+- `vibecoding/tests/published-catalog.flow.test.ts`（新增 `randomBundleEligible` 5 条）
+
+### 验证
+- `npm run build`：成功（tsc -b + vite build，3.46s）。
+- `npm run test:all`：全绿（logistics 69/69、reputation 75/75、share 85/85、v2 116/116、ia 134/134、render 24/24、incremental 30/30、group 65/65、bundle 97/97、proof 37/37、retired 40/40、chat-sync 77/77、published 45/45）。
+
+### 后端待补数据缺口
+- `EventInfo.orderDeadline` 仍是前端演示占位值，需后端审核流程回传真实官方下单截止（含时区）。
+- 平台报价快照（`PlatformOfferVersion.snapshot`）暂未携带「平台侧下单截止时间」字段，公开接口需扩展后才能在前端展示「官方活动 vs 平台」双来源并自动取较早值。
+- `limit_scope=pending_review / null` 的商品限购口径待审核确认后才转为硬约束。
+
 ## 更新日志
 
 - 2026-12-07：M1.0 基线冻结。版本核实 629ad7a 三方一致；测试存档（前端 34/34、后端导入 OK）；PROJECT_STATE 更新至 12-07 现实（后端已上线、M1 路线、D9-D12 缺陷清单）。打基线标签 `baseline-2026-12-07`。

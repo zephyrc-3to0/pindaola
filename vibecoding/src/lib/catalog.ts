@@ -56,6 +56,18 @@ export function latestCutDeadline(event: EventInfo | undefined) {
   return new Date(deadline - MIN_RESERVE_HOURS * 3600 * 1000).toISOString()
 }
 
+/**
+ * 凑套资格门控：只有购买规则已明确为「随机」的商品才允许展开凑套配置。
+ * 已归一化的随机文案（RANDOM/랜덤/随机）都算作随机；赠品随机等与主商品
+ * 购买单位无关的描述不算随机款主商品，不能因此提供凑套。
+ */
+export function randomBundleEligible(product: EventProduct | undefined): boolean {
+  if (!product || product.source !== 'ai-reviewed') return false
+  const raw = product.randomAttribute?.trim() ?? ''
+  if (!raw) return false
+  return /随机|RANDOM|랜덤/i.test(raw)
+}
+
 /** 车主设置的截团时间是否超过平台最晚允许时间 */
 export function exceedsLatestCutDeadline(data: AppData, eventId: string | undefined, deadline: string) {
   const latest = latestCutDeadline(eventOf(data, eventId))

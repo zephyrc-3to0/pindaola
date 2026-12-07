@@ -95,6 +95,8 @@ export interface NewCarpoolInput {
   fallbackRule: string
   /** 招募截止时间 */
   deadline: string
+  /** 车主确认的招募截止采用来源（采用参考时间 / 车主手填）；未确认时为空 */
+  deadlineSource?: string
   /** 整车国际运费总额（元） */
   internationalFreight: number
   /** 普通拼邮：最低成团金额（元） */
@@ -260,6 +262,7 @@ export function buildV2Carpool(
     requiresDomesticFee: true,
     platformEventId: input.platformEventId,
     quoteVersionSnapshot: input.quoteVersionSnapshot,
+    deadlineSource: input.deadlineSource,
   }
 
   // 车主优先自购：确认后直接占位，不产生任何模拟付款
