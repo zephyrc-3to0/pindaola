@@ -153,11 +153,11 @@ PLATFORM_RULES: dict[str, dict[str, Any]] = {
 # 报价矩阵：platform_code -> product_key -> (price_cny, per_order_limit, per_parcel_limit, limit_scope)
 # per_order_limit / per_parcel_limit / limit_scope 沿用既有样本与公告核对结论；None 表示未约束。
 #
-# PINKYPOP 打包口径（2026-12-07 按公告原文纠正，公告原文三组）：
+# PINKYPOP 打包口径（2026-12-07 按公告原文纠正，公告原文三组；29748 从随机小物组挪到其余）：
 #   - 09/10/11/12/13（29733/29734/29735/29736/29737）大件组 → per_parcel_limit=1
-#   - 03/04/25/26/27/28（29727/29728/29748/29749/29750/29751/29752）随机小物组 → per_parcel_limit=30
+#   - 03/04/25/26/27/28（29727/29728/29749/29750/29751/29752）随机小物组 → per_parcel_limit=30
 #   - 其余 17 个（29725/29726/29729/29730/29731/29732/29738/29739/29740/29741/
-#     29742/29743/29744/29745/29746/29747）→ per_parcel_limit=5
+#     29742/29743/29744/29745/29746/29747/29748）→ per_parcel_limit=5
 #   （「混合购买时一个包裹最多 15 件」是混合购买上限，不是单品打包数，不写入 per_parcel_limit。）
 #
 # YETI：29726/29727/29728/29729 per_order=30；29737 per_order=3；其余不限购。
@@ -250,8 +250,8 @@ PLATFORM_PRICES: dict[str, dict[str, tuple[Optional[float], Optional[int], Optio
         "m.smtownandstore.com|29745": (110, None, 5, "per_parcel"),
         "m.smtownandstore.com|29746": (91, None, 5, "per_parcel"),
         "m.smtownandstore.com|29747": (79, None, 5, "per_parcel"),
-        # 随机小物组（24/25/26/27/28）：每包最多 30 件
-        "m.smtownandstore.com|29748": (39, None, 30, "per_parcel"),
+        "m.smtownandstore.com|29748": (39, None, 5, "per_parcel"),
+        # 随机小物组（25/26/27/28）：每包最多 30 件
         "m.smtownandstore.com|29749": (20, None, 30, "per_parcel"),
         "m.smtownandstore.com|29750": (12, None, 30, "per_parcel"),
         "m.smtownandstore.com|29751": (28, None, 30, "per_parcel"),
