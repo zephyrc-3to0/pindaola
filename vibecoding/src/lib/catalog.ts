@@ -120,6 +120,30 @@ export function randomAttributeIsSpecified(product: EventProduct | undefined): b
 }
 
 /**
+ * 动态认领时该商品应展示的成员款式列表（openProducts[].members 的唯一权威来源）。
+ *
+ * 规则（按用户口径）：
+ * - 明确随机发货的商品（randomBundleEligible=true）一律返回空数组 ——
+ *   即使 shownVariants 里有「概念卡＋自拍卡」这类单件构成，也不能当成可选成员款式，
+ *   车员按件认领、A ver. 只显示为商品版本，无成员单选按钮。
+ *   （RANDOM A：随机已确认但 packageContents 待核实；正向凑套：随机已确认且 packageContents 已核实，
+ *     两者都不走向态成员单选，凑套由 bundleOpenItems 的 slot 承载。）
+ * - 指定款（randomAttributeIsSpecified=true）才允许车员单选一个已核实成员款；
+ *   返回 verifiedMembersOf（商品已核实名单 / shownVariants）。
+ * - randomAttribute 为空或未命中随机文案时，按指定款逻辑返回 verifiedMembersOf
+ *   （WELCOME 实验：指定款按件购买 + 单选成员款）。
+ *
+ * 与 verifiedMembersOf 的区别：verifiedMembersOf 用于凑套成员池阵容回退；
+ * 本函数用于开放商品动态认领的成员单选列表，必须按随机/指定语义过滤。
+ */
+export function claimableMembersOf(data: AppData, product: EventProduct | undefined): string[] {
+  if (!product) return []
+  // 明确随机发货：无论 packageContents 是否已核实，都不提供动态成员单选
+  if (randomBundleEligible(product)) return []
+  return verifiedMembersOf(data, product.id)
+}
+
+/**
  * WELCOME 实验（按件购买 + 指定款成员选择）是否生效。
  *
  * 命中条件（本地实验开关，不写入后端审核数据）：

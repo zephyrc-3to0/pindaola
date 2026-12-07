@@ -1,5 +1,18 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-07 收尾·M1.3 round 10：RANDOM A 无成员单选 + 发布门控兜底）
+
+- **本轮基线**：`5f86d2d`（round 9：统一 per_order 口径 + bundleEligible 双门控）。
+- **任务 1：RANDOM A 动态认领无成员单选**。
+  - 问题：`buildInput` 的 `openProducts.members` 直接取 `verifiedMembersOf`，RANDOM A 样本（randomAttribute='6款随机1款' + shownVariants=['概念卡','自拍卡']）会把这两个单件构成写入 `openProducts[].members`，导致车员端动态认领出现「选择成员款式」按钮，与「A ver. 只显示为商品版本、无成员单选」口径矛盾。
+  - [catalog.ts claimableMembersOf](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/catalog.ts#L122-L144) 新增纯函数：动态认领成员单选列表的唯一权威来源。规则：`randomBundleEligible(product)=true`（明确随机发货，含 RANDOM A 待核实 与 正向凑套）一律返回空数组；指定款 / randomAttribute 为空时返回 `verifiedMembersOf`（已核实名单 / shownVariants）。
+  - [CreatePage.tsx buildInput](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L522-L544)：`openProductDefs` 的 `members` 改用 `claimableMembersOf(data, product)`；`riderPrice` 回退也用 `claimableMembers[0]`。
+- **任务 2：发布门控兜底（bundleEligible 二次过滤）**。
+  - [CreatePage.tsx buildInput](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L546-L557)：发布载荷里 `bundleOpenItems` 与 `bundleOwnerHeld` 均按 `bundleEligible(product)` 二次过滤；`purchaseMode` / `guarantees.fullSetOrdered` 改用过滤后的 `items.length`。防止草稿恢复 / 并发状态把缺成员池或整套定义未核实的凑套位置写进已发布车次。
+- **测试**：
+  - `tests/published-catalog.flow.test.ts` 新增 `claimableMembersOf` 6 条断言：RANDOM A（随机 + shownVariants 单件构成）无成员单选；正向凑套样本仍无动态成员单选；指定款（否定词）返回 shownVariants 供单选；空 randomAttribute 返回 shownVariants 供单选；`verifiedMembersOf` 不受影响（凑套阵容仍回退 shownVariants）。
+- **验证**：`npm run build` 成功；`npm run test:all` 全绿 72/72。
+
 ## 当前状态（2026-12-07 收尾·M1.3 round 9：限购口径统一 + 凑套门控 bundleEligible）
 
 - **本轮基线**：`de2a5f4`（round 8：member blank default, unified confirm, RANDOM A bundle disabled）。

@@ -5,7 +5,7 @@
  * 样本固定自本地公开 API 的 PHOTO SET v6；测试本身不依赖后端持续运行。
  */
 import { createInitialData, normalizeData } from '../src/data'
-import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, randomBundlePending, bundleEligible, packageContentsVerified, verifiedMembersOf } from '../src/lib/catalog'
+import { eventOf, lineupForProduct, lineupSourceOf, isWelcomeExperimentEvent, randomBundleEligible, randomBundlePending, bundleEligible, packageContentsVerified, claimableMembersOf, verifiedMembersOf } from '../src/lib/catalog'
 import { payFreightOp } from '../src/lib/feeOps'
 import {
   mergePublishedCatalog,
@@ -385,6 +385,46 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
 
   // 非 ai-reviewed 商品
   check('bundleEligible: 非 ai-reviewed 商品不允许凑套', bundleEligible(base.eventProducts[0]) === false)
+}
+
+// --- claimableMembersOf：动态认领成员单选列表的统一口径 ---
+// 验证 RANDOM A 样本即使有「概念卡＋自拍卡」shownVariants 也无成员单选；
+// 指定款 / 空 randomAttribute 才返回已核实款式。
+{
+  const base = createInitialData()
+  // 构造带 shownVariants 的 ai-reviewed 商品（模拟「概念卡＋自拍卡」单件构成）
+  const mkClaim = (ra: unknown, variants: unknown) => {
+    const d = structuredClone(base) as AppData
+    const p = d.eventProducts[0]
+    p.source = 'ai-reviewed'
+    p.randomAttribute = ra as never
+    p.shownVariants = variants as never
+    p.members = [] // 商品自身成员名单为空，完全靠 shownVariants
+    return { data: d, product: p }
+  }
+
+  // RANDOM A：随机属性 + shownVariants=['概念卡','自拍卡'] + packageContents 空
+  // → 动态认领无成员单选（返回空数组），A ver. 只显示为商品版本
+  const a = mkClaim('6 款中随机 1 款', ['概念卡', '自拍卡'])
+  check('claimableMembersOf: RANDOM A（随机 + shownVariants 单件构成）→ 无成员单选', claimableMembersOf(a.data, a.product).length === 0)
+  check('claimableMembersOf: RANDOM A 的 verifiedMembersOf 仍返回 shownVariants（凑套阵容不受影响）', verifiedMembersOf(a.data, a.product.id).length === 2)
+
+  // 正向凑套样本：随机属性 + packageContents 已核实
+  // → 同样无动态成员单选（凑套由 bundleOpenItems slot 承载）
+  const pos = mkClaim('6 款中随机 1 款', ['概念卡', '自拍卡'])
+  pos.product.packageContents = [{ item: '成员卡 1', quantity: 1 }] as never
+  check('claimableMembersOf: 正向凑套样本（随机已核实）→ 仍无动态成员单选', claimableMembersOf(pos.data, pos.product).length === 0)
+
+  // 指定款：randomAttribute=「指定成员可挑款」+ shownVariants=['MARK','JENO']
+  // → 动态认领可单选成员款
+  const spec = mkClaim('指定成员可挑款', ['MARK', 'JENO'])
+  check('claimableMembersOf: 指定款（否定词）→ 返回 shownVariants 供单选', claimableMembersOf(spec.data, spec.product).length === 2)
+  check('claimableMembersOf: 指定款列表含 MARK', claimableMembersOf(spec.data, spec.product).includes('MARK'))
+
+  // 空 randomAttribute + shownVariants（WELCOME 实验指定款按件）
+  // → 返回 shownVariants 供单选
+  const empty = mkClaim(null, ['自拍卡'])
+  check('claimableMembersOf: 空 randomAttribute → 返回 shownVariants 供单选', claimableMembersOf(empty.data, empty.product).length === 1)
 }
 
 console.log(`\n${checks - failures}/${checks} 项通过`)

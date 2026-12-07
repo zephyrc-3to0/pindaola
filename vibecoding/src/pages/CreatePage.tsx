@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useAppStore } from '../store'
 import type { EventProduct, PurchaseGuarantees } from '../types'
 import { formatFullDateTime, money, navigate, toLocalInput, fromLocalInput } from '../utils'
-import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomBundlePending, randomAttributeIsSpecified, bundleEligible, packageContentsVerified, verifiedMembersOf, type LineupSource } from '../lib/catalog'
+import { eventOf, groupOf, isWelcomeExperimentEvent, latestCutDeadline, deadlineSourceText, isPlaceholderOrderDeadline, lineupForProduct, lineupSourceOf, lineupSourceText, memberPriceOf, productsOf, randomBundleEligible, randomBundlePending, randomAttributeIsSpecified, bundleEligible, packageContentsVerified, claimableMembersOf, verifiedMembersOf, type LineupSource } from '../lib/catalog'
 import { guaranteeText } from '../lib/share'
 import {
   BUNDLE_SETS_RANGE,
@@ -523,7 +523,10 @@ export function CreatePage() {
     const openProductDefs: OpenProductDef[] = products
       .filter((product) => pickedProductKeys.includes(product.id))
       .map((product) => {
-        const verified = verifiedMembersOf(data, product.id)
+        // 动态认领的成员款式列表：按 claimableMembersOf 统一口径
+        // 随机商品（含 RANDOM A 待核实）返回空 → 车员端无成员单选，A ver. 只显示为商品版本；
+        // 指定款 / randomAttribute 为空时返回 verifiedMembersOf（已核实名单 / shownVariants）。
+        const claimableMembers = claimableMembersOf(data, product)
         const riderPrice = riderPriceFor(selectedOffer?.products.find((p) => p.product_key === product.id))
         const offerProduct = selectedOffer?.products.find((p) => p.product_key === product.id)
         return {
@@ -531,18 +534,27 @@ export function CreatePage() {
           name: product.name,
           spec: product.spec,
           category: product.category,
-          riderPrice: riderPrice ?? memberPriceOf(product, verified[0]),
+          riderPrice: riderPrice ?? memberPriceOf(product, claimableMembers[0]),
           catalogPrice: product.price,
-          members: verified,
+          members: claimableMembers,
           perOrderLimit: offerProduct?.per_order_limit ?? null,
           perParcelLimit: offerProduct?.per_parcel_limit ?? null,
           limitScope: offerProduct?.limit_scope ?? null,
         }
       })
 
-    const items: OpenItemInput[] = [
-      ...bundleOpenItems,
-    ]
+    // 发布门控：bundleOpenItems 二次过滤，只保留 bundleEligible=true 的商品凑套位置。
+    // UI 层已禁用凑套开关，但发布载荷仍按 bundleEligible 兜底，防止草稿恢复/并发状态
+    // 把缺成员池或整套定义未核实的凑套位置写进已发布车次。
+    const items: OpenItemInput[] = bundleOpenItems.filter((item) => {
+      const product = products.find((entry) => entry.id === item.productId)
+      return bundleEligible(product)
+    })
+    // 车主自留凑套位置同样只保留 bundleEligible=true 的商品
+    const heldBundleItems = bundleOwnerHeld.filter((held) => {
+      const product = products.find((entry) => entry.id === held.productId)
+      return bundleEligible(product)
+    })
     return {
       sourceDraftId: draft?.id,
       title: form.title.trim(),
@@ -551,11 +563,11 @@ export function CreatePage() {
       description: form.notesRules.trim(),
       rules: form.notesRules.trim(),
       // 移除整车模式必选项；行内凑套商品按 bundle 语义展开位置，其余按件开放
-      purchaseMode: bundleOpenItems.length ? 'bundle' as const : 'single' as const,
+      purchaseMode: items.length ? 'bundle' as const : 'single' as const,
       openItems: items,
       openProducts: openProductDefs,
       guarantees: {
-        fullSetOrdered: guarantees.fullSetOrdered || bundleOpenItems.length > 0,
+        fullSetOrdered: guarantees.fullSetOrdered || items.length > 0,
         memberDesign: guarantees.memberDesign,
       },
       fallbackRule: form.notesRules.trim(),
@@ -566,7 +578,7 @@ export function CreatePage() {
       maxPackageItems: packageItems,
       ownerHeld: [
         ...ownerHeldItems,
-        ...bundleOwnerHeld,
+        ...heldBundleItems,
       ],
       platformEventId: selectedOffer ? `${eventId}::${selectedOffer.platform_code}` : undefined,
       quoteVersionSnapshot: selectedOffer ? buildQuoteSnapshot(selectedOffer) : undefined,
