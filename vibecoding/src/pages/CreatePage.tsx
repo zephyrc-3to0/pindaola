@@ -942,6 +942,37 @@ export function CreatePage() {
                     </ul>
                   </div>
                 )}
+
+                {/* D24：凑套商品车主位置认领（与车员同款位置列表，计入限购与整车余量） */}
+                {bundleEntries.some((entry) => entry.bundleOk && entry.positions.length > 0) && (
+                  <div className="rounded-xl border border-linen bg-white p-4">
+                    <p className="text-xs font-semibold text-ink">凑套位置认领（车主自留，计入限购与整车余量）</p>
+                    <div className="mt-3 space-y-3">
+                      {bundleEntries.filter((entry) => entry.bundleOk && entry.positions.length > 0).map((entry) => (
+                        <div key={entry.product.id}>
+                          <p className="text-[11px] font-bold text-ink">{entry.product.name} · 第 N 套成员位置</p>
+                          <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                            {entry.positions.map((position) => {
+                              const key = bundlePositionKey(entry.product.id, position.member, position.setIndex)
+                              const claimed = Boolean(ownerClaims[key])
+                              return (
+                                <label key={key} className="flex items-center gap-2 rounded-lg bg-cream px-2.5 py-1.5 text-[11px] text-ink">
+                                  <input
+                                    type="checkbox"
+                                    className="h-3.5 w-3.5 rounded border-sage/40 text-sageDeep focus:ring-2 focus:ring-sage/30"
+                                    checked={claimed}
+                                    onChange={() => setOwnerClaims((current) => ({ ...current, [key]: !current[key] }))}
+                                  />
+                                  <span>第{position.setIndex + 1}套 · {position.member}</span>
+                                </label>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -1121,7 +1152,6 @@ export function CreatePage() {
                   plan={entry.plan}
                   source={entry.source}
                   positions={entry.positions}
-                  claims={ownerClaims}
                   offerProduct={selectedOffer?.products.find((item) => item.product_key === entry.product.id) ?? null}
                   platformSelected={Boolean(selectedOffer)}
                   picked={pickedProductKeys.includes(entry.product.id)}
@@ -1137,24 +1167,6 @@ export function CreatePage() {
                     }
                   }}
                   welcomeExperiment={entry.welcomeExperiment}
-                  heldMember={heldMemberByProduct[entry.product.id]}
-                  onHeldMemberChange={(member) => {
-                    setHeldMemberByProduct((current) => ({ ...current, [entry.product.id]: member }))
-                    // 切换成员时同步更新 ownerHeld 中的成员占位，默认 1 件
-                    setOwnerHeld((current) => {
-                      // 按件自购位置不带 setIndex（凑套位置走 ownerClaims）
-                      const index = current.findIndex((item) => item.productId === entry.product.id && item.setIndex === undefined)
-                      if (index >= 0) {
-                        const copy = [...current]
-                        copy[index] = { ...copy[index], member, quantity: Math.max(1, copy[index].quantity) }
-                        return copy
-                      }
-                      // 之前没有按件自购，先建一个 1 件占位
-                      return [...current, { productId: entry.product.id, member, quantity: 1 }]
-                    })
-                  }}
-                  heldQuantity={heldQuantityOf(entry.product.id, heldMemberByProduct[entry.product.id])}
-                  onHeldQuantityChange={(quantity) => setHeldQuantity(entry.product.id, heldMemberByProduct[entry.product.id], quantity)}
                   itemPrice={itemPriceOf(entry.product)}
                   onItemPriceChange={(price) => setItemPrice(entry.product.id, price)}
                   remainingPerOrderPieces={remainingPerOrderPiecesOf(entry.product.id)}
@@ -1162,7 +1174,6 @@ export function CreatePage() {
                   onToggleOpened={(opened) => updatePlan(entry.product.id, toggleBundleOpened(entry.plan, opened))}
                   onChangeSets={(sets) => updatePlan(entry.product.id, resizeBundlePlan(entry.plan, sets))}
                   onToggleMember={(member, setIndex, included) => updatePlan(entry.product.id, toggleBundleMember(entry.plan, member, setIndex, included))}
-                  onToggleClaim={(key) => setOwnerClaims((current) => ({ ...current, [key]: !current[key] }))}
                 />
               ))}
             </div>
@@ -1180,35 +1191,7 @@ export function CreatePage() {
             </div>
           </Card>
 
-          {/* 03 车主优先自购（只读汇总） */}
-          <Card className="p-5 sm:p-7">
-            <SectionTitle index="03" title="车主优先自购" hint="只读汇总；请在上方「商品与开放设置」对应商品行选购" />
-            <p className="text-sm leading-6 text-muted">
-              自购份额会计入招募进度、采购清单与国际运费分摊，并单独保存为「车主自购记录」，不会伪造车主向自己付款的交易。
-            </p>
-            <div className="mt-4 space-y-2">
-              {bundleOwnerHeld.length === 0 && ownerHeld.filter((item) => item.quantity > 0).length === 0 && (
-                <p className="rounded-xl border border-dashed border-linen px-4 py-6 text-center text-xs text-muted">在上方商品行勾选开放并填写车主购买数量后，这里会列出自购明细。</p>
-              )}
-              {bundleOwnerHeld.map((held) => (
-                <div key={bundlePositionKey(held.productId, held.member ?? '', held.setIndex ?? 0)} className="flex flex-wrap items-center gap-3 rounded-xl border border-linen bg-white px-3.5 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
-                    {products.find((product) => product.id === held.productId)?.name} · 第{(held.setIndex ?? 0) + 1}套 · {held.member}
-                  </span>
-                  <span className="text-[11px] text-muted">在凑套位置中取消勾选即可撤销自留</span>
-                </div>
-              ))}
-              {ownerHeld.filter((item) => item.quantity > 0).map((item) => (
-                <div key={openKey(item.productId, item.member)} className="flex flex-wrap items-center gap-3 rounded-xl border border-linen bg-white px-3.5 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
-                    {products.find((product) => product.id === item.productId)?.name} {item.member ? `· ${item.member}` : ''}
-                  </span>
-                  <span className="text-[11px] text-muted">{item.quantity} 件自购（与车员共用剩余数量）</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs leading-5 text-muted">发布后、截团前，车主仍然可以追加自购剩余份额；已被车员付款占用的份额不会被覆盖。</p>
-          </Card>
+          {/* D24：第 03 节「车主优先自购」已删除；车主购买统一在第二步认领页完成 */}
 
           {/* 04 费用设置 */}
           <Card className="p-5 sm:p-7">
@@ -1484,19 +1467,14 @@ function UnifiedProductRow({
   bundleOk,
   specifiedConfirmed,
   welcomeExperiment,
-  heldMember,
-  onHeldMemberChange,
   plan,
   source,
   positions,
-  claims,
   offerProduct,
   platformSelected,
   picked,
   riderPrice,
   onTogglePicked,
-  heldQuantity,
-  onHeldQuantityChange,
   itemPrice,
   onItemPriceChange,
   remainingPerOrderPieces,
@@ -1504,7 +1482,6 @@ function UnifiedProductRow({
   onToggleOpened,
   onChangeSets,
   onToggleMember,
-  onToggleClaim,
 }: {
   product: EventProduct
   members: string[]
@@ -1519,21 +1496,15 @@ function UnifiedProductRow({
   specifiedConfirmed: boolean
   /** WELCOME 实验：主商品未确认随机且有已核实成员款式时为 true */
   welcomeExperiment: boolean
-  /** 车主已选的指定款成员（单选） */
-  heldMember?: string
-  onHeldMemberChange: (member: string) => void
   plan: BundlePlan
   source: LineupSource
   positions: BundlePosition[]
-  claims: Record<string, boolean>
   offerProduct: PlatformOfferProduct | null
   /** 已选择平台（用于判断「当前平台无报价」标注） */
   platformSelected: boolean
   picked: boolean
   riderPrice: number | null
   onTogglePicked: (picked: boolean) => void
-  heldQuantity: number
-  onHeldQuantityChange: (quantity: number) => void
   itemPrice: number
   onItemPriceChange: (price: number) => void
   /** per_order_limit 下同商品还可增加的件数；无每单上限时为 null */
@@ -1543,10 +1514,8 @@ function UnifiedProductRow({
   onToggleOpened: (opened: boolean) => void
   onChangeSets: (sets: number) => void
   onToggleMember: (member: string, setIndex: number, included: boolean) => void
-  onToggleClaim: (key: string) => void
 }) {
   const setIndexes = Array.from({ length: plan.sets }, (_, index) => index)
-  const claimedCount = positions.filter((position) => claims[bundlePositionKey(product.id, position.member, position.setIndex)]).length
   const price = riderPrice ?? itemPrice
   /** 当前所选平台无该商品报价时明确标注；官网参考价单独显示 */
   const noPlatformOffer = platformSelected && !offerProduct
@@ -1602,29 +1571,7 @@ function UnifiedProductRow({
       {/* 按件选购区（勾选开放后展示；车员开放件数输入已移除，勾选即开放） */}
       {picked && (
         <div className="mt-3 space-y-2">
-          {/* WELCOME 实验：指定款成员单选（车员与车主共用同一选择器） */}
-          {welcomeExperiment && verified.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-ink">指定款成员</span>
-              {verified.map((member) => (
-                <button
-                  key={member}
-                  type="button"
-                  onClick={() => onHeldMemberChange(member)}
-                  aria-pressed={heldMember === member}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/30 ${
-                    heldMember === member
-                      ? 'border-sage bg-sageSoft text-primaryDark'
-                      : 'border-linen bg-white text-muted hover:border-sage/40 hover:text-ink'
-                  }`}
-                >
-                  {member}
-                </button>
-              ))}
-              <span className="text-[11px] text-muted">车员上车时也按同一名单选一个成员、占一件</span>
-            </div>
-          )}
-          {/* D22：step1 不再在行内让车主填自购数量；车主认领统一放到 step2，与车员认领同一界面 */}
+          {/* D24：step1 不再在行内选成员/填自购件数；车主认领统一放到 step2 */}
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-[11px] text-muted">车员价：{riderPrice === null ? '缺失，待补价' : money(riderPrice)} · 车主认领请到第二步</span>
           </div>
@@ -1738,32 +1685,7 @@ function UnifiedProductRow({
             </table>
           </div>
 
-          <div className="mt-4 rounded-xl border border-linen bg-white p-3">
-            <p className="text-xs font-bold text-ink">车主自留位置（已选 {claimedCount} / {positions.length}）</p>
-            <p className="mt-1 text-[11px] text-muted">自留位置不产生模拟付款，确认后直接占位并参与运费分摊。</p>
-            {positions.length ? (
-              <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                {positions.map((position) => {
-                  const key = bundlePositionKey(product.id, position.member, position.setIndex)
-                  return (
-                    <label key={key} className="flex items-center gap-2 rounded-lg bg-cream px-2.5 py-1.5 text-[11px] text-ink">
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-sage/40 text-sageDeep focus:ring-2 focus:ring-sage/30"
-                        checked={Boolean(claims[key])}
-                        onChange={() => onToggleClaim(key)}
-                        aria-label={`自留 第${position.setIndex + 1}套 ${position.member}`}
-                      />
-                      <span>第{position.setIndex + 1}套 · {position.member}</span>
-                      <span className="ml-auto flex-none text-muted">{money(memberPriceOf(product, position.member))}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="mt-2 text-[11px] text-muted">还没有勾选任何成员位置。</p>
-            )}
-          </div>
+          {/* D24：车主凑套位置认领已移到第二步认领页；此处只保留凑套配置（开关/套数/阵容编辑） */}
         </>
       )}
     </div>

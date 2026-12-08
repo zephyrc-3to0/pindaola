@@ -1,5 +1,33 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·D24：第一步删全部自购入口，车主购买只在第二步）
+
+- **本轮基线**：`4845caf`（D23 包裹口径按构成估算）。
+- **简报**：`Trae修复简报-开车页功能切分-2026-12-08.md`。
+- **改动**：
+  - [CreatePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx)：第一步删自购入口 + step2 增加凑套位置认领
+  - [ia.flow.test.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/tests/ia.flow.test.ts)：断言更新
+- **第一步删除**：
+  1. 第 03 节「车主优先自购」Card 整体删除；
+  2. UnifiedProductRow 行内「指定款成员」单选按钮组；
+  3. UnifiedProductRow 行内「车主自购件数」输入框（D22 已删，本轮彻底清理 props）；
+  4. UnifiedProductRow 行内凑套位置「车主自留位置」勾选区。
+- **第二步保留/新增**：
+  1. 多成员分条认领（JENO×2、HAECHAN×1 分条显示）；
+  2. 凑套位置认领区（bundleOk 商品位置勾选，计入限购与整车余量）；
+  3. 两出口：「认领完成并上架（N 件）」/「本车我不自购」。
+- **清理**：UnifiedProductRow 签名删除 heldMember/onHeldMemberChange/heldQuantity/onHeldQuantityChange/claims/onToggleClaim props。
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+- **浏览器走查**（dev @5174，VITE_API_BASE=http://47.110.75.208:8000）**10/10 全 PASS**：
+  - 第一步无成员单选/无自购件数/无凑套自留勾选 ✅
+  - 第一步无第 03 节 Card ✅
+  - 第二步多成员分条认领（CAKE DOLL JENO×2、HAECHAN×1）✅
+  - 四平台明信片价 ¥38/¥37/¥39/¥40 ✅
+  - YETI 预拼 20 → ¥83 ✅
+  - 认领完成并上架成功跳转详情页 ✅
+  - 车员视角 PHOTO SET 选 RENJUN 认领 1 件成功 ✅
+  - Console 无红色 error ✅
+
 ## 当前状态（2026-12-08 收尾·D23：包裹口径按构成估算 + 车员侧走查）
 
 - **本轮基线**：`3e6d60f`（D22 两步发车）。
