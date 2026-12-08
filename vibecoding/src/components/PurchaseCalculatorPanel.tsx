@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button, Card } from '../components/UI'
 import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
-import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
+import { calculateRecommendations, summarizeConclusion, sameProductKey, type CalculatorLine } from '../lib/purchaseCalculator'
 import { parseNaturalLanguage, explainCalculations, type ExperienceRef } from '../lib/nluApi'
 import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
@@ -41,12 +41,17 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
         const result = await parseNaturalLanguage(nlText, eventId)
         // 模型结果同样过歧义别名表（不静默选一）
         const ambiguity = detectAmbiguity(nlText, products)
-        const parsedLines: CalculatorLine[] = result.lines.map((l) => ({
-          productId: l.product_key,
-          quantity: l.quantity,
-          member: l.member ?? undefined,
-          ...(ambiguity ? { ambiguousCandidates: ambiguity } : {}),
-        }))
+        // key 归一化：后端 NL 返回裸尾号（如 29741），统一映射为官方目录全键，
+        // 使下游报价匹配/名称查找/成员判定自洽；映射不到保留原值兜底。
+        const parsedLines: CalculatorLine[] = result.lines.map((l) => {
+          const fullKey = products.find((p) => sameProductKey(p.id, l.product_key))?.id ?? l.product_key
+          return {
+            productId: fullKey,
+            quantity: l.quantity,
+            member: l.member ?? undefined,
+            ...(ambiguity ? { ambiguousCandidates: ambiguity } : {}),
+          }
+        })
         setLines(parsedLines)
         setNlPreference(result.preference ?? null)
         setNlNote(`${result.note} · 来源：模型解析${result.preference ? ` · 偏好：${result.preference}` : ''}`)
@@ -105,12 +110,14 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
     }
   }, [eventId])
 
-  const productNameOf = (productId: string) => products.find((p) => p.id === productId)?.name ?? productId
+  // key 归一化匹配：官方目录 p.id 是全键，NL 解析可能返回裸尾号
+  const productById = (productId: string) => products.find((p) => sameProductKey(p.id, productId))
+  const productNameOf = (productId: string) => productById(productId)?.name ?? productId
   // 问题1：K4 韩币满赠取官方目录 officialPriceKrw
-  const krwOf = (productId: string) => products.find((p) => p.id === productId)?.officialPriceKrw ?? null
+  const krwOf = (productId: string) => productById(productId)?.officialPriceKrw ?? null
   // 问题2：随机判定取官方目录 randomAttribute
   const isRandomProduct = (productId: string) => {
-    const attr = products.find((p) => p.id === productId)?.randomAttribute
+    const attr = productById(productId)?.randomAttribute
     return Boolean(attr && /随机|RANDOM/i.test(attr))
   }
 
@@ -241,7 +248,7 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
               <p className="mt-4 text-xs font-semibold text-ink">购买清单：</p>
               <ul className="mt-2 space-y-1.5">
                 {lines.map((line) => {
-                  const product = products.find((p) => p.id === line.productId)
+                  const product = products.find((p) => sameProductKey(p.id, line.productId))
                   const candidates = (line as { ambiguousCandidates?: Array<{ productId: string; name: string }> }).ambiguousCandidates
                   return (
                     <li key={line.productId} className="flex items-center gap-2 text-xs">
