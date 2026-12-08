@@ -29,10 +29,15 @@
   - `_model_explain` max_tokens 300→1200（Qwen 思考型模型思考 token 吃满 300 导致正文过短恒回退模板）
   - except + 正文过短分支加 `[nlu_explain]` 日志（异常类型/信息/原文前80字），不再静默
   - 注：首次误落 main（910980e，内容相同），已 cherry-pick 到 debug-create-page=87bfc01，main 未 reset
+- **模型返回「[1]」修复**：`4265e8e`（已 push）— 修复简报二：
+  - 日志实锤模型把编号 prompt 理解成引用只回「[1]」（len=3），token 额度已不是问题
+  - EXPLAIN_SYSTEM_PROMPT 去编号清单改纯段落，明确「直接输出一两句连贯中文，不要编号/引用标记/列表」
+  - 抽 `_call` 闭包，正文过短（<10）用更直白 user_text 重试一次，仍短回退模板留日志
+  - 注：首次误落 main（1c429f8，内容相同），已 cherry-pick 到 debug-create-page=4265e8e
 - **遗留**：
-  1. 模型解释标注验收（验收1「标注模型解释」）待服务器部署 87bfc01 后复核（Muse 在线复测 source=model）。
-  2. debug-create-page 已全部 push（62d781c..87bfc01），等柔部署 + Muse 在线验收。
-  3. main 多了误落提交 910980e（与 87bfc01 同内容），等柔决定是否合并回 main 演示基线。
+  1. 模型解释标注验收（验收1「标注模型解释」）待服务器部署 4265e8e 后复核（Muse 在线复测 source=model、解释=模板结论句+模型取舍补充）。
+  2. debug-create-page 已全部 push（62d781c..4265e8e），等柔部署 + Muse 在线验收。
+  3. main 多了两个误落提交（910980e / 1c429f8，内容与 87bfc01 / 4265e8e 相同），等柔决定是否合并回 main 演示基线。
 
 ## 当前状态（2026-12-08 收尾·M2 模型通道 + 歧义确认）
 
