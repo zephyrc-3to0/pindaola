@@ -1,5 +1,41 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·M2 补项：三级回退解析）
+
+- **本轮基线**：`0c63039`（M2 自然语言层）。
+- **简报**：`Trae修复简报-自然语言层补项-2026-12-08.md`（增补段）。
+- **三级回退**：①后端模型通道（实时）→ ②前端规则解析（Pages/离线）→ ③手动清单。
+- **新增**：[frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts) — 别名按真实目录尾号（29725~29752）映射，覆盖 28 件全量中文别名。
+- **改动**：[PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx) — 三级回退 handleNlParse，标注 parse_source（模型解析/本地规则解析），按钮「解析购买需求」。
+- **浏览器走查**（dev @5181，未连后端模拟 Pages 混合内容）**五条样例全 PASS**：
+  - ①主案例 PHOTO SET×3（楷灿）+ INVITATION KIT×1 → YETI v3 ¥301（达档）< 艾肯 v2 ¥307（差 ¥97）✅
+  - ②随机卡A二十张 → RANDOM TRADING CARD A ver.×20 ✅
+  - ③JENO 蛋糕娃娃×2 → CAKE DOLL×2（JENO）✅
+  - ④小卡册×2 + 随机卡B×1 → POCKET BAG×2 + RANDOM B×1 ✅
+  - ⑤40CM 娃娃 + 帽子 → 40CM DOLL×1 + BALL CAP×1 ✅
+  - 标注「来源：本地规则解析」✅；Console 无红字 ✅
+- **解释生成顺延下一轮**（GPT 意见采纳一半）。
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+
+## 当前状态（2026-12-08 收尾·M2：自然语言理解层）
+
+- **本轮基线**：`ba15e25`（路径 C 快照进 Pages）。
+- **简报**：`Trae简报-自然语言理解层-2026-12-08.md`。
+- **后端提交**：`5670431` — [nlu_api.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/nlu_api.py)
+  - POST /api/public/nlu/parse：规则解析（中文量词/成员/偏好），单 IP 限流 20/分钟，密钥不外露
+  - 三条样例冒烟：①主案例句 PHOTO×3+INVITATION×1（楷灿、最低价）✅ ②随机卡A×20 ✅ ③带成员句 ✅
+- **前端提交**：待提交 —
+  - [nluApi.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/nluApi.ts)：客户端
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：自然语言输入框 + AI 解析按钮 + 可编辑清单
+- **浏览器走查**（dev @5180，VITE_API_BASE=http://47.110.75.208:8000）**全 PASS**：
+  - 输入框 + AI 解析按钮出现 ✅
+  - 解析失败（远端 404）显示「解析失败，可继续用手动清单」不白屏（验收第4条）✅
+  - 手动 PHOTO SET×3+INVITATION×1 → YETI v3 ¥301（达档）< 艾肯 v2 ¥307（差 ¥97）✅
+  - 改件数 PHOTO 3→6 → YETI ¥481 / 艾肯 ¥493 实时重算 ✅
+  - Console 无红色 error ✅
+- **注意**：远端后端尚未部署新 NLU 端点（404），待 Muse 部署后三条样例走查截图复核。
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+
 ## 当前状态（2026-12-08 收尾·路径 C：已发布目录+平台报价快照进 Pages）
 
 - **本轮基线**：`73491a3`（计算器补项二）。

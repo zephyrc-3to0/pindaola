@@ -1,0 +1,164 @@
+/**
+ * M2 自然语言理解层 · 前端规则解析器（Pages 环境回退通道）。
+ *
+ * 三级回退：①后端模型通道（实时环境）→ ②前端规则解析（Pages/离线）→ ③手动清单。
+ * 别名按「官方商品尾号」（official_product_id 末段，如 29737）映射到前端 EventProduct.id。
+ * 词典覆盖 WELCOME 28 件全量的常用中文名与官方英文名。
+ */
+import type { EventProduct } from '../types'
+
+export interface FrontendParsedLine {
+  productId: string
+  quantity: number
+  member?: string
+}
+
+export interface FrontendParseResult {
+  lines: FrontendParsedLine[]
+  preference?: string | null
+  budgetCap?: number | null
+  parseSource: 'rule'
+  note: string
+}
+
+const CN_NUM: Record<string, number> = {
+  零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5,
+  六: 6, 七: 7, 八: 8, 九: 9, 十: 10,
+}
+
+const MEMBERS = ['RENJUN', '仁俊', 'JENO', '诺诺', 'HAECHAN', '楷灿', 'JAEMIN', '渽民',
+  'CHENLE', '辰乐', 'JISUNG', '志晟', 'MARK', '李马克', 'DOYOUNG', '道英', 'JAEHYUN', '在玹',
+  'YUTA', '悠太', 'TAEIL', '泰一', 'JOHNNY', '徐英浩', 'WINWIN', '思成']
+
+const PREFERENCE_KEYWORDS: Record<string, string[]> = {
+  最低价: ['预算低', '便宜', '最省', '少花钱', '尽量低', '预算尽量低', '划算'],
+  凑满赠: ['满赠', '拿到满赠', '满赠卡', '赠品', '拿赠品'],
+  买齐优先: ['买齐', '凑齐', '都要', '全部都'],
+}
+
+/** 中文别名 → 官方商品尾号（与真实目录 official_product_id 一致）。 */
+const ALIAS_TO_TAIL: Record<string, string> = {
+  '明信片': '29725', 'POSTCARD': '29725', 'POSTCARD SET': '29725', 'HOLOGRAM': '29725',
+  '照片套装': '29726', '照片': '29726', 'PHOTO SET': '29726', 'PHOTO': '29726',
+  '随机卡A': '29727', '随机卡 A': '29727', '随机卡a': '29727', 'RANDOM A': '29727', 'RANDOM TRADING CARD A': '29727',
+  '随机卡B': '29728', '随机卡 B': '29728', '随机卡b': '29728', 'RANDOM B': '29728', 'RANDOM TRADING CARD B': '29728',
+  '邀请函套装': '29729', '邀请函': '29729', 'INVITATION KIT': '29729',
+  '手机壳': '29730', 'PHONE CASE': '29730',
+  '磁吸': '29731', 'GRIPTOK': '29731', 'MAGNETIC': '29731',
+  '化妆包': '29732', 'POUCH': '29732',
+  '羽绒服': '29733', 'PUFFER': '29733', '外套': '29733',
+  '卫衣': '29734', 'HOODIE': '29734', 'ZIP-UP': '29734',
+  '长袖': '29735', 'LONG SLEEVE': '29735',
+  '帽子': '29736', 'BALL CAP': '29736', 'CAP': '29736',
+  '包': '29737', '袋子': '29737', 'BAG': '29737',
+  '小卡册': '29738', '卡册': '29738', 'POCKET': '29738', 'POCKET BAG': '29738', 'PHOTOBOOK': '29738',
+  '立体贴纸': '29739', 'STICKER': '29739', '3D STICKER': '29739',
+  '好运玩偶': '29740', 'GOOD LUCK DOLL': '29740',
+  '40CM玩偶': '29741', '40CM DOLL': '29741', '40厘米玩偶': '29741', '40cm玩偶': '29741',
+  '40CM娃娃': '29741', '40cm娃娃': '29741', '40厘米娃娃': '29741',
+  '40CM 娃娃': '29741', '40cm 娃娃': '29741', '40厘米 娃娃': '29741',
+  '玩偶帽': '29742', 'DOLL HAT': '29742',
+  '揭面人偶': '29743', 'PEEK-UP FIGURE': '29743', 'FIGURE': '29743',
+  '压力球': '29744', 'STRESS BALL': '29744', '球': '29744',
+  '手套': '29745', 'GLOVES': '29745', 'GLOVES SET': '29745',
+  '10CM玩偶': '29746', '10CM DOLL': '29746',
+  '蛋糕玩偶': '29747', '蛋糕娃娃': '29747', 'CAKE DOLL': '29747',
+  '随机徽章': '29748', 'RANDOM DOLL BADGE': '29748',
+  '随机 tin 盒钥匙扣': '29749', 'RANDOM TIN': '29749',
+  'MALANG钥匙扣': '29750', 'MALANG KEYRING': '29750',
+  '随机迷你钥匙扣': '29751', 'RANDOM MINI': '29751',
+  '随机种子钥匙扣': '29752', 'RANDOM SEED': '29752',
+}
+
+function toInt(token: string): number | null {
+  const t = token.trim()
+  if (/^\d+$/.test(t)) return parseInt(t, 10)
+  if (t in CN_NUM) return CN_NUM[t]
+  const m1 = t.match(/^十([一二两三四五六七八九])?$/)
+  if (m1) return 10 + (m1[1] ? CN_NUM[m1[1]] : 0)
+  const m2 = t.match(/^([一二两三四五六七八九])十$/)
+  if (m2) return CN_NUM[m2[1]] * 10
+  return null
+}
+
+/** 从商品 id（product_key，形如 m.smtownandstore.com|29737）取尾号。 */
+function tailOf(productId: string): string {
+  const parts = productId.split('|')
+  return parts[parts.length - 1] ?? productId
+}
+
+/** 在文本中找所有命中的别名，返回 [{tail, aliasLen}]。 */
+function detectAllProducts(text: string): Array<{ tail: string; aliasLen: number }> {
+  const found: Array<{ tail: string; aliasLen: number }> = []
+  const lower = text.toLowerCase()
+  for (const [alias, tail] of Object.entries(ALIAS_TO_TAIL)) {
+    if (lower.includes(alias.toLowerCase())) {
+      found.push({ tail, aliasLen: alias.length })
+    }
+  }
+  // 按别名长度降序，避免短别名（如「包」）抢长别名（如「小卡册」）
+  found.sort((a, b) => b.aliasLen - a.aliasLen)
+  return found
+}
+
+function detectQuantity(chunk: string): number {
+  const m = chunk.match(/(\d+|[一二两三四五六七八九十]+)\s*(件|张|套|个|本|盒|顶|册|包)/)
+  if (m) {
+    const q = toInt(m[1])
+    if (q) return q
+  }
+  return 1
+}
+
+function detectMember(text: string): string | undefined {
+  for (const m of MEMBERS) if (text.includes(m)) return m
+  return undefined
+}
+
+function detectPreference(text: string): string | undefined {
+  for (const [pref, keywords] of Object.entries(PREFERENCE_KEYWORDS)) {
+    for (const kw of keywords) if (text.includes(kw)) return pref
+  }
+  return undefined
+}
+
+function detectBudget(text: string): number | undefined {
+  const m = text.match(/预算[^\d]*(\d+)/)
+  return m ? parseFloat(m[1]) : undefined
+}
+
+/** 前端规则解析主入口。products 为已发布目录商品列表。 */
+export function parseTextFrontend(text: string, products: EventProduct[]): FrontendParseResult {
+  // 建 tail → productId 映射
+  const tailToId = new Map<string, string>()
+  for (const p of products) {
+    tailToId.set(tailOf(p.id), p.id)
+  }
+
+  const lines: FrontendParsedLine[] = []
+  const members = detectMember(text)
+  const preference = detectPreference(text)
+  const budgetCap = detectBudget(text)
+
+  // 按「和/与/、」分句，逐句找商品与数量
+  const chunks = text.split(/[和与、,，;；]/)
+  for (const chunk of chunks) {
+    const found = detectAllProducts(chunk)
+    if (found.length === 0) continue
+    const tail = found[0].tail
+    const productId = tailToId.get(tail)
+    if (!productId) continue
+    const qty = detectQuantity(chunk)
+    const existing = lines.find((l) => l.productId === productId)
+    if (existing) {
+      if (members && !existing.member) existing.member = members
+    } else {
+      lines.push({ productId, quantity: qty, member: members })
+    }
+  }
+
+  const note = lines.length > 0
+    ? '本地规则解析（Pages 环境），结果可编辑，确认后再计算'
+    : '未识别到商品，请改用手动清单或换一种说法'
+  return { lines, preference, budgetCap, parseSource: 'rule', note }
+}
