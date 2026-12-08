@@ -577,7 +577,7 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
 
     def _call(text: str) -> Optional[str]:
         try:
-            resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=text, images=[], max_tokens=1200)
+            resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=text, images=[], max_tokens=1200, json_mode=False)
         except ModelCallError as e:
             print(f"[nlu_explain] 模型调用失败（ModelCallError）: {type(e).__name__}: {e}", flush=True)
             return None
