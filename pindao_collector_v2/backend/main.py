@@ -106,6 +106,9 @@ def create_app() -> FastAPI:
     app.include_router(create_platform_public_router())
     # M1.4：平台报价管理员发布接口
     app.include_router(create_platform_admin_router())
+    # M2：自然语言理解层（公开解析端点，限流）
+    from .nlu_api import create_nlu_router
+    app.include_router(create_nlu_router())
 
     # ------------------------------------------------------------------
     @app.get("/health", response_model=HealthResponse, tags=["meta"])
