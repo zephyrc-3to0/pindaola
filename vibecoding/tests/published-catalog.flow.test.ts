@@ -427,5 +427,58 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
   check('claimableMembersOf: 空 randomAttribute → 返回 shownVariants 供单选', claimableMembersOf(empty.data, empty.product).length === 1)
 }
 
+// --- M2 解释轮：本地模板解释 + 经验库标签检索（Pages 回退口径） ---
+{
+  const { buildTemplateExplain, deriveContextTags, matchExperiments } = await import('../src/lib/explainBuilder')
+  const { calculateRecommendations } = await import('../src/lib/purchaseCalculator')
+
+  // 主案例报价（与线上快照一致口径）：PHOTO×3 + INVITATION×1
+  const calcs = calculateRecommendations(
+    [
+      { productId: '29726', quantity: 3 },
+      { productId: '29729', quantity: 1 },
+    ],
+    [
+      {
+        platform_code: 'YETI', platform_name: 'YETI', offer_version: 3,
+        shipping: { base_amount: 26, per_unit: 3, unit: 'per_order' } as never,
+        gift_rule: { basis: 'order_rmb_price', threshold_amount: 250 } as never,
+        products: [
+          { product_key: '29726', group_price: { amount: 57 }, per_order_limit: null, per_parcel_limit: null, limit_scope: null } as never,
+          { product_key: '29729', group_price: { amount: 95 }, per_order_limit: null, per_parcel_limit: null, limit_scope: null } as never,
+        ],
+      } as never,
+      {
+        platform_code: 'AIKEN', platform_name: '艾肯', offer_version: 2,
+        shipping: { base_amount: 44, per_unit: 0, unit: 'per_order' } as never,
+        gift_rule: { basis: 'order_rmb_price', threshold_amount: 360 } as never,
+        products: [
+          { product_key: '29726', group_price: { amount: 56 }, per_order_limit: null, per_parcel_limit: null, limit_scope: null } as never,
+          { product_key: '29729', group_price: { amount: 95 }, per_order_limit: null, per_parcel_limit: null, limit_scope: null } as never,
+        ],
+      } as never,
+    ],
+    (pid) => (pid === '29726' ? 'PHOTO SET' : 'INVITATION KIT'),
+  )
+
+  const explainText = buildTemplateExplain(calcs, null)
+  check('模板解释含 YETI 合计 ¥301', explainText.includes('YETI') && explainText.includes('¥301'))
+  check('模板解释含艾肯 ¥307', explainText.includes('¥307'))
+  check('模板解释含满赠差 ¥97', explainText.includes('¥97'))
+  check('模板解释无「最优/保证」表述', !/最优|保证/.test(explainText))
+
+  const tags = deriveContextTags(calcs)
+  check('主案例情境标签含平台选择与满赠', tags.includes('平台选择') && tags.includes('满赠'))
+
+  const library = [
+    { id: 'C01', tags: ['满赠', '平台选择'], condition: '商品款卡在满赠门槛附近', strategy: '优先凑到达档平台', reason: '满赠品价值通常高于补差', source: '经验库素材 C01', credibility: '中' },
+    { id: 'C02', tags: ['随机', '凑套'], condition: '买随机卡想凑成套', strategy: '同平台同版本凑套', reason: '跨平台随机池独立', source: '经验库素材 C02', credibility: '高' },
+  ]
+  check('满赠情境命中 C01', matchExperiments(library, ['满赠'])[0]?.id === 'C01')
+  check('随机情境命中 C02 且不串满赠', matchExperiments(library, ['随机'])[0]?.id === 'C02')
+  check('低可信案例返回参考语气', matchExperiments(library, ['满赠'])[0]?.tone === '参考')
+  check('无相关标签返回空（不编造）', matchExperiments(library, ['限购']).length === 0)
+}
+
 console.log(`\n${checks - failures}/${checks} 项通过`)
 if (failures) process.exit(1)
