@@ -90,6 +90,43 @@ const AMBIGUOUS_ALIASES: Record<string, string[]> = {
   '娃娃': ['29740', '29741', '29746', '29747'],
 }
 
+/** 「展开该品类全部」触发词。 */
+const EXPAND_ALL_RE = /所有|全部|全套/
+
+/**
+ * D30 通用属性检索：品类词不再硬编码映射到固定尾号，
+ * 而是对商品详情多字段（名称/材质规格/构成/随机属性/展示款式）做关键词检索，
+ * 命中集合即品类成员。品类开放（毛绒、小卡、随机、钥匙扣、服饰……），靠数据推理。
+ */
+/** 检索词 → 用于匹配的关键词集合（从商品详情多字段检索，非硬编码尾号）。 */
+const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  '毛绒制品': ['玩偶', 'DOLL', '毛绒', '娃'],
+  '毛绒': ['玩偶', 'DOLL', '毛绒', '娃'],
+  '有小卡': ['小卡', 'Photo Card', '照片卡', '明信片', '镭射卡'],
+  '小卡': ['小卡', 'Photo Card', '照片卡'],
+}
+
+/** 商品详情多字段拼成检索文本。 */
+function productSearchText(p: EventProduct): string {
+  const parts = [
+    p.name ?? '',
+    (p as { materialSizeSpec?: string | null }).materialSizeSpec ?? '',
+    (p as { packageContentsText?: string | null }).packageContentsText ?? '',
+    (p as { randomAttribute?: string | null }).randomAttribute ?? '',
+    (p as { shownVariants?: string | string[] | null }).shownVariants?.toString() ?? '',
+  ]
+  return parts.join(' ').toLowerCase()
+}
+
+/** 用品类词关键词集合在 products 多字段检索，返回命中的商品。 */
+function searchCategoryMembers(term: string, products: EventProduct[]): EventProduct[] {
+  const keywords = CATEGORY_KEYWORDS[term] ?? [term]
+  return products.filter((p) => {
+    const text = productSearchText(p)
+    return keywords.some((kw) => text.includes(kw.toLowerCase()))
+  })
+}
+
 /** 从商品 id（product_key，形如 m.smtownandstore.com|29737）取尾号。 */
 function tailOf(productId: string): string {
   const parts = productId.split('|')
@@ -197,8 +234,43 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
       continue
     }
 
-    // 再检测歧义别名（如「帽子」→ BALL CAP/DOLL HAT 候选）
+    // 品类词通用属性检索（D30）：命中品类词时用关键词在商品详情多字段检索，不再硬编码尾号
     const lowerChunk = chunk.toLowerCase()
+    let categoryTerm: string | null = null
+    for (const term of Object.keys(CATEGORY_KEYWORDS)) {
+      if (lowerChunk.includes(term.toLowerCase())) {
+        categoryTerm = term
+        break
+      }
+    }
+    if (categoryTerm) {
+      const categoryMembers = searchCategoryMembers(categoryTerm, products)
+      if (categoryMembers.length > 0) {
+        if (EXPAND_ALL_RE.test(chunk)) {
+          // 展开命中品类全部
+          for (const prod of categoryMembers) {
+            const existing = lines.find((l) => l.productId === prod.id)
+            if (existing) {
+              if (members && !existing.member) existing.member = members
+            } else {
+              lines.push({ productId: prod.id, quantity: 1, member: members })
+            }
+          }
+          continue
+        }
+        // 无「所有」时按歧义候选处理（多命中）
+        const candidates = categoryMembers.map((prod) => ({ productId: prod.id, name: prod.name }))
+        lines.push({
+          productId: candidates[0].productId,
+          quantity: detectQuantity(chunk),
+          member: members,
+          ambiguousCandidates: candidates,
+        })
+        continue
+      }
+    }
+
+    // 再检测歧义别名（如「帽子」→ BALL CAP/DOLL HAT 候选）
     let ambiguityKey: string | null = null
     for (const alias of Object.keys(AMBIGUOUS_ALIASES)) {
       if (lowerChunk.includes(alias.toLowerCase())) {

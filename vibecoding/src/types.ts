@@ -650,6 +650,8 @@ export interface EventProduct {
   officialProductId?: string | null
   /** 套装组成及数量 */
   packageContents?: Array<{ item: string; quantity: number }> | null
+  /** D30 知识库：套装构成文本（字符串，供品类关键词检索） */
+  packageContentsText?: string | null
   /** 官方展示款式 */
   shownVariants?: string | string[] | null
   /** 已确认的随机属性 */

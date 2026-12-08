@@ -20,7 +20,8 @@
     "test:retired": "esbuild tests/retired-seed.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/retired-seed.cjs --log-level=warning && node .tmp-test/retired-seed.cjs",
     "test:chat-sync": "esbuild tests/chat-sync.flow.test.ts --bundle --platform=node --format=cjs --jsx=automatic --outfile=.tmp-test/chat-sync.cjs --log-level=warning && node .tmp-test/chat-sync.cjs",
     "test:published": "esbuild tests/published-catalog.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/published-catalog.mjs --log-level=warning && node .tmp-test/published-catalog.mjs",
-    "test:all": "npm test && npm run test:reputation && npm run test:share && npm run test:v2 && npm run test:ia && npm run test:render && npm run test:incremental && npm run test:group && npm run test:bundle && npm run test:proof && npm run test:retired && npm run test:chat-sync && npm run test:published"
+    "test:nlu": "esbuild tests/frontend-nlu.flow.test.ts --bundle --platform=node --format=esm --outfile=.tmp-test/nlu.mjs --log-level=warning && node .tmp-test/nlu.mjs",
+    "test:all": "npm test && npm run test:reputation && npm run test:share && npm run test:v2 && npm run test:ia && npm run test:render && npm run test:incremental && npm run test:group && npm run test:bundle && npm run test:proof && npm run test:retired && npm run test:chat-sync && npm run test:published && npm run test:nlu"
   },
   "dependencies": {
     "react": "^18.3.1",

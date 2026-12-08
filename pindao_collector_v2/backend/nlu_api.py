@@ -294,8 +294,57 @@ member 只填用户明确指定成员的那件商品，其余商品 member 为 n
 只输出 JSON，不要解释。{PRODUCT_CATALOG_PROMPT}"""
 
 
-def _model_parse(text: str) -> Optional[ParseResponse]:
-    """调 ModelScope 文本模型解析；失败/超时/校验不过返回 None（回退规则）。"""
+# ---------------------------------------------------------------------------
+# D30 事件级商品知识库：把已发布商品详情作为模型推理的知识库
+# ---------------------------------------------------------------------------
+def get_event_product_knowledge(
+    products: list[dict],
+    query: Optional[str] = None,
+) -> list[dict]:
+    """事件级商品详情知识集（按 event_id 隔离，调用方已按 event 过滤）。
+    返回每件商品的知识库字段：product_key / name / material_size_spec /
+    package_contents / shown_variants / random_attribute。
+    当前实现=全量返回；query 预留——规模触发时内部切换为活动内检索（关键词+向量），
+    调用方不变。禁止跨活动取数（由调用方保证 event 隔离）。"""
+    fields = ("product_key", "name", "material_size_spec",
+              "package_contents", "shown_variants", "random_attribute")
+    knowledge: list[dict] = []
+    for p in products:
+        item = {k: p.get(k) for k in fields}
+        knowledge.append(item)
+    if query:
+        # 预留：当前规模（≤28 件）全量注入；规模触发时按 query 在活动内检索裁剪。
+        pass
+    return knowledge
+
+
+def build_catalog_prompt(knowledge: list[dict]) -> str:
+    """把结构化商品详情渲染为模型 prompt 的知识库段（开放品类推理，不靠枚举规则）。"""
+    lines = ["官方商品知识库（product_key 为官方编号，模型据此推理品类，如毛绒=玩偶形态含娃帽/毛绒徽章；有小卡=构成含 Photo Card）："]
+    for p in knowledge:
+        key = p.get("product_key") or ""
+        name = p.get("name") or ""
+        mat = p.get("material_size_spec") or ""
+        pkg = p.get("package_contents") or ""
+        var = p.get("shown_variants") or ""
+        rand = p.get("random_attribute") or ""
+        seg = f"{key} {name}"
+        detail = "；".join(x for x in (
+            f"材质/规格:{mat}" if mat else "",
+            f"构成:{pkg}" if pkg else "",
+            f"展示款式:{var}" if var else "",
+            f"随机属性:{rand}" if rand else "",
+        ) if x)
+        if detail:
+            seg += f"（{detail}）"
+        lines.append(seg)
+    return "\n".join(lines)
+
+
+def _model_parse(text: str, knowledge: Optional[list[dict]] = None) -> Optional[ParseResponse]:
+    """调 ModelScope 文本模型解析；失败/超时/校验不过返回 None（回退规则）。
+    knowledge 为事件级商品知识库（D30）；非空时 prompt 用结构化详情替代硬编码目录，
+    让模型据材质/构成/随机属性推理开放品类。"""
     try:
         from pindao_parser.model_client import get_model_client, ModelCallError, ModelNotConfigured
     except ImportError:
@@ -304,8 +353,19 @@ def _model_parse(text: str) -> Optional[ParseResponse]:
         client = get_model_client()
     except ModelNotConfigured:
         return None
+    system_prompt = SYSTEM_PROMPT
+    if knowledge:
+        catalog = build_catalog_prompt(knowledge)
+        system_prompt = (
+            "你是追星周边拼车助手的购买需求解析器。根据用户一句话需求，输出 JSON："
+            '{"lines":[{"product_key":"官方编号如29726","quantity":正整数,"member":"成员名或null"}],"preference":"最低价/凑满赠/买齐优先/null","budget_cap":数字或null}\n'
+            "member 只填用户明确指定成员的那件商品，其余商品 member 为 null。\n"
+            "品类是开放的（毛绒、小卡、随机、钥匙扣、服饰……），据知识库材质/构成/随机属性推理，不靠枚举。\n"
+            "「所有/全部」展开命中的整个品类集合。只输出 JSON，不要解释。\n"
+            f"{catalog}\n成员名单（中文名->官方码）：仁俊/黄仁俊=RENJUN，诺诺/帝努=JENO，楷灿/李楷灿=HAECHAN，渽民=JAEMIN，辰乐=CHENLE，志晟=JISUNG"
+        )
     try:
-        resp = client.complete(system=SYSTEM_PROMPT, user_text=text, images=[], max_tokens=800)
+        resp = client.complete(system=system_prompt, user_text=text, images=[], max_tokens=800)
     except ModelCallError:
         return None
     except Exception:
@@ -727,14 +787,62 @@ def _match_experiences(tags: list[str], limit: int = 2) -> list[ExperienceRef]:
     return refs
 
 
+def _event_knowledge_from_request(event_id: Optional[str], request: Request) -> Optional[list[dict]]:
+    """按 event_id 从已发布目录取商品详情知识库（D30）。DB 不可用/事件未发布返回 None。
+    严格按 event_id 隔离——只查该 review_task 下的 published 商品，不跨活动取数。"""
+    if not event_id:
+        return None
+    engine = getattr(request.app.state, "engine", None)
+    if engine is None:
+        return None
+    try:
+        from sqlalchemy import func, select
+        from .db import session_scope
+        from .review_models import PublishedProduct
+    except Exception:
+        return None
+    try:
+        with session_scope(engine) as s:
+            max_version = s.scalar(
+                select(func.max(PublishedProduct.version)).where(
+                    PublishedProduct.review_task_id == event_id,
+                    PublishedProduct.status == "published",
+                )
+            )
+            if not max_version:
+                return None
+            products = s.scalars(
+                select(PublishedProduct).where(
+                    PublishedProduct.review_task_id == event_id,
+                    PublishedProduct.version == max_version,
+                    PublishedProduct.status == "published",
+                )
+            ).all()
+            rows: list[dict] = []
+            for p in products:
+                payload = p.payload or {}
+                rows.append({
+                    "product_key": p.product_key,
+                    "name": payload.get("name"),
+                    "material_size_spec": payload.get("material_size_spec"),
+                    "package_contents": payload.get("package_contents"),
+                    "shown_variants": payload.get("shown_variants"),
+                    "random_attribute": payload.get("random_attribute"),
+                })
+            return get_event_product_knowledge(rows)
+    except Exception:
+        return None
+
+
 def create_nlu_router() -> APIRouter:
     router = APIRouter(prefix="/api/public/nlu", tags=["nlu"])
 
     @router.post("/parse", response_model=ParseResponse)
     def parse(req: ParseRequest, request: Request):
         _check_rate(request.client.host if request.client else "unknown")
-        # 优先模型通道，失败回退规则
-        model_result = _model_parse(req.text)
+        # 优先模型通道（注入事件级商品知识库，D30），失败回退规则
+        knowledge = _event_knowledge_from_request(req.event_id, request)
+        model_result = _model_parse(req.text, knowledge)
         if model_result is not None:
             return model_result
         return parse_text(req.text)
