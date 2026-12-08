@@ -320,107 +320,6 @@ def get_event_product_knowledge(
     return knowledge
 
 
-# ---------------------------------------------------------------------------
-# 品类完整性守卫：只对「所有/全部」类展开需求生效，程序按属性检索补全集
-# ---------------------------------------------------------------------------
-# 品类同义词扩展表：只做关键词/同义词映射，不硬编码商品 ID。品类词来自用户原话抽取。
-CATEGORY_SYNONYMS: dict[str, list[str]] = {
-    # 小卡：强证据=构成字段明确含小卡关键词；弱证据=仅名称字样（明信片/postcard 等）
-    "小卡": ["小卡", "포토카드", "photo card", "照片卡"],
-    "毛绒": ["毛绒", "玩偶", "doll", "涤纶"],
-}
-# 弱证据单线索词（仅命中不自动入清单，进待确认候选）
-WEAK_HINTS: dict[str, list[str]] = {
-    "小卡": ["明信片", "postcard", "post card", "镭射"],
-    "毛绒": ["polyester", "涤纶"],
-}
-_EXPAND_ALL_RE = re.compile(r"所有|全部|全套")
-
-
-def _extract_category_terms(text: str) -> list[str]:
-    """从用户原话抽取命中的品类词（小卡/毛绒…）。"""
-    lower = text.lower()
-    return [term for term in CATEGORY_SYNONYMS if term in lower]
-
-
-def _to_text(v) -> str:
-    """字段归一化：非字符串（list/dict）用 json.dumps 转文本，防 TypeError。"""
-    if v is None:
-        return ""
-    if isinstance(v, str):
-        return v
-    try:
-        import json as _json
-        return _json.dumps(v, ensure_ascii=False)
-    except Exception:
-        return str(v)
-
-
-def _knowledge_search_text(p: dict) -> str:
-    """知识库商品多字段拼成检索文本（名称/构成/材质/随机属性，含韩文/英文同义词）。"""
-    parts = [
-        _to_text(p.get("name")),
-        _to_text(p.get("package_contents")),
-        _to_text(p.get("material_size_spec")),
-        _to_text(p.get("random_attribute")),
-    ]
-    return " ".join(parts).lower()
-
-
-def guard_category_completeness(
-    text: str,
-    model_result: "ParseResponse",
-    knowledge: Optional[list[dict]],
-) -> "ParseResponse":
-    """「所有/全部」类展开需求的完整性守卫。
-    模型仍是品类推理主体；程序按品类关键词分级补全——强证据(构成明确含品类词/商品本体即品类)
-    自动入清单；弱证据(仅名称/材质单线索)进待确认候选。守卫整体异常兜底(绝不 500)。"""
-    try:
-        if not knowledge or not _EXPAND_ALL_RE.search(text):
-            return model_result
-        terms = _extract_category_terms(text)
-        if not terms:
-            return model_result
-        strong_kws: list[str] = []
-        weak_kws: list[str] = []
-        for t in terms:
-            strong_kws.extend(CATEGORY_SYNONYMS.get(t, [t]))
-            weak_kws.extend(WEAK_HINTS.get(t, []))
-        selected_keys = {l.product_key for l in model_result.lines}
-        added: list[ParsedLine] = []
-        pending: list[dict] = []
-        for p in knowledge:
-            key = str(p.get("product_key") or "")
-            if not key or key in selected_keys:
-                continue
-            field_text = _knowledge_search_text(p)
-            if any(kw.lower() in field_text for kw in strong_kws):
-                name = p.get("name") or key
-                added.append(ParsedLine(product_key=key, product_name=name, quantity=1, member=None))
-            elif any(kw.lower() in field_text for kw in weak_kws):
-                name = p.get("name") or key
-                pending.append({"product_key": key, "name": name})
-        new_lines = list(model_result.lines)
-        note = model_result.note or ""
-        if added:
-            new_lines += added
-            note += f"；含程序按构成补全 {len(added)} 件（可编辑删除）"
-        if pending:
-            # 弱证据进首行的待确认候选（用户确认后计价）
-            if new_lines:
-                first = new_lines[0]
-                existing = list(first.candidates or [])
-                first = first.model_copy(update={"candidates": existing + pending})
-                new_lines[0] = first
-            note += f"；{len(pending)} 件弱证据待确认候选（默认不计价）"
-        if not added and not pending:
-            return model_result
-        return model_result.model_copy(update={"lines": new_lines, "note": note})
-    except Exception:
-        # 守卫失败绝不影响主流程：返回模型原结果
-        return model_result
-
-
 def build_catalog_prompt(knowledge: list[dict]) -> str:
     """把结构化商品详情渲染为模型 prompt 的知识库段（开放品类推理，不靠枚举规则）。"""
     lines = [
@@ -956,8 +855,8 @@ def create_nlu_router() -> APIRouter:
         knowledge = _event_knowledge_from_request(req.event_id, request)
         model_result = _model_parse(req.text, knowledge)
         if model_result is not None:
-            # 「所有/全部」类展开需求加品类完整性守卫（程序属性检索补全集，不误纳 PVC 等）
-            model_result = guard_category_completeness(req.text, model_result, knowledge)
+            # 柔定：品类识别只靠模型读商品知识库推理，不加程序守卫层；
+            # 模型漏选作为已知限制，清单可编辑兜底。
             return model_result
         return parse_text(req.text)
 
