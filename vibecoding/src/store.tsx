@@ -271,7 +271,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         // 路径 C：实时失败，回退到同源快照
         console.warn('[拼到啦] 实时已发布目录加载失败，尝试快照回退:', err)
         try {
-          const res = await fetch('/published-snapshot.json')
+          const res = await fetch(`${import.meta.env.BASE_URL}published-snapshot.json`)
           if (!res.ok) throw new Error(`snapshot HTTP ${res.status}`)
           const snapshot = await res.json()
           if (cancelled) return

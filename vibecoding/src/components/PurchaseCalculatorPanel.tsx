@@ -87,7 +87,7 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
       .catch(() => {
         if (cancelled) return
         // 实时失败，回退到快照
-        fetch('/published-snapshot.json')
+        fetch(`${import.meta.env.BASE_URL}published-snapshot.json`)
           .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`snapshot HTTP ${res.status}`))))
           .then((snapshot) => {
             if (cancelled) return

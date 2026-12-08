@@ -124,7 +124,7 @@ export function matchExperiments(library: ExperienceCase[], tags: string[], limi
 /** 前端加载经验库（public/experience-library.json）；失败返回空数组。 */
 export async function loadExperienceLibrary(): Promise<ExperienceCase[]> {
   try {
-    const res = await fetch('/experience-library.json')
+    const res = await fetch(`${import.meta.env.BASE_URL}experience-library.json`)
     if (!res.ok) return []
     const data = await res.json()
     return Array.isArray(data) ? (data as ExperienceCase[]) : []
