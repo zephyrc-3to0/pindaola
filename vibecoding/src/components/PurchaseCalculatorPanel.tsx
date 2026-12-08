@@ -8,6 +8,7 @@ import { Button, Card } from '../components/UI'
 import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
 import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
+import { parseNaturalLanguage } from '../lib/nluApi'
 import { money } from '../utils'
 
 export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
@@ -16,6 +17,33 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<CalculatorLine[]>([])
   const [dataSource, setDataSource] = useState<'实时' | '快照' | '不可用'>('不可用')
+  // M2 自然语言输入
+  const [nlText, setNlText] = useState('')
+  const [nlLoading, setNlLoading] = useState(false)
+  const [nlNote, setNlNote] = useState('')
+  const [nlError, setNlError] = useState('')
+
+  const handleNlParse = async () => {
+    if (!nlText.trim()) return
+    setNlLoading(true)
+    setNlError('')
+    setNlNote('')
+    try {
+      const result = await parseNaturalLanguage(nlText, eventId)
+      // 解析结果转为可编辑清单：product_key → productId（前端目录 id 与官方键一致）
+      const parsedLines: CalculatorLine[] = result.lines.map((l) => ({
+        productId: l.product_key,
+        quantity: l.quantity,
+        member: l.member ?? undefined,
+      }))
+      setLines(parsedLines)
+      setNlNote(`${result.note}${result.preference ? ` · 偏好：${result.preference}` : ''}`)
+    } catch (err) {
+      setNlError(err instanceof Error ? `解析失败（${err.message}），可继续用手动清单` : '解析失败')
+    } finally {
+      setNlLoading(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -86,6 +114,24 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
       <p className="mt-1 text-xs leading-5 text-muted">
         输入商品与件数，逐平台计算能否买齐、预计邮费/包裹、满赠状态与差额。确定性计算，不读车次拼车价，不生成 AI 策略。
       </p>
+
+      {/* M2 自然语言理解层：一句话说需求，AI 解析为可编辑清单，确认后再计算 */}
+      <div className="mt-3 rounded-xl border border-linen bg-white p-3">
+        <p className="text-xs font-semibold text-ink">用一句话说你的需求：</p>
+        <div className="mt-2 flex gap-2">
+          <input
+            className="h-9 flex-1 rounded-lg border border-linen bg-white px-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
+            value={nlText}
+            onChange={(e) => setNlText(e.target.value)}
+            placeholder="例：我想买 3 套 PHOTO SET 和 1 个邀请函套装，PHOTO 要楷灿的，预算尽量低"
+          />
+          <Button type="button" size="sm" variant="secondary" onClick={handleNlParse} disabled={nlLoading}>
+            {nlLoading ? '解析中…' : 'AI 解析'}
+          </Button>
+        </div>
+        {nlNote && <p className="mt-2 text-[11px] text-muted">{nlNote}</p>}
+        {nlError && <p className="mt-2 text-[11px] text-red-600">{nlError}</p>}
+      </div>
 
       {loading && <p className="mt-4 text-xs text-muted">正在加载平台报价快照…</p>}
       {error && <p className="mt-4 text-xs text-red-600">平台报价加载失败：{error}</p>}
