@@ -279,9 +279,14 @@ export function CreatePage() {
       : Math.max(0, Math.min(maximum, perOrderLimit - alreadyHeld - opened - bundleOpenItems.filter((item) => item.productId === productId).length))
     setOwnerHeld((current) => {
       const index = current.findIndex((item) => openKey(item.productId, item.member) === key)
-      const copy = index >= 0 ? [...current] : [...current, { productId, member, quantity: 0 }]
+      const copy = [...current]
       const normalized = Math.max(0, Math.min(perOrderMax, Math.floor(quantity)))
-      if (index >= 0) copy[index] = { ...copy[index], quantity: normalized }
+      if (index >= 0) {
+        copy[index] = { ...copy[index], quantity: normalized }
+      } else {
+        // 首次为该商品/成员建自购条目时，直接写入 normalized 件数（写 0 会被下方 filter 滤掉）
+        copy.push({ productId, member, quantity: normalized })
+      }
       return copy.filter((item) => item.quantity > 0)
     })
   }
@@ -428,30 +433,32 @@ export function CreatePage() {
   )
 
   // ---------- 国际运费估算（非 K4 平台） ----------
-  /** 平台运费口径（已核实）：base_amount + per_unit × (total_pieces − 1) */
+  /** 平台运费口径（已核实）：base_amount + per_unit × (预拼件数 − 1) */
   const freightEstimate = useMemo(() => {
     if (!selectedOffer) return null
     const shipping = selectedOffer.shipping
     if (!shipping || shipping.base_amount === null || shipping.base_amount === undefined) return null
     const base = Number(shipping.base_amount)
     const perUnit = typeof shipping.per_unit === 'number' ? shipping.per_unit : 0
-    // PINKYPOP unit=per_parcel 按包裹计费；包裹数无法确定时按 1 个包裹保守估算并标注
-    const parcels = 1
-    const pieces = Math.max(0, totalPieces)
+    // 预拼件数 = 整车计划件数（packageItems），不是已占位件数（发布前为 0）
+    const pieces = Math.max(0, packageItems)
     const perParcel = shipping.unit === 'per_parcel'
+    // PINKYPOP 按包裹计费：包裹数按「预拼件数 ÷ 混合购买上限 15 件/包裹」向上取整估算
+    // （公告口径：混合购买时一个包裹最多 15 件；实际打包时按单品 per_parcel_limit 复核）
+    const parcels = perParcel ? Math.max(1, Math.ceil(pieces / 15)) : 1
     const estimate = perParcel
-      ? base
+      ? base + (perUnit > 0 ? perUnit * (parcels - 1) : 0)
       : base + (perUnit > 0 ? perUnit * Math.max(0, pieces - 1) : 0)
     const basis = perParcel
-      ? `基础费 ¥${base}（按 ${parcels} 个包裹保守估算，实际包裹数待打包时复核）`
-      : `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（共 ${pieces} 件，首件含在基础费内）`
+      ? `基础费 ¥${base} + ¥${perUnit} × ${parcels - 1} 包裹加价（预拼 ${pieces} 件，按混合购买上限 15 件/包裹估算为 ${parcels} 个包裹，实际包裹数待打包时复核）`
+      : `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（预拼 ${pieces} 件，首件含在基础费内）`
     return {
       amount: estimate,
       basis,
       parcels,
       perParcel,
     }
-  }, [selectedOffer, totalPieces])
+  }, [selectedOffer, packageItems])
 
   /** K4 继续显示「运费待确认（购物车结算）」并允许手填 */
   const isK4 = selectedOffer?.platform_code === 'K4'

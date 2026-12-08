@@ -1,5 +1,26 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·M1.3 round 11：开车页两项修复）
+
+- **本轮基线**：`4cf2cad`（M1.5.2：PINKYPOP 29748 挪组）。
+- **范围**（D21 新分工，只修简报两项）：
+  1. **自购件数首次填不进去**：[CreatePage.tsx setHeldQuantity](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L280-L291) 原为新条目写死 `quantity: 0`，normalized 只在 `index>=0` 时写入，新条目随即被 `filter(quantity>0)` 滤掉。修复：新条目直接 `copy.push({productId, member, quantity: normalized})`，不再写 0。
+  2. **预计邮费只剩基础费**：[freightEstimate](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L437-L461) 原取 `totalPieces`（已占位件数，发布前为 0）。改为取预拼件数 `packageItems`：`base + per_unit × (packageItems − 1)`。
+- **PINKYPOP 按包裹计费口径**（回报中说明）：
+  - `per_parcel` 时包裹数 = `Math.max(1, Math.ceil(packageItems / 15))`，按公告「混合购买时一个包裹最多 15 件」估算；
+  - 邮费 = `base + per_unit × (包裹数 − 1)`；
+  - 计费依据文案标注「预拼 N 件，按混合购买上限 15 件/包裹估算为 M 个包裹，实际包裹数待打包时复核」；
+  - 实际打包时仍按单品 `per_parcel_limit`（大件 1 / 随机小物 30 / 其余 5）复核，此为预拼阶段估算。
+- **测试**：
+  - `tests/ia.flow.test.ts` 更新 per_parcel 断言（原「按 1 个包裹保守估算」→「按预拼件数估算包裹数并标注口径」）。
+  - `npm run test:all` 全绿：69/69、75/75、119/119、116/116、139/139、37/37、40/40、77/77、72/72。
+  - `npm run build` 成功。
+- **浏览器走查记录**（dev server @5173）：
+  - 发布一辆演示车并跳转详情页：**PASS**（标题/说明/运费/招募截止/勾选本地种子商品→正式发布→detail 页）。
+  - Console 无红色 error：**PASS**（仅 warn：后端 500 目录加载失败）。
+  - 四平台明信片价（¥38/¥37/¥39/¥40）、自购填数、邮费随预拼件数变化：**BLOCKED**——后端 `127.0.0.1:8000` 未启动（`ECONNREFUSED`），`fetchPlatformOffers` 返回 500，平台报价区不可见。此为环境限制，清单外问题记已知限制，不当轮修。
+- **已知限制**：后端 PG(55432) 与 API(8000) 本地均未运行；平台报价走查、DB 导入实测、复跑结果均待后端/PG 启动后补。
+
 ## 当前状态（2026-12-07 收尾·M1.5.2：PINKYPOP 29748 从随机小物组挪到其余）
 
 - **本轮基线**：`70df362`（M1.5.1：PINKYPOP 打包数按公告三组纠正）。
