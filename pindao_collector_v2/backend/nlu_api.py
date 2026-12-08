@@ -504,12 +504,12 @@ def _template_explain(calcs: list[ExplainCalculation], preference: Optional[str]
 
 
 # 模型解释 prompt：结论句（平台+金额+满赠状态）已由模板生成拼在前面，模型只补理解与取舍
-EXPLAIN_SYSTEM_PROMPT = """你是追星周边拼车助手的购买解释助手。模板结论句已给出（平台名、金额、满赠状态以模板为准，禁止改动），你只在其后补充 1-2 句理解与取舍建议：
-1. 为什么选这个平台（规则确定性/凑套/速度等，不重复金额）；
-2. 用户偏好（预算/满赠）下怎么选；
-3. 提醒待确认项（邮费口径、随机指定成员待确认、超限）。
-要求：禁止再写任何金额数字（不要重复 ¥金额、不要换算）；禁止「最优」「保证」「最便宜」，用「预计更低」「可参考」。
-只输出补充正文 1-2 句，不要 JSON，不要列清单。"""
+# 注意：不用编号清单（1. 2.）——实测模型把输出理解成编号引用只回「[1]」
+EXPLAIN_SYSTEM_PROMPT = """你是追星周边拼车助手的购买解释助手。模板结论句已给出（平台名、金额、满赠状态以模板为准，禁止改动），你只需直接输出一两句中文取舍建议。
+
+建议内容可以包括：为什么选这个平台（规则确定性、凑套、速度等，不要重复金额）；按用户预算或满赠偏好怎么选；提醒待确认项（邮费口径、随机指定成员待确认、超限）。
+
+要求：直接输出一两句连贯中文，不要编号、不要 [1] 这类引用标记、不要列表；不要写任何金额数字（不要重复 ¥金额、不要换算）；不要「最优」「保证」「最便宜」，用「预计更低」「可参考」。"""
 
 
 def _conclusion_sentence(calcs: list[ExplainCalculation], preference: Optional[str]) -> str:
@@ -575,23 +575,29 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
         lines.append(seg)
     user_text = f"计算结果：\n" + "\n".join(lines) + f"\n偏好：{preference or '无'}"
 
-    # Qwen 思考型模型思考 token 吃满 max_tokens 会导致正文为空/过短；
-    # 300 实测恒回退模板（静默），提至 1200 并给异常加日志不再静默。
-    try:
-        resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=user_text, images=[], max_tokens=1200)
-    except ModelCallError as e:
-        print(f"[nlu_explain] 模型调用失败（ModelCallError）: {type(e).__name__}: {e}", flush=True)
-        return None
-    except Exception as e:
-        print(f"[nlu_explain] 模型调用异常: {type(e).__name__}: {e}", flush=True)
-        return None
+    def _call(text: str) -> Optional[str]:
+        try:
+            resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=text, images=[], max_tokens=1200)
+        except ModelCallError as e:
+            print(f"[nlu_explain] 模型调用失败（ModelCallError）: {type(e).__name__}: {e}", flush=True)
+            return None
+        except Exception as e:
+            print(f"[nlu_explain] 模型调用异常: {type(e).__name__}: {e}", flush=True)
+            return None
+        out = resp.text.strip()
+        if out.startswith("```"):
+            out = out.strip("`").strip()
+        return out.strip().strip('"「」')
 
-    text = resp.text.strip()
-    if text.startswith("```"):
-        text = text.strip("`").strip()
-    text = text.strip().strip('"「」')
+    text = _call(user_text)
+    # 兜底重试一次：正文过短（如模型只回「[1]」引用标记）时用更直白的 user_text 重试
+    if text is not None and len(text) < 10:
+        print(f"[nlu_explain] 首次返回过短（len={len(text)}），原文前80字：{text[:80]!r}，重试一次", flush=True)
+        text = _call(user_text + "\n\n请直接写一两句连贯的取舍建议，不要编号、不要引用标记。")
+    if text is None:
+        return None
     if len(text) < 10:
-        print(f"[nlu_explain] 模型返回正文过短（len={len(text)}），疑似思考 token 吃满，回退模板；原文前80字：{text[:80]!r}", flush=True)
+        print(f"[nlu_explain] 重试后正文仍过短（len={len(text)}），回退模板；原文前80字：{text[:80]!r}", flush=True)
         return None
     return text
 
