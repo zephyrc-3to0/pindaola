@@ -1,5 +1,25 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·M2 模型通道 + 歧义确认）
+
+- **本轮基线**：`67829bd`（三级回退解析）。
+- **简报**：`Trae简报-模型通道与歧义确认-2026-12-08.md`。
+- **后端提交**：`a3d951b` — [nlu_api.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/nlu_api.py)
+  - ModelScope 模型通道（复用 get_model_client，MODELSCOPE_API_KEY 配置）
+  - Prompt 给 28 件全量目录 + 成员名单，输出 JSON lines/preference/budget
+  - 校验 product_key（29725~29752）、qty 正整数、member 在名单内；失败/超时回退规则
+  - 限流保留，模型超时上限由 PINDAO_LLM_TIMEOUT 控制
+- **前端提交**：`b26f285` — 歧义候选确认
+  - [frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)：歧义别名（帽子/玩偶/娃娃）返回候选列表不静默选一；精确前缀（40CM/10CM/蛋糕/好运）直接解析跳过歧义
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：歧义行渲染黄色提示「（歧义，请点选：...）」
+- **浏览器走查**（dev @5182，未连后端）**全 PASS**：
+  - 一顶帽子 → BALL CAP/DOLL HAT 候选 ✅
+  - 两个玩偶 → 4 候选（GOOD LUCK/40CM/10CM/CAKE DOLL）✅
+  - 40CM 娃娃 → 直接 40CM DOLL 无歧义提示 ✅
+  - Console 无红字 ✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功；后端导入冒烟 OK。
+- **待办**：柔在服务器拉取重建后，Muse 在线验收五条样例（模型通道三条 + 泛化两条 + 歧义确认）。
+
 ## 当前状态（2026-12-08 收尾·M2 补项：三级回退解析）
 
 - **本轮基线**：`0c63039`（M2 自然语言层）。
