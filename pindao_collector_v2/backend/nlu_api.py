@@ -545,14 +545,16 @@ def _conclusion_sentence(calcs: list[ExplainCalculation], preference: Optional[s
 
 
 def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Optional[str]) -> Optional[str]:
-    """调模型生成补充解释；结论句已由模板生成拼在前面。不可用/异常返回 None。"""
+    """调模型生成补充解释；结论句已由模板生成拼在前面。不可用/异常返回 None（带日志）。"""
     try:
         from pindao_parser.model_client import get_model_client, ModelCallError, ModelNotConfigured
     except ImportError:
+        print("[nlu_explain] model_client 未安装，回退模板", flush=True)
         return None
     try:
         client = get_model_client()
     except ModelNotConfigured:
+        print("[nlu_explain] 模型未配置（MODELSCOPE_API_KEY 缺失），回退模板", flush=True)
         return None
 
     lines: list[str] = []
@@ -573,18 +575,25 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
         lines.append(seg)
     user_text = f"计算结果：\n" + "\n".join(lines) + f"\n偏好：{preference or '无'}"
 
+    # Qwen 思考型模型思考 token 吃满 max_tokens 会导致正文为空/过短；
+    # 300 实测恒回退模板（静默），提至 1200 并给异常加日志不再静默。
     try:
-        resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=user_text, images=[], max_tokens=300)
-    except ModelCallError:
+        resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=user_text, images=[], max_tokens=1200)
+    except ModelCallError as e:
+        print(f"[nlu_explain] 模型调用失败（ModelCallError）: {type(e).__name__}: {e}", flush=True)
         return None
-    except Exception:
+    except Exception as e:
+        print(f"[nlu_explain] 模型调用异常: {type(e).__name__}: {e}", flush=True)
         return None
 
     text = resp.text.strip()
     if text.startswith("```"):
         text = text.strip("`").strip()
     text = text.strip().strip('"「」')
-    return text if len(text) >= 10 else None
+    if len(text) < 10:
+        print(f"[nlu_explain] 模型返回正文过短（len={len(text)}），疑似思考 token 吃满，回退模板；原文前80字：{text[:80]!r}", flush=True)
+        return None
+    return text
 
 
 def _platform_amount_bindings(calcs: list[ExplainCalculation]) -> dict[str, set[float]]:
