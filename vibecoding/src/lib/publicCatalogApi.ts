@@ -23,6 +23,9 @@ export interface PublicProductSummary {
   version: number
   /** 官方商品来源页：只用于核对团体归属，不作为猜测成员阵容的依据 */
   detail_page_url?: string | null
+  /** D30 知识库字段：随目录返回，供前端规则检索品类。后端可能是字符串或数组（对象），统一按 unknown 透传 */
+  material_size_spec?: string | null
+  package_contents?: unknown
   shown_variants?: string | null
   random_attribute?: string | null
   selection_rule?: string | null

@@ -201,6 +201,9 @@ def _product_summary(p: PublishedProduct, detail_page_url: Optional[str] = None)
         "category": "官方商品",
         "version": p.version,
         "detail_page_url": detail_page_url,
+        # D30：知识库字段随目录返回（前端规则检索与模型 prompt 共用）
+        "material_size_spec": payload.get("material_size_spec"),
+        "package_contents": payload.get("package_contents"),
         "shown_variants": payload.get("shown_variants"),
         "random_attribute": payload.get("random_attribute"),
         "selection_rule": payload.get("selection_rule"),

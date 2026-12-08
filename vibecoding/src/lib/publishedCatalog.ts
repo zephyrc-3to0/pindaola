@@ -60,6 +60,22 @@ export function convertPublishedEventToEventInfo(
   }
 }
 
+/** package_contents 归一化为检索文本：字符串原样返回；数组 [{item,quantity}] 拼成 "item×n" 拼接。 */
+function normalizePackageContents(raw: unknown): string | null {
+  if (raw == null) return null
+  if (typeof raw === 'string') return raw
+  if (Array.isArray(raw)) {
+    return raw
+      .map((it) => {
+        const item = (it as { item?: string; quantity?: number })
+        return item.quantity ? `${item.item ?? ''}×${item.quantity}` : (item.item ?? '')
+      })
+      .filter(Boolean)
+      .join(' ')
+  }
+  return null
+}
+
 export function convertPublishedProductToEventProduct(
   eventId: string,
   summary: PublicProductSummary,
@@ -78,6 +94,10 @@ export function convertPublishedProductToEventProduct(
     officialPriceKrw: krw,
     officialProductId: summary.official_product_id,
     publishedVersion: summary.version,
+    // D30 知识库字段：供前端规则检索品类（不再硬编码品类映射）
+    materialSizeSpec: summary.material_size_spec ?? null,
+    // package_contents 后端可能是字符串或 [{item,quantity}] 数组，统一归一化为检索文本
+    packageContentsText: normalizePackageContents(summary.package_contents),
     shownVariants: summary.shown_variants,
     randomAttribute: summary.random_attribute,
     selectionRule: summary.selection_rule,
