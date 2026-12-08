@@ -52,6 +52,31 @@ PRODUCT_DICT: dict[str, list[str]] = {
 MEMBERS = ["RENJUN", "仁俊", "JENO", "诺诺", "HAECHAN", "楷灿", "JAEMIN", "渽民",
            "CHENLE", "辰乐", "JISUNG", "志晟", "MARK", "李马克", "DOYOUNG", "道英"]
 
+# 成员别名 → 官方码（Prompt 给模型显式映射，后校验原文别名与返回码一致）
+MEMBER_ALIAS_MAP: dict[str, str] = {
+    "仁俊": "RENJUN", "黄仁俊": "RENJUN", "RENJUN": "RENJUN",
+    "诺诺": "JENO", "帝努": "JENO", "李帝努": "JENO", "JENO": "JENO",
+    "楷灿": "HAECHAN", "李楷灿": "HAECHAN", "李东赫": "HAECHAN", "HAECHAN": "HAECHAN",
+    "渽民": "JAEMIN", "罗渽民": "JAEMIN", "JAEMIN": "JAEMIN",
+    "辰乐": "CHENLE", "钟辰乐": "CHENLE", "CHENLE": "CHENLE",
+    "志晟": "JISUNG", "朴志晟": "JISUNG", "JISUNG": "JISUNG",
+    "马克": "MARK", "李马克": "MARK", "MARK": "MARK",
+    "道英": "DOYOUNG", "金道英": "DOYOUNG", "DOYOUNG": "DOYOUNG",
+    "在玹": "JAEHYUN", "JAEHYUN": "JAEHYUN",
+    "悠太": "YUTA", "YUTA": "YUTA",
+    "泰一": "TAEIL", "TAEIL": "TAEIL",
+    "徐英浩": "JOHNNY", "JOHNNY": "JOHNNY",
+    "思成": "WINWIN", "WINWIN": "WINWIN",
+}
+
+
+def _member_from_text(text: str) -> Optional[str]:
+    """从原文找成员别名，返回官方码；找不到返回 None。"""
+    for alias, code in MEMBER_ALIAS_MAP.items():
+        if alias in text:
+            return code
+    return None
+
 # 偏好关键词
 PREFERENCE_KEYWORDS = {
     "最低价": ["预算低", "便宜", "最省", "少花钱", "尽量低", "预算尽量低", "划算"],
@@ -227,19 +252,19 @@ PRODUCT_CATALOG_PROMPT = """官方商品清单（product_key 为官方编号）�
 29738 POCKET BAG（小卡册）
 29739 3D STICKER（立体贴纸）
 29740 GOOD LUCK DOLL（好运玩偶）
-29741 40CM DOLL（40CM玩偶）
-29742 DOLL HAT（玩偶帽）
+29741 40CM DOLL（40CM玩偶/40CM娃娃）
+29742 DOLL HAT（玩偶帽/娃帽）
 29743 PEEK-UP FIGURE（揭面人偶）
 29744 STRESS BALL（压力球）
 29745 GLOVES SET（手套）
-29746 10CM DOLL（10CM玩偶）
-29747 CAKE DOLL（蛋糕玩偶）
+29746 10CM DOLL（10CM玩偶/10CM娃娃）
+29747 CAKE DOLL（蛋糕玩偶/蛋糕娃娃）
 29748 RANDOM DOLL BADGE（随机徽章）
 29749 RANDOM TIN CASE KEYRING（随机tin盒钥匙扣）
 29750 MALANG KEYRING（MALANG钥匙扣）
 29751 RANDOM MINI BLISTER KEYRING（随机迷你钥匙扣）
 29752 RANDOM SEED KEYRING（随机种子钥匙扣）
-成员名单：RENJUN/JENO/HAECHAN/JAEMIN/CHENLE/JISUNG/MARK/DOYOUNG/JAEHYUN/YUTA/TAEIL/JOHNNY/WINWIN"""
+成员名单（中文名->官方码）：仁俊/黄仁俊=RENJUN，诺诺/帝努=JENO，楷灿/李楷灿=HAECHAN，渽民=JAEMIN，辰乐=CHENLE，志晟=JISUNG，马克/李马克=MARK，道英=DOYOUNG"""
 
 SYSTEM_PROMPT = f"""你是追星周边拼车助手的购买需求解析器。根据用户一句话需求，输出 JSON：
 {{"lines":[{{"product_key":"官方编号如29726","quantity":正整数,"member":"成员名或null"}}],"preference":"最低价/凑满赠/买齐优先/null","budget_cap":数字或null}}
@@ -282,7 +307,8 @@ def _model_parse(text: str) -> Optional[ParseResponse]:
         return None
 
     valid_keys = {str(i) for i in range(29725, 29753)}
-    members_set = set(MEMBERS)
+    # 原文成员别名 → 官方码（用于校验/修正模型返回的 member）
+    text_member = _member_from_text(text)
     lines: list[ParsedLine] = []
     for item in lines_data:
         if not isinstance(item, dict):
@@ -295,7 +321,11 @@ def _model_parse(text: str) -> Optional[ParseResponse]:
             continue
         if not isinstance(qty, int) or qty < 1:
             qty = 1
-        if member and member not in members_set:
+        # 成员校验：原文含别名时，强制用别名映射码（修正模型错配如楷灿->CHENLE）
+        if text_member:
+            member = text_member
+        else:
+            # 原文无成员别名，member 必须为 null
             member = None
         name = PRODUCT_DICT.get(key, [f"商品#{key}"])[0]
         lines.append(ParsedLine(product_key=key, product_name=name, quantity=qty, member=member))
