@@ -180,9 +180,17 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
               <ul className="mt-2 space-y-1.5">
                 {lines.map((line) => {
                   const product = products.find((p) => p.id === line.productId)
+                  const candidates = (line as { ambiguousCandidates?: Array<{ productId: string; name: string }> }).ambiguousCandidates
                   return (
                     <li key={line.productId} className="flex items-center gap-2 text-xs">
-                      <span className="flex-1 text-ink">{product?.name ?? line.productId}</span>
+                      <div className="flex-1">
+                        <span className="text-ink">{product?.name ?? line.productId}</span>
+                        {candidates && candidates.length > 1 && (
+                          <span className="ml-1 text-[11px] text-amber-700">
+                            （歧义，请点选：{candidates.map((c) => c.name).join(' / ')}）
+                          </span>
+                        )}
+                      </div>
                       <input
                         className="h-8 w-20 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
                         value={line.member ?? ''}

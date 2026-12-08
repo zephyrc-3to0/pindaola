@@ -11,6 +11,8 @@ export interface FrontendParsedLine {
   productId: string
   quantity: number
   member?: string
+  /** 歧义候选（若该别名对应多个官方商品） */
+  ambiguousCandidates?: Array<{ productId: string; name: string }>
 }
 
 export interface FrontendParseResult {
@@ -81,6 +83,13 @@ function toInt(token: string): number | null {
   return null
 }
 
+/** 歧义别名 → 候选尾号列表（不得静默选一，需用户点选确认）。 */
+const AMBIGUOUS_ALIASES: Record<string, string[]> = {
+  '帽子': ['29736', '29742'],  // BALL CAP / DOLL HAT
+  '玩偶': ['29740', '29741', '29746', '29747'],  // GOOD LUCK / 40CM / 10CM / CAKE
+  '娃娃': ['29740', '29741', '29746', '29747'],
+}
+
 /** 从商品 id（product_key，形如 m.smtownandstore.com|29737）取尾号。 */
 function tailOf(productId: string): string {
   const parts = productId.split('|')
@@ -143,6 +152,54 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
   // 按「和/与/、」分句，逐句找商品与数量
   const chunks = text.split(/[和与、,，;；]/)
   for (const chunk of chunks) {
+    // 先检测精确限定别名（如「40CM 娃娃」「蛋糕娃娃」），含明确前缀则跳过歧义
+    const preciseFound = detectAllProducts(chunk)
+    const preciseTail = preciseFound.length > 0 ? preciseFound[0].tail : null
+    const preciseProductId = preciseTail ? tailToId.get(preciseTail) : null
+    // 含精确前缀（40CM/10CM/蛋糕/好运）时直接用精确别名，跳过歧义
+    const hasPrecisePrefix = /40CM|40cm|10CM|10cm|蛋糕|好运/.test(chunk)
+    if (preciseProductId && hasPrecisePrefix) {
+      const qty = detectQuantity(chunk)
+      const existing = lines.find((l) => l.productId === preciseProductId)
+      if (existing) {
+        if (members && !existing.member) existing.member = members
+      } else {
+        lines.push({ productId: preciseProductId, quantity: qty, member: members })
+      }
+      continue
+    }
+
+    // 再检测歧义别名（如「帽子」→ BALL CAP/DOLL HAT 候选）
+    const lowerChunk = chunk.toLowerCase()
+    let ambiguityKey: string | null = null
+    for (const alias of Object.keys(AMBIGUOUS_ALIASES)) {
+      if (lowerChunk.includes(alias.toLowerCase())) {
+        ambiguityKey = alias
+        break
+      }
+    }
+    if (ambiguityKey) {
+      const candidateTails = AMBIGUOUS_ALIASES[ambiguityKey]
+      const candidates = candidateTails
+        .map((tail) => {
+          const pid = tailToId.get(tail)
+          if (!pid) return null
+          const prod = products.find((p) => p.id === pid)
+          return { productId: pid, name: prod?.name ?? pid }
+        })
+        .filter((c): c is { productId: string; name: string } => c !== null)
+      if (candidates.length > 0) {
+        const qty = detectQuantity(chunk)
+        // 歧义行：productId 暂取第一个，但 ambiguousCandidates 列出全部候选供用户点选
+        lines.push({
+          productId: candidates[0].productId,
+          quantity: qty,
+          member: members,
+          ambiguousCandidates: candidates,
+        })
+        continue
+      }
+    }
     const found = detectAllProducts(chunk)
     if (found.length === 0) continue
     const tail = found[0].tail
