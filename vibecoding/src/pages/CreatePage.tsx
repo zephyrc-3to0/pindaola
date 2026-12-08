@@ -77,6 +77,17 @@ export function CreatePage() {
   const [ownerClaims, setOwnerClaims] = useState<Record<string, boolean>>({})
   /** 车主优先自购（按件商品的行内选购；凑套位置见 ownerClaims） */
   const [ownerHeld, setOwnerHeld] = useState<Array<{ productId: string; member?: string; quantity: number; setIndex?: number }>>([])
+  /**
+   * D22 两步发车状态机：
+   * - 'info'：第一步填发车信息（选活动/平台、开放商品、限购显示、邮费估算、招募截止、规则）；
+   * - 'claim'：第二步车主优先认领（复用与车员相同的认领界面，认领完成或显式放弃才上架）。
+   * 两步未完成前保持草稿态，不上架、广场不可见。
+   */
+  const [step, setStep] = useState<'info' | 'claim'>('info')
+  /** step2 认领面板的选中态（与详情页认领卡片同一套选择逻辑） */
+  const [claimProductId, setClaimProductId] = useState<string>('')
+  const [claimMember, setClaimMember] = useState<string>('')
+  const [claimQuantity, setClaimQuantity] = useState<number>(1)
   const [guarantees, setGuarantees] = useState<PurchaseGuarantees>({ fullSetOrdered: false, memberDesign: false })
   const [internationalFreight, setInternationalFreight] = useState('')
   /** 正式运费的采用来源（仅车主确认后写入）；未采用估算或手填时为空 */
@@ -261,7 +272,7 @@ export function CreatePage() {
     setBundlePlans((current) => ({ ...current, [productId]: plan }))
   }
 
-  /** 车主自购件数（按件商品）：与后续车员占位共用同一剩余数量与每单限购 */
+  /** 车主认领数量（按件商品）：与后续车员占位共用同一剩余数量与每单限购 */
   const setHeldQuantity = (productId: string, member: string | undefined, quantity: number) => {
     const key = openKey(productId, member)
     const packageCapacity = Math.max(PACKAGE_ITEMS_RANGE.min, Math.min(PACKAGE_ITEMS_RANGE.max, Number(maxPackageItems) || 1))
@@ -294,6 +305,95 @@ export function CreatePage() {
   const heldQuantityOf = (productId: string, member?: string) => {
     const key = openKey(productId, member)
     return ownerHeld.find((item) => openKey(item.productId, item.member) === key)?.quantity ?? 0
+  }
+
+  // 开放商品元数据列表（pickedProductKeys → OpenProductDef[]），buildInput 与 step2 共用
+  const openProductDefs = useMemo<OpenProductDef[]>(() => products
+    .filter((product) => pickedProductKeys.includes(product.id))
+    .map((product) => {
+      const claimableMembers = claimableMembersOf(data, product)
+      const riderPrice = riderPriceFor(selectedOffer?.products.find((p) => p.product_key === product.id))
+      const offerProduct = selectedOffer?.products.find((p) => p.product_key === product.id)
+      return {
+        productId: product.id,
+        name: product.name,
+        spec: product.spec,
+        category: product.category,
+        riderPrice: riderPrice ?? memberPriceOf(product, claimableMembers[0]),
+        catalogPrice: product.price,
+        members: claimableMembers,
+        perOrderLimit: offerProduct?.per_order_limit ?? null,
+        perParcelLimit: offerProduct?.per_parcel_limit ?? null,
+        limitScope: offerProduct?.limit_scope ?? null,
+      }
+    }), [products, pickedProductKeys, data, selectedOffer])
+
+  // ---------- D22 step2 车主优先认领（与车员认领同一套选择/限购计数） ----------
+  /** step2 可认领的开放商品列表（与车员端 openProducts 同源：pickedProductKeys） */
+  const claimableOpenProducts = useMemo(() => {
+    if (!selectedOffer) return []
+    return openProductDefs.filter((def) => pickedProductKeys.includes(def.productId))
+  }, [openProductDefs, pickedProductKeys, selectedOffer])
+
+  const selectedClaimProduct = claimableOpenProducts.find((def) => def.productId === claimProductId)
+
+  /** 该商品已被车主认领的件数（step2 暂存 ownerHeld） */
+  const heldPiecesOfProduct = (productId: string) => ownerHeld
+    .filter((item) => item.productId === productId)
+    .reduce((sum, item) => sum + item.quantity, 0)
+
+  /** step2 该商品剩余可认领件数（限购共享：平台限购 − 车主已认领） */
+  const claimRemainingOf = (productId: string): number => {
+    const perLimit = perOrderLimitOf(productId)
+    const held = heldPiecesOfProduct(productId)
+    if (perLimit === null) return Math.max(0, packageItems - heldTotal)
+    return Math.max(0, Math.min(perLimit - held, packageItems - heldTotal))
+  }
+
+  /** step2 添加一次认领（校验同详情页：成员必选、数量整数、不超限购/余量） */
+  const addClaimToHeld = () => {
+    if (!selectedClaimProduct) {
+      showToast('请先选择要认领的商品。', 'error')
+      return
+    }
+    if (selectedClaimProduct.members.length > 0 && !claimMember) {
+      showToast('请先选择成员。', 'error')
+      return
+    }
+    const qty = Math.max(1, Math.floor(claimQuantity))
+    if (!Number.isInteger(qty) || qty <= 0) {
+      showToast('认领数量必须是大于 0 的整数。', 'error')
+      return
+    }
+    const remaining = claimRemainingOf(selectedClaimProduct.productId)
+    if (qty > remaining) {
+      showToast(`该商品当前剩余可认领 ${remaining} 件，请减少数量。`, 'error')
+      return
+    }
+    setHeldQuantity(selectedClaimProduct.productId, selectedClaimProduct.members.length > 0 ? claimMember : undefined, qty)
+    setClaimQuantity(1)
+    showToast(`已认领 ${selectedClaimProduct.name} × ${qty} 件`, 'success')
+  }
+
+  /** step2 移除一次车主认领 */
+  const removeHeld = (productId: string, member: string | undefined) => {
+    const key = openKey(productId, member)
+    setOwnerHeld((current) => current.filter((item) => openKey(item.productId, item.member) !== key))
+  }
+
+  /** step2 出口 1：认领完成（≥1 件）→ 上架 */
+  const confirmAndPublish = () => {
+    if (heldTotal <= 0) {
+      showToast('请至少认领 1 件，或点「本车我不自购」放弃优先权。', 'error')
+      return
+    }
+    publishAction()
+  }
+
+  /** step2 出口 2：本车我不自购（显式放弃优先权）→ 上架 */
+  const waiveAndPublish = () => {
+    setOwnerHeld([])
+    publishAction()
   }
 
   /** 阶段 4：车主自定义拼车售价（按商品独立维护，不再写入 openItems） */
@@ -412,7 +512,7 @@ export function CreatePage() {
       }))
   )), [bundleEntries, ownerClaims])
 
-  /** 整车计划总件数：开放份数 + 车主自购件数（凑套位置按 1 件计） */
+  /** 整车计划总件数：开放份数 + 车主认领数量（凑套位置按 1 件计） */
   const totalPieces = useMemo(() => {
     const opened = openItems.reduce((sum, item) => sum + item.quantity, 0)
     const held = ownerHeld.reduce((sum, item) => sum + item.quantity, 0)
@@ -526,30 +626,7 @@ export function CreatePage() {
   const buildInput = () => {
     const ownerHeldItems = ownerHeld.map((held) => ({ ...held, setIndex: undefined }))
 
-    // 开放商品元数据列表（不再预生成 slot）
-    const openProductDefs: OpenProductDef[] = products
-      .filter((product) => pickedProductKeys.includes(product.id))
-      .map((product) => {
-        // 动态认领的成员款式列表：按 claimableMembersOf 统一口径
-        // 随机商品（含 RANDOM A 待核实）返回空 → 车员端无成员单选，A ver. 只显示为商品版本；
-        // 指定款 / randomAttribute 为空时返回 verifiedMembersOf（已核实名单 / shownVariants）。
-        const claimableMembers = claimableMembersOf(data, product)
-        const riderPrice = riderPriceFor(selectedOffer?.products.find((p) => p.product_key === product.id))
-        const offerProduct = selectedOffer?.products.find((p) => p.product_key === product.id)
-        return {
-          productId: product.id,
-          name: product.name,
-          spec: product.spec,
-          category: product.category,
-          riderPrice: riderPrice ?? memberPriceOf(product, claimableMembers[0]),
-          catalogPrice: product.price,
-          members: claimableMembers,
-          perOrderLimit: offerProduct?.per_order_limit ?? null,
-          perParcelLimit: offerProduct?.per_parcel_limit ?? null,
-          limitScope: offerProduct?.limit_scope ?? null,
-        }
-      })
-
+    // 开放商品元数据（openProductDefs 已提为组件级 useMemo，与 step2 认领列表同源）
     // 发布门控：bundleOpenItems 二次过滤，只保留 bundleEligible=true 的商品凑套位置。
     // UI 层已禁用凑套开关，但发布载荷仍按 bundleEligible 兜底，防止草稿恢复/并发状态
     // 把缺成员池或整套定义未核实的凑套位置写进已发布车次。
@@ -635,8 +712,8 @@ export function CreatePage() {
       })),
   })
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  /** D22 发布动作：两步发车的共用上架出口（step2 认领完成 / 放弃优先权都调它） */
+  const publishAction = async () => {
     if (!permissions.canCreate) {
       showToast(permissions.reason, 'error')
       return
@@ -654,6 +731,11 @@ export function CreatePage() {
     }
     showToast('拼车已发布，已出现在对应活动广场。', 'success')
     navigate(`/detail/${result.data.id}`)
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    await publishAction()
   }
 
   const saveDraftAction = () => {
@@ -711,10 +793,132 @@ export function CreatePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Create a Carpool"
-        title="发起一辆拼车"
-        description={`在「${group.name} · ${event.name}」下发布拼车，发布后会立即出现在该活动的拼车广场。`}
+        eyebrow={step === 'info' ? 'Step 1 · 填发车信息' : 'Step 2 · 车主优先认领'}
+        title={step === 'info' ? '发起一辆拼车' : '车主认领（与车员认领同一界面）'}
+        description={step === 'info'
+          ? `在「${group.name} · ${event.name}」下填发车信息，完成后进入第二步车主认领。`
+          : '以下认领界面与车员认领完全一致：同一商品列表、同一成员单选、同一限购计数。认领完成或显式放弃后才上架。'}
       />
+
+      {/* D22 step2 车主优先认领面板（step==='claim' 时显示，复用与车员相同的认领逻辑） */}
+      {step === 'claim' && (
+        <Card className="mb-6">
+          <div className="border-b border-linen bg-cream/70 px-5 py-4">
+            <p className="font-serif text-sm italic text-sageDeep">第二步 · 车主优先认领</p>
+          </div>
+          <div className="p-5 space-y-4">
+            <p className="text-xs font-semibold text-sageDeep">选择开放商品 + 成员款式 + 数量（与车员认领同一逻辑）</p>
+            {claimableOpenProducts.length === 0 ? (
+              <p className="text-xs text-muted">尚未勾选开放商品；请返回第一步勾选「开放这个商品」。</p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {claimableOpenProducts.map((def) => {
+                    const isSelected = claimProductId === def.productId
+                    const held = heldPiecesOfProduct(def.productId)
+                    const remaining = claimRemainingOf(def.productId)
+                    return (
+                      <button
+                        key={def.productId}
+                        type="button"
+                        onClick={() => {
+                          setClaimProductId(def.productId)
+                          setClaimMember('')
+                        }}
+                        aria-pressed={isSelected}
+                        className={`rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sage/60 ${
+                          isSelected
+                            ? 'border-bark bg-bark text-cream shadow-button'
+                            : 'border-linen bg-white text-ink hover:border-sage/40 hover:shadow-card'
+                        }`}
+                      >
+                        <p className="truncate text-sm font-bold">{def.name} · {def.spec}</p>
+                        <p className={`mt-1 text-[11px] ${isSelected ? 'text-cream/80' : 'text-muted'}`}>
+                          {money(def.riderPrice)} / 件 · 已认领 {held} 件
+                          {def.perOrderLimit !== null && <span> · 每单限 {def.perOrderLimit} 件</span>}
+                        </p>
+                        {remaining > 0 && (
+                          <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-cream/70' : 'text-sageDeep'}`}>
+                            剩余可认领 {remaining} 件
+                          </p>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {selectedClaimProduct && (
+                  <div className="rounded-xl border border-linen bg-cream p-4 space-y-3">
+                    <p className="text-sm font-bold text-ink">{selectedClaimProduct.name} · {selectedClaimProduct.spec}</p>
+                    {selectedClaimProduct.members.length > 0 && (
+                      <div>
+                        <p className="mb-1.5 text-xs font-semibold text-ink">
+                          选择成员款式<span className="ml-1 text-muted font-normal">（未选）</span>
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedClaimProduct.members.map((member) => (
+                            <button
+                              key={member}
+                              type="button"
+                              onClick={() => setClaimMember(member)}
+                              aria-pressed={claimMember === member}
+                              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                claimMember === member
+                                  ? 'border-sage bg-sageSoft text-primaryDark'
+                                  : 'border-linen bg-white text-muted hover:border-sage/40 hover:text-ink'
+                              }`}
+                            >
+                              {member}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-muted">必须主动点选一个成员款式才能提交认领。</p>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-semibold text-ink">认领数量</span>
+                      <input
+                        className={`${inputClass} w-20`}
+                        value={claimQuantity}
+                        onChange={(e) => setClaimQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                        type="number"
+                        min="1"
+                        max={claimRemainingOf(selectedClaimProduct.productId)}
+                      />
+                      <span className="text-[11px] text-muted">剩余可认领 {claimRemainingOf(selectedClaimProduct.productId)} 件</span>
+                      <Button size="sm" onClick={addClaimToHeld}>添加认领</Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 已认领清单（ownerHeld 暂存） */}
+                {ownerHeld.length > 0 && (
+                  <div className="rounded-xl border border-linen bg-white p-4">
+                    <p className="text-xs font-semibold text-ink">已认领清单（{heldTotal} 件）</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {ownerHeld.map((held) => {
+                        const def = claimableOpenProducts.find((item) => item.productId === held.productId)
+                        return (
+                          <li key={openKey(held.productId, held.member)} className="flex items-center justify-between text-xs">
+                            <span className="text-ink">{def?.name ?? held.productId}{held.member ? ` · ${held.member}` : ''} × {held.quantity} 件</span>
+                            <button
+                              type="button"
+                              className="text-[11px] text-muted hover:text-error"
+                              onClick={() => removeHeld(held.productId, held.member)}
+                            >
+                              移除
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </Card>
+      )}
 
       {!permissions.canCreate && (
         <Card className="mb-5 border-danger/20 bg-dangerSoft p-5">
@@ -1187,10 +1391,41 @@ export function CreatePage() {
               </div>
             </div>
             <div className="border-t border-linen p-5">
-              <Button type="submit" size="lg" loading={submitting} className="w-full" disabled={!permissions.canCreate}>正式发布</Button>
+              {step === 'info' ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full"
+                  disabled={!permissions.canCreate}
+                  onClick={() => {
+                    if (!validate()) {
+                      showToast('还有信息没有填写完整，请检查标记项。', 'error')
+                      return
+                    }
+                    setStep('claim')
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  下一步：车主认领 →
+                </Button>
+              ) : (
+                <>
+                  <Button type="button" size="lg" className="w-full" loading={submitting} onClick={confirmAndPublish}>
+                    认领完成并上架（{heldTotal} 件）
+                  </Button>
+                  <Button type="button" variant="secondary" className="mt-2 w-full" loading={submitting} onClick={waiveAndPublish}>
+                    本车我不自购（直接上架）
+                  </Button>
+                  <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => setStep('info')}>
+                    ← 返回修改发车信息
+                  </Button>
+                </>
+              )}
               <Button type="button" variant="secondary" className="mt-2 w-full" onClick={saveDraftAction}>保存草稿</Button>
               <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => navigate(`/event/${group.id}/${event.id}`)}>返回活动广场</Button>
-              <p className="mt-3 text-center text-[11px] leading-5 text-muted">发布后立即出现在「{event.name}」的拼车广场</p>
+              <p className="mt-3 text-center text-[11px] leading-5 text-muted">
+                {step === 'info' ? '第二步完成车主认领后才上架，两步未完成前广场不可见' : '认领完成或显式放弃后立即上架到「' + event.name + '」的拼车广场'}
+              </p>
             </div>
           </Card>
         </aside>
@@ -1353,17 +1588,9 @@ function UnifiedProductRow({
               <span className="text-[11px] text-muted">车员上车时也按同一名单选一个成员、占一件</span>
             </div>
           )}
+          {/* D22：step1 不再在行内让车主填自购数量；车主认领统一放到 step2，与车员认领同一界面 */}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold text-ink">车主自购件数</span>
-            <input
-              className="h-9 w-24 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
-              value={heldQuantity}
-              onChange={(event) => onHeldQuantityChange(Number(event.target.value) || 0)}
-              type="number"
-              min="0"
-              title="车主自购件数（与后续车员占位共用整车余量与每单限购）"
-            />
-            <span className="text-[11px] text-muted">车员价：{riderPrice === null ? '缺失，待补价' : money(riderPrice)}</span>
+            <span className="text-[11px] text-muted">车员价：{riderPrice === null ? '缺失，待补价' : money(riderPrice)} · 车主认领请到第二步</span>
           </div>
           {perOrderLimit !== null && (
             <p className="text-[11px] leading-5 text-sageDeep">

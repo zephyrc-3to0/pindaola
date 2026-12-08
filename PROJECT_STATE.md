@@ -1,5 +1,30 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·D22：两步发车，车主认领作为发车环节）
+
+- **本轮基线**：`27aedc7`（M1.3 round 11：自购件数写入 + 邮费按预拼件数）。
+- **简报**：`Trae简报-车主优先认领发车环节-2026-12-08.md`。
+- **改动文件**：
+  - [CreatePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx)：拆两步状态机（info/claim）
+  - [ia.flow.test.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/tests/ia.flow.test.ts)：更新发布页断言
+- **核心机制**：
+  1. **第一步（info）**：填发车信息（选活动/平台、开放商品、限购显示、邮费估算、招募截止、规则）。移除行内「车主自购件数」输入；按钮改为「下一步：车主认领 →」。
+  2. **第二步（claim）**：车主优先认领面板，**与车员认领同一套选择逻辑**（商品卡片列表、成员款式单选、数量整数、per_order 限购计数、整车余量）。认领写入 `ownerHeld` 暂存。
+  3. **两出口**：`认领完成并上架（N 件）`（ownerHeld≥1）或 `本车我不自购（直接上架）`（显式放弃优先权，清空 ownerHeld）→ `createCarpool` 上架。
+  4. **草稿不可见**：两步未完成前不调用 `createCarpool`，草稿（CarpoolDraft）本就独立于广场（Carpool 列表），天然不上架。
+- **限购共享**：step2 `claimRemainingOf(productId)` = `min(perOrderLimit − 已认领, packageItems − heldTotal)`，与车员端 `remainingPerOrderPiecesOf` 同一口径。
+- **openProductDefs 提为组件级 useMemo**：buildInput 与 step2 认领列表同源（pickedProductKeys → OpenProductDef[]）。
+- **测试**：`npm run test:all` 全绿（69/69、75/75、119/119、116/116、140/140、37/37、40/40、77/77、72/72）；`npm run build` 成功。
+- **浏览器走查**（dev @5173，VITE_API_BASE=http://47.110.75.208:8000 直连远端后端）**8/8 全 PASS**：
+  1. 四平台明信片价：YETI ¥38、艾肯 ¥37、PINKYPOP ¥39、K4 ¥40 ✅
+  2. 第一步按钮「下一步：车主认领 →」，无行内自购输入 ✅
+  3. 第二步认领面板出现（商品卡片/成员单选/数量/添加认领）✅
+  4. 添加认领成功，已认领清单显示「POSTCARD · RENJUN × 2 件」✅
+  5. 「认领完成并上架（2 件）」跳转详情页 ✅
+  6. 广场列表出现该车（NCT DREAM 团体 5→6 辆）✅
+  7. 半成品草稿不在广场（6 辆未增加）✅
+  8. Console 无红色 error（仅 Vite HMR 开发期警告）✅
+
 ## 当前状态（2026-12-08 收尾·M1.3 round 11：开车页两项修复）
 
 - **本轮基线**：`4cf2cad`（M1.5.2：PINKYPOP 29748 挪组）。
