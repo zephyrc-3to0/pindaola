@@ -25,9 +25,14 @@
 - **校验升级提交**：`2ccf5e9`（已 push）— 按 GPT 增补意见升级：
   - 结论句（平台+金额+满赠状态）改由模板 `_conclusion_sentence` 生成拼在模型输出前，模型只补理解/取舍（prompt 禁再写金额）
   - 校验升级为逐平台绑定 `_platform_bindings_match`：「平台名/code + ¥金额」必须落在该平台白名单内，挡住金额说反平台（YETI¥307/艾肯¥301 全局白名单=True 但绑定=False→回退模板）
+- **模型通道修复**：`87bfc01`（已 push）— 解释模型通道静默失败修复：
+  - `_model_explain` max_tokens 300→1200（Qwen 思考型模型思考 token 吃满 300 导致正文过短恒回退模板）
+  - except + 正文过短分支加 `[nlu_explain]` 日志（异常类型/信息/原文前80字），不再静默
+  - 注：首次误落 main（910980e，内容相同），已 cherry-pick 到 debug-create-page=87bfc01，main 未 reset
 - **遗留**：
-  1. 模型解释标注验收（验收1「标注模型解释」）待服务器配 MODELSCOPE_API_KEY 上线后复核。
-  2. debug-create-page 已全部 push（62d781c..2ccf5e9），等柔部署 + Muse 在线验收。
+  1. 模型解释标注验收（验收1「标注模型解释」）待服务器部署 87bfc01 后复核（Muse 在线复测 source=model）。
+  2. debug-create-page 已全部 push（62d781c..87bfc01），等柔部署 + Muse 在线验收。
+  3. main 多了误落提交 910980e（与 87bfc01 同内容），等柔决定是否合并回 main 演示基线。
 
 ## 当前状态（2026-12-08 收尾·M2 模型通道 + 歧义确认）
 
