@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-08T14:02:37.910Z",
+  "exported_at": "2026-12-08T18:35:29.553Z",
   "events": [
     {
       "event_id": "rt_8f1f1510e99b45058c27",
@@ -16,6 +16,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-bag/29737/category/3150/display/1/",
+          "material_size_spec": "material: POLYESTER , COTTON\nsize: 55 X 33 (CM)\nweight: 190g",
+          "package_contents": [
+            {
+              "item": "BAG",
+              "quantity": 1
+            }
+          ],
           "shown_variants": null,
           "random_attribute": "指定",
           "selection_rule": null
@@ -28,6 +35,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-stress-b/29744/category/3150/display/1/",
+          "material_size_spec": "material: PVC, SILICONE\nsize: PVC 파우치 15 X 15, 스트레스볼 6.6 X 8.5 X 5.2 ~ 8.5 X 7.3 X 5.2 (CM)\nweight: 20g",
+          "package_contents": [
+            {
+              "item": "PVC Pouch",
+              "quantity": 1
+            },
+            {
+              "item": "Stress Ball",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -40,6 +58,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-cake-dol/29747/category/3150/display/1/",
+          "material_size_spec": "material: POLYESTER, MAGNET\nsize: 80 X 75 X 93 ~ 80 X 75 X 113 (MM)\nweight: 50g",
+          "package_contents": [
+            {
+              "item": "CAKE DOLL",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -52,6 +77,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-pocket-b/29738/category/3150/display/1/",
+          "material_size_spec": "material: POLYESTER\nsize: 325 X 630 X 115 (MM)\nweight: 40g",
+          "package_contents": [
+            {
+              "item": "POCKET BAG",
+              "quantity": 1
+            }
+          ],
           "shown_variants": null,
           "random_attribute": null,
           "selection_rule": null
@@ -64,6 +96,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-40cm-dol/29741/category/3150/display/1/",
+          "material_size_spec": "POLYESTER / HEIGHT 40 (CM) / 460g",
+          "package_contents": [
+            {
+              "item": "40CM DOLL",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -76,6 +115,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-doll-hat/29742/category/3150/display/1/",
+          "material_size_spec": "material: POLYESTER, METAL\nsize: 90 X 95 ~ 115 X 135 (MM)\nweight: 20g",
+          "package_contents": [
+            {
+              "item": "DOLL HAT",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -88,6 +134,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-postcard/29725/category/3150/display/1/",
+          "material_size_spec": "PAPER, PP; L홀더 145 X 200, 엽서 127 X 178, 홀로그램 포토카드 55 X 85 (MM); 35g",
+          "package_contents": "상품명 : 엽서 + 홀로그램 포토카드 SET (L홀더 1pc, 엽서 1pc, 홀로그램 포토카드 1pc)",
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -100,6 +148,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29749/category/3150/display/1/",
+          "material_size_spec": "material: METAL\nsize: 43 X 60 (MM)\nweight: 10g",
+          "package_contents": [
+            {
+              "item": "TIN CASE KEYRING",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "随机",
           "selection_rule": null
@@ -112,6 +167,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-m/29751/category/3150/display/1/",
+          "material_size_spec": "ACRYLIC, PET, METAL, PAPER; 40 X 60 (MM); 10g",
+          "package_contents": [
+            {
+              "item": "RANDOM MINI BLISTER KEYRING",
+              "quantity": 1
+            }
+          ],
           "shown_variants": [
             "RENJUN",
             "JENO",
@@ -131,6 +193,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-zip-up-h/29734/category/3150/display/1/",
+          "material_size_spec": "COTTON, POLYESTER, PAPER; 후드 집업 가슴둘레 138, 밑단둘레 92, 소매기장 59, 총장 67, 포토카드 5.5 X 8.5 (CM); 630g",
+          "package_contents": [
+            {
+              "item": "Zip-Up Hoodie",
+              "quantity": 1
+            },
+            {
+              "item": "Photo Card",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -143,6 +216,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29727/category/3150/display/1/",
+          "material_size_spec": "material: PAPER\nsize: 55 X 85 (MM)\nweight: 15g",
+          "package_contents": [
+            {
+              "item": "Concept Photo Card",
+              "quantity": 1
+            },
+            {
+              "item": "Photo Card",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "A ver.",
           "random_attribute": "随机",
           "selection_rule": null
@@ -155,6 +239,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-gloves-s/29745/category/3150/display/1/",
+          "material_size_spec": "material: WOOL, PAPER\nsize: 장갑 70 X 210, 포토카드 55 X 85 (MM)\nweight: 150g",
+          "package_contents": [
+            {
+              "item": "Gloves",
+              "quantity": 1
+            },
+            {
+              "item": "Photo Card",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -167,6 +262,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-pouch/29732/category/3150/display/1/",
+          "material_size_spec": "material: POLYURETHANE, POLYESTER\nsize: 파우치 본품 8.8 X 13 X 3, 파우치 스트랩 18 (CM)\nweight: 224g",
+          "package_contents": [
+            {
+              "item": "POUCH",
+              "quantity": 1
+            }
+          ],
           "shown_variants": null,
           "random_attribute": null,
           "selection_rule": null
@@ -179,6 +281,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-ball-cap/29736/category/3150/display/1/",
+          "material_size_spec": "material: COTTON\nsize: 머리둘레 50~64 (CM)\nweight: 100g",
+          "package_contents": [
+            {
+              "item": "BALL CAP",
+              "quantity": 1
+            }
+          ],
           "shown_variants": null,
           "random_attribute": null,
           "selection_rule": null
@@ -191,6 +300,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-d/29748/category/3150/display/1/",
+          "material_size_spec": "POLYESTER, METAL / 55 X 30 X 50 ~ 70 X 30 X 70 (MM) / 10g",
+          "package_contents": [
+            {
+              "item": "RANDOM DOLL BADGE",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "随机",
           "selection_rule": null
@@ -203,6 +319,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-invitati/29729/category/3150/display/1/",
+          "material_size_spec": "ACRYLIC, PVC, PP, PAPER\n포토 프랍 5 X 18, 인비테이션 9 X 13, 마우스패드 8 X 8, 증명사진 3.5 X 4.5 (CM)",
+          "package_contents": "상품 : 인비테이션 KIT (포토 프랍 1pc, 인비테이션 1pc, 마우스 패드 1pc, 증명사진 2pcs)",
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -215,6 +333,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-puffer-j/29733/category/3150/display/1/",
+          "material_size_spec": "material: NYLON, POLYESTER, PAPER\nsize: 경량 패딩 가슴둘레 124, 밑단둘레 117, 소매기장 62, 총장 64.5, 포토카드 5.5 X 8.5 (CM)\nweight: 600g",
+          "package_contents": [
+            {
+              "item": "Puffer Jacket",
+              "quantity": 1
+            },
+            {
+              "item": "Photo Card",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -227,6 +356,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-phone-ca/29730/category/3150/display/1/",
+          "material_size_spec": "material: PC\nweight: 55g",
+          "package_contents": [
+            {
+              "item": "PHONE CASE",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "[iPhone]\niPhone 16 75 X 153 X 10 (MM)\niPhone 16 Pro 75 X 153 X 12 (MM)\niPhone 16 Pro Max 81 X 165 X 12 (MM)\niPhone 17 75 X 155 X 12 (MM)\niPhone 17 Pro 75 X 155 X 12 (MM)\niPhone 17 Pro Max 80 X 170 X 12 (MM)\n\n[Galaxy]\nGalaxy S25 75 X 151 X 10 (MM)\nGalaxy S25+ 80 X 162 X 10 (MM)\nGalaxy S25 Ultra 81 X 167 X 10 (MM)\nGalaxy S26 76 X 154 X 10 (MM)\nGalaxy S26+ 81 X 163 X 11 (MM)\nGalaxy S26 Ultra 84 X 168 X 11 (MM)",
           "random_attribute": null,
           "selection_rule": null
@@ -239,6 +375,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-peek-up-/29739/category/3150/display/1/",
+          "material_size_spec": "material: PVC\nsize: 37.5 X 33 X 24 ~ 50.5 X 38 X 25 (MM)\nweight: 25g",
+          "package_contents": "피크업 피규어 (1pc)",
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -251,6 +389,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-3d-stick/29743/category/3150/display/1/",
+          "material_size_spec": "material: PVC, PET, EPOXY; size: 95 X 170 (MM); weight: 20g",
+          "package_contents": [
+            {
+              "item": "3D STICKER",
+              "quantity": 1
+            }
+          ],
           "shown_variants": null,
           "random_attribute": null,
           "selection_rule": null
@@ -263,6 +408,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-magnetic/29731/category/3150/display/1/",
+          "material_size_spec": "PC, EPOXY, TPU, GEL TAPE, ACRYLIC; 4 X 4 (CM); 35g",
+          "package_contents": [
+            {
+              "item": "MAGNETIC GRIPTOK",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -275,6 +427,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-m/29750/category/3150/display/1/",
+          "material_size_spec": "material: PVC, METAL\nsize: 26 X 35 ~ 32 X 36 (MM)\nweight: 10g",
+          "package_contents": [
+            {
+              "item": "MALRANG KEYRING",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "随机",
           "selection_rule": null
@@ -287,6 +446,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-s/29752/category/3150/display/1/",
+          "material_size_spec": "material: EPE, PET ALUMINUM FILM, METAL\nsize: 49 X 66 (MM)\nweight: 10g",
+          "package_contents": [
+            {
+              "item": "RANDOM SEED KEYRING",
+              "quantity": 1
+            }
+          ],
           "shown_variants": [
             "RENJUN",
             "JENO",
@@ -306,6 +472,17 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29728/category/3150/display/1/",
+          "material_size_spec": "material: PAPER\nsize: 55 X 85 (MM)\nweight: 15g",
+          "package_contents": [
+            {
+              "item": "Concept Photo Card",
+              "quantity": 1
+            },
+            {
+              "item": "Photo Card",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "B ver.",
           "random_attribute": "随机",
           "selection_rule": null
@@ -318,6 +495,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-good-luc/29740/category/3150/display/1/",
+          "material_size_spec": "POLYESTER, METAL / 105 X 35 X 70 ~ 110 X 35 X 75 (MM) / 20g",
+          "package_contents": [
+            {
+              "item": "GOOD LUCK DOLL",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -330,6 +514,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-10cm-dol/29746/category/3150/display/1/",
+          "material_size_spec": "material: POLYESTER, METAL; size: HEIGHT 10 (CM); weight: 70g",
+          "package_contents": [
+            {
+              "item": "10cm Doll",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -342,6 +533,21 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-photo-se/29726/category/3150/display/1/",
+          "material_size_spec": "material: PAPER\nsize: 엽서 127 X 178, 접지 포스터 127 X 310, 폴라로이드 88 X 107 (MM)\nweight: 50g",
+          "package_contents": [
+            {
+              "item": "엽서",
+              "quantity": 8
+            },
+            {
+              "item": "접지 포스터",
+              "quantity": 1
+            },
+            {
+              "item": "폴라로이드",
+              "quantity": 1
+            }
+          ],
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": null,
           "selection_rule": null
@@ -354,6 +560,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-long-sle/29735/category/3150/display/1/",
+          "material_size_spec": "COTTON, PAPER; 롱슬리브 가슴둘레 114, 밑단둘레 114, 소매기장 79.5, 총장 74, 포토카드 5.5 X 8.5 (CM); 한국; 450g",
+          "package_contents": "롱슬리브 SET (롱슬리브 1pc, 포토카드 1pc)",
           "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
           "random_attribute": "指定",
           "selection_rule": null
@@ -375,6 +583,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-face-cushion/29780/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER\n사이즈 : 40 X 32 X 20 ~ 40 X 40 X 20 (CM)\n중량 : 500g",
+          "package_contents": [
+            {
+              "item": "FACE CUSHION",
+              "quantity": 1
+            }
+          ],
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -392,6 +607,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-random-peek-up-figure/29774/category/3150/display/1/",
+          "material_size_spec": "소재 : PVC\n사이즈 : 4.4 X 3.2 (CM)\n중량 : 25g",
+          "package_contents": null,
           "shown_variants": "KARINA / GISELLE / WINTER / NINGNING",
           "random_attribute": "随机",
           "selection_rule": "PEEK-UP FIGURE 1pc OUT OF 4pcs (RANDOM)"
@@ -404,6 +621,21 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-binder-set/29781/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER, PVC, PAPER\n사이즈 : 바인더 18.6 X 23.6 X 3, 바인더 속지 15.2 X 19.8, 캐릭터 카드 5.5 X 8.5 (CM)\n중량 : 500g",
+          "package_contents": [
+            {
+              "item": "BINDER",
+              "quantity": 1
+            },
+            {
+              "item": "BINDER SHEET",
+              "quantity": 15
+            },
+            {
+              "item": "CHARACTER CARD",
+              "quantity": 1
+            }
+          ],
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -421,6 +653,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-doll-hat-keyring/29778/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER, METAL\n사이즈 : 10.8 X 9.3 ~ 11 X 10 (CM)\n중량 : 20g",
+          "package_contents": "POLYESTER, METAL",
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -438,6 +672,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-logo-badge/29770/category/3150/display/1/",
+          "material_size_spec": "소재 : METAL\n사이즈 : 3.7 X 2 (CM)\n중량 : 20g",
+          "package_contents": "로고 뱃지 (1pc)",
           "shown_variants": null,
           "random_attribute": null,
           "selection_rule": null
@@ -450,6 +686,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-trooper-hat-set/29771/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER, PAPER\n사이즈 : FREE 275 X 350 (MM), 55 X 85 (MM)\n중량 : 70g",
+          "package_contents": "트루퍼햇 SET (트루퍼 햇 1pc, 포토카드 1pc)",
           "shown_variants": "4 members shown (unspecified)",
           "random_attribute": null,
           "selection_rule": null
@@ -462,6 +700,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-puffer-scarf-set/29772/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER, PAPER\n사이즈 : 패딩 스카프 91 X 11, 포토카드 5.5 X 8.5 (CM)\n중량 : 110g",
+          "package_contents": "패딩 스카프 SET (패딩 스카프 1pc, 포토카드 1pc)",
           "shown_variants": "四款照片卡",
           "random_attribute": null,
           "selection_rule": null
@@ -474,6 +714,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-layered-t-shirt-set/29773/category/3150/display/1/",
+          "material_size_spec": "소재 : COTTON, POLYESTER, PAPER\n사이즈 : 레이어드 티셔츠 가슴둘레 122, 밑단둘레 124, 소매기장 82, 총장 77, 포토카드 5.5 X 8.5 (CM)\n중량 : 300g",
+          "package_contents": "상품 : 레이어드 티셔츠 SET (레이어드 티셔츠 1pc, 포토카드 1pc)",
           "shown_variants": "LAYERED T-SHIRT / PHOTO CARD4种",
           "random_attribute": null,
           "selection_rule": null
@@ -486,6 +728,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-acrylic-photo-prop/29775/category/3150/display/1/",
+          "material_size_spec": "소재 : ACRYLIC, METAL\n사이즈 : 46 X 120 ~ 46 X 122 (MM)\n중량 : 20g",
+          "package_contents": "상품 : 아크릴 포토 프롭 (1pc)",
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -503,6 +747,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-cup-sleeve/29779/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER\n사이즈 : 30 X 6.5 (CM)\n중량 : 25g",
+          "package_contents": "상품 : 컵 슬리브 (1pc)",
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -520,6 +766,13 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-station-magnet/29783/category/3150/display/1/",
+          "material_size_spec": "소재 : ACRYLIC, EPOXY, MAGNET\n사이즈 : 6.5 X 3.7 (CM)\n중량 : 30g",
+          "package_contents": [
+            {
+              "item": "STATION MAGNET",
+              "quantity": 1
+            }
+          ],
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -537,6 +790,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-random-doll-badge/29777/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER, METAL\n사이즈 : 6.5 X 6.8 (CM)\n중량 : 15g",
+          "package_contents": null,
           "shown_variants": "KARINA\nGISELLE\nWINTER\nNINGNING",
           "random_attribute": "随机",
           "selection_rule": "DOLL BADGE 1pc OUT OF 4pcs (RANDOM)"
@@ -549,6 +804,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-blanket/29776/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER\n사이즈 : 140 X 90 (CM)\n중량 : 550g",
+          "package_contents": "상품 : 담요 (1pc)",
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -566,6 +823,8 @@
           "category": "官方商品",
           "version": 1,
           "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-multi-tray/29782/category/3150/display/1/",
+          "material_size_spec": "소재 : POLYESTER\n사이즈 : 20 X 13 X 15 (CM)\n중량 : 70g",
+          "package_contents": "상품 : 멀티 트레이 (1pc)",
           "shown_variants": [
             "KARINA ver.",
             "GISELLE ver.",
@@ -580,7 +839,7 @@
   ],
   "platform_offers": {
     "event_id": "rt_8f1f1510e99b45058c27",
-    "exported_at": "2026-12-08T14:02:37.911Z",
+    "exported_at": "2026-12-08T18:35:29.554Z",
     "platforms": [
       {
         "platform_code": "AIKEN",
