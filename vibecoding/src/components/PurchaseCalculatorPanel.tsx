@@ -9,6 +9,7 @@ import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
 import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
 import { parseNaturalLanguage } from '../lib/nluApi'
+import { parseTextFrontend } from '../lib/frontendNluParser'
 import { money } from '../utils'
 
 export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
@@ -28,18 +29,28 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
     setNlLoading(true)
     setNlError('')
     setNlNote('')
+    // 三级回退：①后端模型通道（实时环境）→ ②前端规则解析（Pages/离线）→ ③手动清单
     try {
-      const result = await parseNaturalLanguage(nlText, eventId)
-      // 解析结果转为可编辑清单：product_key → productId（前端目录 id 与官方键一致）
-      const parsedLines: CalculatorLine[] = result.lines.map((l) => ({
-        productId: l.product_key,
-        quantity: l.quantity,
-        member: l.member ?? undefined,
-      }))
-      setLines(parsedLines)
-      setNlNote(`${result.note}${result.preference ? ` · 偏好：${result.preference}` : ''}`)
-    } catch (err) {
-      setNlError(err instanceof Error ? `解析失败（${err.message}），可继续用手动清单` : '解析失败')
+      try {
+        const result = await parseNaturalLanguage(nlText, eventId)
+        const parsedLines: CalculatorLine[] = result.lines.map((l) => ({
+          productId: l.product_key,
+          quantity: l.quantity,
+          member: l.member ?? undefined,
+        }))
+        setLines(parsedLines)
+        setNlNote(`${result.note} · 来源：模型解析${result.preference ? ` · 偏好：${result.preference}` : ''}`)
+        return
+      } catch (backendErr) {
+        // ①失败 → ②前端规则解析（Pages 混合内容被拦时仍可用）
+        const frontend = parseTextFrontend(nlText, products)
+        if (frontend.lines.length > 0) {
+          setLines(frontend.lines)
+          setNlNote(`${frontend.note} · 来源：本地规则解析${frontend.preference ? ` · 偏好：${frontend.preference}` : ''}`)
+        } else {
+          setNlError(`后端解析失败（${backendErr instanceof Error ? backendErr.message : String(backendErr)}），本地规则也未识别到商品，请改用手动清单`)
+        }
+      }
     } finally {
       setNlLoading(false)
     }
@@ -126,7 +137,7 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
             placeholder="例：我想买 3 套 PHOTO SET 和 1 个邀请函套装，PHOTO 要楷灿的，预算尽量低"
           />
           <Button type="button" size="sm" variant="secondary" onClick={handleNlParse} disabled={nlLoading}>
-            {nlLoading ? '解析中…' : 'AI 解析'}
+            {nlLoading ? '解析中…' : '解析购买需求'}
           </Button>
         </div>
         {nlNote && <p className="mt-2 text-[11px] text-muted">{nlNote}</p>}
