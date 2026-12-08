@@ -9,7 +9,7 @@ import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
 import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
 import { parseNaturalLanguage } from '../lib/nluApi'
-import { parseTextFrontend } from '../lib/frontendNluParser'
+import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
 import { money } from '../utils'
 
 export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
@@ -33,10 +33,13 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
     try {
       try {
         const result = await parseNaturalLanguage(nlText, eventId)
+        // 模型结果同样过歧义别名表（不静默选一）
+        const ambiguity = detectAmbiguity(nlText, products)
         const parsedLines: CalculatorLine[] = result.lines.map((l) => ({
           productId: l.product_key,
           quantity: l.quantity,
           member: l.member ?? undefined,
+          ...(ambiguity ? { ambiguousCandidates: ambiguity } : {}),
         }))
         setLines(parsedLines)
         setNlNote(`${result.note} · 来源：模型解析${result.preference ? ` · 偏好：${result.preference}` : ''}`)

@@ -18,6 +18,8 @@ export interface CalculatorLine {
   productId: string
   quantity: number
   member?: string
+  /** 歧义候选（模型/规则解析命中帽子/玩偶/娃娃时附加，供用户点选） */
+  ambiguousCandidates?: Array<{ productId: string; name: string }>
 }
 
 /** 单个平台的计算结果 */
