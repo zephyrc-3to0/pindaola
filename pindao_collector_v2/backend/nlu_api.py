@@ -191,17 +191,157 @@ def parse_text(text: str) -> ParseResponse:
     )
 
 
+# ---------------------------------------------------------------------------
+# 歧义别名表（不得静默选一，需用户点选确认）
+# ---------------------------------------------------------------------------
+# 别名 → 候选官方键列表
+AMBIGUOUS_ALIASES: dict[str, list[str]] = {
+    "帽子": ["29736", "29742"],  # BALL CAP / DOLL HAT
+    "玩偶": ["29740", "29741", "29746", "29747"],  # GOOD LUCK / 40CM / 10CM / CAKE DOLL
+    "娃娃": ["29740", "29741", "29746", "29747"],
+}
+
+
+def _is_ambiguous(alias: str) -> bool:
+    return alias in AMBIGUOUS_ALIASES
+
+
+# ---------------------------------------------------------------------------
+# 模型通道（ModelScope / OpenAI 兼容）
+# ---------------------------------------------------------------------------
+# 28 件全量官方商品清单（key+英文名+中文别名），给模型当 prompt
+PRODUCT_CATALOG_PROMPT = """官方商品清单（product_key 为官方编号）：
+29725 POSTCARD + HOLOGRAM PHOTO CARD SET（明信片）
+29726 PHOTO SET（照片套装）
+29727 RANDOM TRADING CARD A ver.（随机卡A）
+29728 RANDOM TRADING CARD B ver.（随机卡B）
+29729 INVITATION KIT（邀请函套装）
+29730 PHONE CASE（手机壳）
+29731 MAGNETIC GRIPTOK（磁吸手机支架）
+29732 POUCH（化妆包）
+29733 PUFFER JACKET SET（羽绒服）
+29734 ZIP-UP HOODIE SET（卫衣）
+29735 LONG SLEEVE SET（长袖）
+29736 BALL CAP（帽子）
+29737 BAG（包）
+29738 POCKET BAG（小卡册）
+29739 3D STICKER（立体贴纸）
+29740 GOOD LUCK DOLL（好运玩偶）
+29741 40CM DOLL（40CM玩偶）
+29742 DOLL HAT（玩偶帽）
+29743 PEEK-UP FIGURE（揭面人偶）
+29744 STRESS BALL（压力球）
+29745 GLOVES SET（手套）
+29746 10CM DOLL（10CM玩偶）
+29747 CAKE DOLL（蛋糕玩偶）
+29748 RANDOM DOLL BADGE（随机徽章）
+29749 RANDOM TIN CASE KEYRING（随机tin盒钥匙扣）
+29750 MALANG KEYRING（MALANG钥匙扣）
+29751 RANDOM MINI BLISTER KEYRING（随机迷你钥匙扣）
+29752 RANDOM SEED KEYRING（随机种子钥匙扣）
+成员名单：RENJUN/JENO/HAECHAN/JAEMIN/CHENLE/JISUNG/MARK/DOYOUNG/JAEHYUN/YUTA/TAEIL/JOHNNY/WINWIN"""
+
+SYSTEM_PROMPT = f"""你是追星周边拼车助手的购买需求解析器。根据用户一句话需求，输出 JSON：
+{{"lines":[{{"product_key":"官方编号如29726","quantity":正整数,"member":"成员名或null"}}],"preference":"最低价/凑满赠/买齐优先/null","budget_cap":数字或null}}
+只输出 JSON，不要解释。{PRODUCT_CATALOG_PROMPT}"""
+
+
+def _model_parse(text: str) -> Optional[ParseResponse]:
+    """调 ModelScope 文本模型解析；失败/超时/校验不过返回 None（回退规则）。"""
+    try:
+        from pindao_parser.model_client import get_model_client, ModelCallError, ModelNotConfigured
+    except ImportError:
+        return None
+    try:
+        client = get_model_client()
+    except ModelNotConfigured:
+        return None
+    try:
+        resp = client.complete(system=SYSTEM_PROMPT, user_text=text, images=[], max_tokens=800)
+    except ModelCallError:
+        return None
+    except Exception:
+        return None
+
+    # 解析模型输出 JSON
+    raw = resp.text.strip()
+    # 去 markdown 代码块
+    if raw.startswith("```"):
+        raw = raw.split("```")[1] if "```" in raw[3:] else raw[3:]
+        if raw.startswith("json"):
+            raw = raw[4:]
+        raw = raw.strip("`").strip()
+    try:
+        import json as _json
+        data = _json.loads(raw)
+    except Exception:
+        return None
+
+    lines_data = data.get("lines", [])
+    if not isinstance(lines_data, list):
+        return None
+
+    valid_keys = {str(i) for i in range(29725, 29753)}
+    members_set = set(MEMBERS)
+    lines: list[ParsedLine] = []
+    for item in lines_data:
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("product_key", ""))
+        qty = item.get("quantity", 1)
+        member = item.get("member")
+        # 校验：product_key 合法、quantity 正整数
+        if key not in valid_keys:
+            continue
+        if not isinstance(qty, int) or qty < 1:
+            qty = 1
+        if member and member not in members_set:
+            member = None
+        name = PRODUCT_DICT.get(key, [f"商品#{key}"])[0]
+        lines.append(ParsedLine(product_key=key, product_name=name, quantity=qty, member=member))
+
+    if not lines:
+        return None
+
+    preference = data.get("preference")
+    if preference not in ("最低价", "凑满赠", "买齐优先"):
+        preference = None
+    budget_cap = data.get("budget_cap")
+    if not isinstance(budget_cap, (int, float)) or budget_cap <= 0:
+        budget_cap = None
+
+    return ParseResponse(
+        lines=lines,
+        preference=preference,
+        budget_cap=float(budget_cap) if budget_cap else None,
+        raw_text=text,
+        note="模型解析，结果可编辑，确认后再计算",
+    )
+
+
 def create_nlu_router() -> APIRouter:
     router = APIRouter(prefix="/api/public/nlu", tags=["nlu"])
 
     @router.post("/parse", response_model=ParseResponse)
     def parse(req: ParseRequest, request: Request):
         _check_rate(request.client.host if request.client else "unknown")
-        result = parse_text(req.text)
-        return result
+        # 优先模型通道，失败回退规则
+        model_result = _model_parse(req.text)
+        if model_result is not None:
+            return model_result
+        return parse_text(req.text)
 
     @router.get("/health")
     def health():
-        return {"status": "ok", "engine": "rule-based-v1"}
+        try:
+            from pindao_parser.model_client import get_model_client, ModelNotConfigured
+            try:
+                get_model_client()
+                engine = "model+rule"
+            except ModelNotConfigured:
+                engine = "rule-only"
+        except ImportError:
+            engine = "rule-only"
+        return {"status": "ok", "engine": engine}
 
     return router
