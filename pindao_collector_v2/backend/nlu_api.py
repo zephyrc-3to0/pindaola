@@ -438,6 +438,13 @@ def _money_numbers(calcs: list[ExplainCalculation]) -> set[float]:
                     nums.add(round(float(g.threshold), 2))
                 if g.reached is False and g.gap is not None:
                     nums.add(round(float(g.gap), 2))
+    # 补入「各平台合计与最低合计的差额」——模型复述「高 ¥N」时不误杀
+    comparable = [c for c in calcs if c.purchasable and c.grandTotal is not None]
+    if comparable:
+        lowest = min(c.grandTotal for c in comparable if c.grandTotal is not None)
+        for c in comparable:
+            if c.grandTotal is not None and c.grandTotal > lowest:
+                nums.add(round(float(c.grandTotal) - lowest, 2))
     return nums
 
 
@@ -605,6 +612,8 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
 def _platform_amount_bindings(calcs: list[ExplainCalculation]) -> dict[str, set[float]]:
     """平台名（含 code/name）→ 该平台允许出现的金额集合（人民币元）。逐平台绑定校验用。"""
     bindings: dict[str, set[float]] = {}
+    comparable = [c for c in calcs if c.purchasable and c.grandTotal is not None]
+    lowest = min((c.grandTotal for c in comparable if c.grandTotal is not None), default=None)
     for c in calcs:
         nums: set[float] = set()
         for v in (c.goodsTotal, c.shippingEstimate, c.grandTotal):
@@ -616,6 +625,9 @@ def _platform_amount_bindings(calcs: list[ExplainCalculation]) -> dict[str, set[
                 nums.add(round(float(g.threshold), 2))
             if g.reached is False and g.gap is not None:
                 nums.add(round(float(g.gap), 2))
+        # 补入本平台合计与最低合计的差额（模型复述「高 ¥N」时归属校验通过）
+        if lowest is not None and c.grandTotal is not None and c.grandTotal > lowest:
+            nums.add(round(float(c.grandTotal) - lowest, 2))
         # 平台名与 code 都可作为绑定键（前端传 platformCode，展示用 platformName）
         for key in (c.platformName, c.platformCode):
             if key:
@@ -636,14 +648,27 @@ def _amounts_match(text: str, whitelist: set[float]) -> bool:
 def _platform_bindings_match(text: str, bindings: dict[str, set[float]]) -> bool:
     """逐平台绑定校验：出现「平台名/code + ¥金额」时，该金额必须在该平台白名单内。
     挡「金额说反平台」（如 YETI ¥307、艾肯 ¥301，金额都在全局白名单但归属错误）。
-    无平台名邻近的 ¥金额走全局白名单校验。"""
-    # 找到每个平台名在文本中的位置，取其后最近的一个 ¥金额
+    关键：金额必须跟在平台名「紧邻」位置，中间若出现其他平台名则视为不属于本平台（避免「YETI；艾肯高¥6」把¥6误绑给YETI）。"""
+    # 所有平台名/code 的出现区间，用于判断某平台名后是否「紧邻」金额
+    platform_spans: list[tuple[int, int]] = []
+    for key in bindings:
+        for m in re.finditer(re.escape(key), text):
+            platform_spans.append((m.start(), m.end()))
+    platform_spans.sort()
+
     platform_hits: list[tuple[int, str, float]] = []
     for key in bindings:
         for m in re.finditer(re.escape(key), text):
-            # 该平台名后 30 字内的第一个 ¥金额
-            tail = text[m.end(): m.end() + 30]
-            amt_m = re.search(r"¥\s*(\d+(?:\.\d+)?)", tail)
+            # 本平台名结束位置
+            own_end = m.end()
+            # 紧随其后的下一个平台名开始位置（若有）
+            next_platform_start = min(
+                (s for (s, _) in platform_spans if s >= own_end),
+                default=len(text),
+            )
+            # 只在「本平台名结束 ~ 下一个平台名开始」区间内取第一个 ¥金额
+            window = text[own_end:next_platform_start]
+            amt_m = re.search(r"¥\s*(\d+(?:\.\d+)?)", window)
             if amt_m:
                 platform_hits.append((m.start(), key, round(float(amt_m.group(1)), 2)))
     # 校验每个平台绑定的金额是否在该平台白名单
@@ -725,13 +750,14 @@ def create_nlu_router() -> APIRouter:
         conclusion = _conclusion_sentence(calcs, req.preference)
         template_full = _template_explain(calcs, req.preference)
 
-        # 模型补充：拼上模板结论句，再做全局白名单 + 逐平台绑定双重校验
+        # 模型补充：结论句是模板生成、恒可信，不参与校验；
+        # 只对模型补充文本 model_text 做全局白名单 + 逐平台绑定双重校验。
+        # 校验通过才把 model_text 拼在结论句后返回（拼接后文本不变）。
         model_text = _model_explain(calcs, req.summary, req.preference)
         if model_text is not None:
-            combined = conclusion + model_text
-            if _amounts_match(combined, whitelist) and _platform_bindings_match(combined, bindings):
+            if _amounts_match(model_text, whitelist) and _platform_bindings_match(model_text, bindings):
                 return ExplainResponse(
-                    explanation=combined, source="model", experiences=experiences,
+                    explanation=conclusion + model_text, source="model", experiences=experiences,
                 )
             return ExplainResponse(
                 explanation=template_full,
