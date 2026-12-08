@@ -90,6 +90,15 @@ const AMBIGUOUS_ALIASES: Record<string, string[]> = {
   '娃娃': ['29740', '29741', '29746', '29747'],
 }
 
+/** 品类词 → 该品类全部商品尾号（WELCOME 目录）。用于「所有/全部/全套」展开。 */
+const CATEGORY_TERMS: Record<string, string[]> = {
+  '毛绒制品': ['29740', '29741', '29746', '29747'],
+  '毛绒': ['29740', '29741', '29746', '29747'],
+}
+
+/** 「展开该品类全部」触发词。 */
+const EXPAND_ALL_RE = /所有|全部|全套/
+
 /** 从商品 id（product_key，形如 m.smtownandstore.com|29737）取尾号。 */
 function tailOf(productId: string): string {
   const parts = productId.split('|')
@@ -197,8 +206,51 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
       continue
     }
 
-    // 再检测歧义别名（如「帽子」→ BALL CAP/DOLL HAT 候选）
+    // 品类词展开（「所有/全部/全套 毛绒」→ 该品类全部商品各 1 件，成员绑定每行）
     const lowerChunk = chunk.toLowerCase()
+    let categoryTails: string[] | null = null
+    for (const term of Object.keys(CATEGORY_TERMS)) {
+      if (lowerChunk.includes(term.toLowerCase())) {
+        categoryTails = CATEGORY_TERMS[term]
+        break
+      }
+    }
+    if (categoryTails) {
+      if (EXPAND_ALL_RE.test(chunk)) {
+        // 展开该品类全部
+        for (const tail of categoryTails) {
+          const pid = tailToId.get(tail)
+          if (!pid) continue
+          const existing = lines.find((l) => l.productId === pid)
+          if (existing) {
+            if (members && !existing.member) existing.member = members
+          } else {
+            lines.push({ productId: pid, quantity: 1, member: members })
+          }
+        }
+        continue
+      }
+      // 无「所有」时按歧义候选处理（与「玩偶」4 候选一致）
+      const candidates = categoryTails
+        .map((tail) => {
+          const pid = tailToId.get(tail)
+          if (!pid) return null
+          const prod = products.find((p) => p.id === pid)
+          return { productId: pid, name: prod?.name ?? pid }
+        })
+        .filter((c): c is { productId: string; name: string } => c !== null)
+      if (candidates.length > 0) {
+        lines.push({
+          productId: candidates[0].productId,
+          quantity: detectQuantity(chunk),
+          member: members,
+          ambiguousCandidates: candidates,
+        })
+        continue
+      }
+    }
+
+    // 再检测歧义别名（如「帽子」→ BALL CAP/DOLL HAT 候选）
     let ambiguityKey: string | null = null
     for (const alias of Object.keys(AMBIGUOUS_ALIASES)) {
       if (lowerChunk.includes(alias.toLowerCase())) {
