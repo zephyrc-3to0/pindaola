@@ -318,6 +318,70 @@ def get_event_product_knowledge(
     return knowledge
 
 
+# ---------------------------------------------------------------------------
+# 品类完整性守卫：只对「所有/全部」类展开需求生效，程序按属性检索补全集
+# ---------------------------------------------------------------------------
+# 品类同义词扩展表：只做关键词/同义词映射，不硬编码商品 ID。品类词来自用户原话抽取。
+CATEGORY_SYNONYMS: dict[str, list[str]] = {
+    "小卡": ["小卡", "포토카드", "photo card", "photo card", "照片卡", "镭射", "明信片", "postcard", "post card"],
+    "毛绒": ["毛绒", "玩偶", "doll", "polyester", "涤纶", "娃"],
+}
+_EXPAND_ALL_RE = re.compile(r"所有|全部|全套")
+
+
+def _extract_category_terms(text: str) -> list[str]:
+    """从用户原话抽取命中的品类词（小卡/毛绒…）。"""
+    lower = text.lower()
+    return [term for term in CATEGORY_SYNONYMS if term in lower]
+
+
+def _knowledge_search_text(p: dict) -> str:
+    """知识库商品多字段拼成检索文本（名称/构成/材质/随机属性，含韩文/英文同义词）。"""
+    parts = [
+        p.get("name") or "",
+        p.get("package_contents") or "",
+        p.get("material_size_spec") or "",
+        p.get("random_attribute") or "",
+    ]
+    return " ".join(parts).lower()
+
+
+def guard_category_completeness(
+    text: str,
+    model_result: "ParseResponse",
+    knowledge: Optional[list[dict]],
+) -> "ParseResponse":
+    """「所有/全部」类展开需求的完整性守卫。
+    模型仍是品类推理主体；程序按品类关键词在知识库字段做属性检索得到候选全集，
+    与模型选中集取并集补入，补入条目标 note。非「所有」类需求不触发（原样返回）。"""
+    if not knowledge or not _EXPAND_ALL_RE.search(text):
+        return model_result
+    terms = _extract_category_terms(text)
+    if not terms:
+        return model_result
+    # 候选全集：命中任一品类同义词的知识库商品
+    keywords: list[str] = []
+    for t in terms:
+        keywords.extend(CATEGORY_SYNONYMS.get(t, [t]))
+    selected_keys = {l.product_key for l in model_result.lines}
+    added: list[ParsedLine] = []
+    for p in knowledge:
+        key = str(p.get("product_key") or "")
+        if not key or key in selected_keys:
+            continue
+        text_field = _knowledge_search_text(p)
+        if any(kw.lower() in text_field for kw in keywords):
+            name = p.get("name") or key
+            added.append(ParsedLine(product_key=key, product_name=name, quantity=1, member=None))
+    if not added:
+        return model_result
+    new_lines = list(model_result.lines) + added
+    note_suffix = f"；含程序按构成/材质补全 {len(added)} 件（候选全集可编辑删除）"
+    return model_result.model_copy(
+        update={"lines": new_lines, "note": (model_result.note or "") + note_suffix}
+    )
+
+
 def build_catalog_prompt(knowledge: list[dict]) -> str:
     """把结构化商品详情渲染为模型 prompt 的知识库段（开放品类推理，不靠枚举规则）。"""
     lines = [
@@ -853,6 +917,8 @@ def create_nlu_router() -> APIRouter:
         knowledge = _event_knowledge_from_request(req.event_id, request)
         model_result = _model_parse(req.text, knowledge)
         if model_result is not None:
+            # 「所有/全部」类展开需求加品类完整性守卫（程序属性检索补全集，不误纳 PVC 等）
+            model_result = guard_category_completeness(req.text, model_result, knowledge)
             return model_result
         return parse_text(req.text)
 
