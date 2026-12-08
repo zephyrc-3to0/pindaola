@@ -153,7 +153,7 @@ section('3. 发布拼车页面为六个业务分区')
   check('切平台保留车主已选截止并提示冲突', create.includes('deadlineConflict') && create.includes('冲突提示'))
   check('正式运费不自动填入、仅车主采用才写入', create.includes('采用此估算') && create.includes('freightSource'))
   check('K4 显示运费待确认（购物车结算）且可手填', create.includes('运费待确认（购物车结算）'))
-  check('per_parcel 按预拼件数估算包裹数并标注口径', create.includes('perParcel') && create.includes('混合购买上限 15 件/包裹') && create.includes('Math.ceil(pieces / 15)'))
+  check('per_parcel 按构成估算包裹数（四项最大值）且不自动给金额', create.includes('byTotal') && create.includes('byBig') && create.includes('byRandom') && create.includes('byRest') && create.includes('邮费以购物车结算为准'))
 }
 
 section('4. 详情页与购买确认页')

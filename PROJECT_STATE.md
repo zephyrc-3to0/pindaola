@@ -1,5 +1,26 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·D23：包裹口径按构成估算 + 车员侧走查）
+
+- **本轮基线**：`3e6d60f`（D22 两步发车）。
+- **简报**：`Trae修复简报-D22验收补项-2026-12-08.md`。
+- **改动**：
+  - [CreatePage.tsx freightEstimate](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L536-L589)：D23 包裹口径
+  - [ia.flow.test.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/tests/ia.flow.test.ts)：per_parcel 断言更新
+- **D23 包裹口径**：
+  - per_order 平台（YETI/AIKEN）：金额 = base + per_unit × (预拼件数 − 1)，自动给金额（YETI 预拼 20 → ¥83）。
+  - per_parcel 平台（PINKYPOP）：包裹数按预拼清单构成估算（开放件数 + 车主认领件数，按商品分组）。
+    - 单一商品：ceil(件数 ÷ 该商品每包上限)；
+    - 混买取四项最大值各自向上取整：总件数÷15、大件÷1、随机小物÷30、其余÷5（同组共享额度为演示保守假设）；
+    - 无商品构成 → 显示「待选商品后估算」，不给数字；
+    - 显示「预计 N 包 · 邮费以购物车结算为准」，**不自动给金额、不显示「采用此估算」按钮**，金额车主手填。
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+- **浏览器走查**（dev @5174，VITE_API_BASE=http://47.110.75.208:8000）**三组全 PASS**：
+  - D23 包裹口径：1a YETI ¥83 ✅、1b PINKYPOP 待选商品后估算 ✅、1c 随机卡A×12+PHOTO SET×6→2包 ✅、1d 6件大件→6包 ✅、1e PINKYPOP 无金额无「采用此估算」按钮 ✅
+  - 限购共享车员侧归零：2a 车主认领 BAG×3 上架 ✅、2b 车员视角 BAG 剩余 0、认领被拦截「该商品每单限 3 件，当前剩余可定 0 件」✅
+  - 车员认领两项：3a PHOTO SET 选 RENJUN 认领 1 件模拟付款成功 ✅、3b RANDOM A 显示随机、凑套禁用、按件认领可用（成功按件认领 1 件）✅
+  - Console 无红色 error ✅
+
 ## 当前状态（2026-12-08 收尾·D22：两步发车，车主认领作为发车环节）
 
 - **本轮基线**：`27aedc7`（M1.3 round 11：自购件数写入 + 邮费按预拼件数）。

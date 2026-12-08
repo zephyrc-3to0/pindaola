@@ -533,32 +533,60 @@ export function CreatePage() {
   )
 
   // ---------- 国际运费估算（非 K4 平台） ----------
-  /** 平台运费口径（已核实）：base_amount + per_unit × (预拼件数 − 1) */
+  /**
+   * 平台运费口径（D23）：
+   * - per_order 平台（YETI/AIKEN）：金额 = base + per_unit × (预拼件数 − 1)，自动给金额。
+   * - per_parcel 平台（PINKYPOP）：包裹数按预拼清单构成估算，不自动给金额，金额车主手填。
+   *   单一商品：ceil(件数 ÷ 该商品每包上限)；混买取四项最大值各自向上取整：
+   *   总件数÷15、大件÷1、随机小物÷30、其余÷5（同组共享额度为演示保守假设）。
+   *   无商品构成（仅预拼总件数）→ 不给数字，显示「待选商品后估算」。
+   */
   const freightEstimate = useMemo(() => {
     if (!selectedOffer) return null
     const shipping = selectedOffer.shipping
     if (!shipping || shipping.base_amount === null || shipping.base_amount === undefined) return null
     const base = Number(shipping.base_amount)
     const perUnit = typeof shipping.per_unit === 'number' ? shipping.per_unit : 0
-    // 预拼件数 = 整车计划件数（packageItems），不是已占位件数（发布前为 0）
     const pieces = Math.max(0, packageItems)
     const perParcel = shipping.unit === 'per_parcel'
-    // PINKYPOP 按包裹计费：包裹数按「预拼件数 ÷ 混合购买上限 15 件/包裹」向上取整估算
-    // （公告口径：混合购买时一个包裹最多 15 件；实际打包时按单品 per_parcel_limit 复核）
-    const parcels = perParcel ? Math.max(1, Math.ceil(pieces / 15)) : 1
-    const estimate = perParcel
-      ? base + (perUnit > 0 ? perUnit * (parcels - 1) : 0)
-      : base + (perUnit > 0 ? perUnit * Math.max(0, pieces - 1) : 0)
-    const basis = perParcel
-      ? `基础费 ¥${base} + ¥${perUnit} × ${parcels - 1} 包裹加价（预拼 ${pieces} 件，按混合购买上限 15 件/包裹估算为 ${parcels} 个包裹，实际包裹数待打包时复核）`
-      : `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（预拼 ${pieces} 件，首件含在基础费内）`
-    return {
-      amount: estimate,
-      basis,
-      parcels,
-      perParcel,
+
+    // per_order 平台：按预拼件数自动给金额（YETI 预拼 20 → ¥26 + ¥3×19 = ¥83）
+    if (!perParcel) {
+      const estimate = base + (perUnit > 0 ? perUnit * Math.max(0, pieces - 1) : 0)
+      const basis = `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, pieces - 1)} 件加价` : ''}（预拼 ${pieces} 件，首件含在基础费内）`
+      return { amount: estimate, basis, parcels: 1, perParcel: false }
     }
-  }, [selectedOffer, packageItems])
+
+    // per_parcel 平台（PINKYPOP）：D23 按构成估算包裹数
+    // 预拼清单构成 = 开放件数 + 车主认领件数（按商品）
+    let big = 0
+    let random = 0
+    let rest = 0
+    let total = 0
+    openProductDefs.forEach((def) => {
+      const opened = openItems.filter((item) => item.productId === def.productId).reduce((sum, item) => sum + item.quantity, 0)
+      const held = ownerHeld.filter((item) => item.productId === def.productId).reduce((sum, item) => sum + item.quantity, 0)
+      const qty = opened + held
+      total += qty
+      if (def.perParcelLimit === 1) big += qty
+      else if (def.perParcelLimit === 30) random += qty
+      else rest += qty
+    })
+
+    // 无商品构成 → 待选商品后估算，不给数字
+    if (total === 0) {
+      return { amount: null, basis: '待选商品后估算（需先勾选开放商品并认领）', parcels: 0, perParcel: true }
+    }
+
+    // 混买取四项最大值各自向上取整
+    const byTotal = Math.ceil(total / 15)
+    const byBig = Math.ceil(big / 1)
+    const byRandom = Math.ceil(random / 30)
+    const byRest = Math.ceil(rest / 5)
+    const parcels = Math.max(byTotal, byBig, byRandom, byRest)
+    const basis = `预计 ${parcels} 包（总件数÷15=${byTotal}、大件÷1=${byBig}、随机小物÷30=${byRandom}、其余÷5=${byRest}，取最大值；同组共享额度为演示保守假设），邮费以购物车结算为准`
+    return { amount: null, basis, parcels, perParcel: true }
+  }, [selectedOffer, packageItems, openProductDefs, openItems, ownerHeld])
 
   /** K4 继续显示「运费待确认（购物车结算）」并允许手填 */
   const isK4 = selectedOffer?.platform_code === 'K4'
@@ -1200,20 +1228,28 @@ export function CreatePage() {
                 {freightEstimate ? (
                   <>
                     <p className="text-xs font-bold text-primaryDark">预计国际运费（参考值，未写入正式运费）</p>
-                    <p className="mt-1 text-sm font-black text-ink">{money(freightEstimate.amount)}</p>
+                    {freightEstimate.amount !== null ? (
+                      <p className="mt-1 text-sm font-black text-ink">{money(freightEstimate.amount)}</p>
+                    ) : freightEstimate.perParcel && freightEstimate.parcels > 0 ? (
+                      <p className="mt-1 text-sm font-black text-ink text-muted">预计 {freightEstimate.parcels} 包 · 邮费以购物车结算为准</p>
+                    ) : (
+                      <p className="mt-1 text-sm font-black text-ink text-muted">待选商品后估算</p>
+                    )}
                     <p className="mt-1 text-[11px] text-muted">计费依据：{freightEstimate.basis}；费率来源：{selectedOffer.platform_name} v{selectedOffer.offer_version} 已核实报价</p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      className="mt-3"
-                      onClick={() => {
-                        setInternationalFreight(String(freightEstimate!.amount))
-                        setFreightSource(`${selectedOffer.platform_code} v${selectedOffer.offer_version} 已核实运费口径估算（${freightEstimate.basis}）`)
-                      }}
-                    >
-                      采用此估算
-                    </Button>
+                    {freightEstimate.amount !== null && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="mt-3"
+                        onClick={() => {
+                          setInternationalFreight(String(freightEstimate!.amount))
+                          setFreightSource(`${selectedOffer.platform_code} v${selectedOffer.offer_version} 已核实运费口径估算（${freightEstimate.basis}）`)
+                        }}
+                      >
+                        采用此估算
+                      </Button>
+                    )}
                     {staleFreight && (
                       <p className="mt-2 text-[11px] text-danger">已填写的正式运费与当前平台 / 件数口径不一致，请复核后沿用或调整。</p>
                     )}
