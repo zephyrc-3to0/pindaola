@@ -1,5 +1,63 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·D25.2：K4 韩币取官方目录 + 随机判定取目录随机属性）
+
+- **本轮基线**：`71ec9df`（计算器验收补四项）。
+- **简报**：`Trae修复简报-计算器验收补项二-2026-12-08.md`。
+- **两处补项**：
+  1. **K4 韩币价改取官方目录**：`krwOf = officialPriceKrw`（不再用平台快照 list_amount，线上为 null）。回测1 K4TOWN v2 满赠显示「满赠 1 份（韩币原价 ₩70,000，每满 ₩70,000 1 份）」（PHOTO SET ₩15,000×3 + INVITATION KIT ₩25,000 = ₩70,000）✅
+  2. **指定成员随机判定改取目录随机属性**：`isRandomProduct` = `randomAttribute` 含「随机/RANDOM」（不再用 shipping_exception 代理）。清单行新增「成员(可选)」输入框：
+     - RANDOM A + RENJUN → 各平台行「随机发货，指定成员待确认」✅
+     - PHOTO SET + RENJUN → 各平台行「指定款成员已支持」✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+- **浏览器走查**（dev @5173，VITE_API_BASE=http://47.110.75.208:8000）**全 PASS**：K4 满赠 1 份、RANDOM A 随机待确认、PHOTO SET 指定款已支持、Console 无红字 ✅
+
+## 当前状态（2026-12-08 收尾·D25.1：计算器验收补四项）
+
+- **本轮基线**：`8880451`（购买推荐计算器）。
+- **简报**：`Trae修复简报-计算器验收补项-2026-12-08.md`。
+- **四项补项**：
+  1. **PINKYPOP 邮费不给金额**：per_parcel 平台 shippingEstimate=null、grandTotal=null，basis 显示「预计 N 包，邮费以购物车结算为准」，不进比较，与 K4 并列展示。
+  2. **满赠按 basis/币种算**：order_rmb_price（YETI/艾肯）人民币商品款 vs threshold；product_krw_list（K4）韩币原价求和每满 ₩70,000 得 1 份（stackable）；pending_review（PINKYPOP）标「满赠待确认」。
+  3. **按单限购拦截**：per_order_limit（limit_scope=per_order）超限 → 该平台标「超限」并指出商品与上限，不进比较；null 只提示不拦截。
+  4. **指定成员 + YETI 纯名**：随机商品标「随机发货，指定成员待确认」；YETI 展示为纯「YETI」（不改接口 platform_name 数据）。
+- **浏览器走查**（dev @5173，VITE_API_BASE=http://47.110.75.208:8000）**六条回测全 PASS**：
+  - 回测1 主案例：YETI ¥301 达档 < 艾肯 ¥307 差 ¥97；PINKYPOP 商品款 ¥276 邮费待确认；K4 商品款 ¥280 满赠 1 份 ✅
+  - 回测2 艾肯 ¥360 恰达档 ✅
+  - 回测3 PHONE CASE：YETI/艾肯缺报价；PINKYPOP ¥110 vs K4 ¥112 ✅
+  - 回测4 BAG×4：YETI 超限（上限 3）；PINKYPOP ¥560/4 包 ✅
+  - 回测5 随机卡A×12+PHOTO×6：PINKYPOP ¥642/2 包 ✅
+  - 回测6 随机卡A×20：PINKYPOP 1 包 ✅
+  - 逐平台版本标注（YETI v3/艾肯 v2/PINKYPOP v3/K4 v2）✅
+  - 无「最优/保证」表述 ✅
+  - Console 无红色 error ✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+
+## 当前状态（2026-12-08 收尾·D25：购买推荐计算器 + 单 SKU 包裹修正）
+
+- **提交一（单 SKU 包裹修正）**：`d4a2079`
+  - [CreatePage.tsx freightEstimate](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L586-L594)：单一商品时包裹数 = ceil(件数 ÷ 该商品每包上限)，不再套四项最大值。随机卡 A×20 → 1 包；混买仍用四项最大值。
+- **提交二（购买推荐计算器）**：待提交
+  - [purchaseCalculator.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/purchaseCalculator.ts)：核心计算（逐平台、确定性、无 AI）
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：活动页面板
+  - [EventSquarePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/EventSquarePage.tsx#L183)：引入面板
+- **口径 1-7**：
+  1. 读官方目录 + 平台发布快照（公开接口 platform-offers）；逐平台固定 offer_version 并标注；
+  2. 不读车次 riderPrice，商品款用 group_price；
+  3. 费用未知平台（base_amount=null）不进「预计更低」结论；
+  4. 无「最优/保证」表述，用「可计算方案中…预计更低」；
+  5. WELCOME 标注「历史活动回测，报价为发布时快照」；
+  6. 逐平台输出：能否买齐、商品款合计、预计邮费/包裹、满赠状态与差额、结论解释；
+  7. 满赠按商品款合计判断（不含邮费）。
+- **主案例回测**（PHOTO SET×3 + INVITATION KIT×1）：
+  - YETI v3：预计合计 ¥301（商品款 ¥266 + 邮费 ¥35），满赠已达档 ✅
+  - 艾肯 v2：预计合计 ¥307（商品款 ¥263 + 邮费 ¥44），满赠还差 ¥97 ✅
+  - PINKYPOP v3：预计合计 ¥302（商品款 ¥276 + 邮费 ¥26，快照有 base_amount=26）
+  - K4 v2：邮费待确认，并列展示不进比较 ✅
+  - 结论：「可计算方案中，YETI（椰岛）预计合计更低（¥301）」✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+- **浏览器走查**（dev @5173，VITE_API_BASE=http://47.110.75.208:8000）：计算器卡片出现、清单添加、逐平台结果、版本标注、无「最优/保证」、Console 无红字 ✅
+
 ## 当前状态（2026-12-08 收尾·D24：第一步删全部自购入口，车主购买只在第二步）
 
 - **本轮基线**：`4845caf`（D23 包裹口径按构成估算）。

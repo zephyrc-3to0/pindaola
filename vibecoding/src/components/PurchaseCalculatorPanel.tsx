@@ -1,0 +1,215 @@
+/**
+ * 购买推荐计算器面板（D25）。
+ * 输入商品+件数，逐平台输出能否买齐、预计邮费/包裹、满赠状态与差额、结论解释。
+ * 确定性计算，无 AI；读平台发布快照（公开接口 platform-offers），逐平台固定 offer_version 并标注。
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { Button, Card } from '../components/UI'
+import { fetchPlatformOffers } from '../lib/platformOffersApi'
+import type { EventProduct } from '../types'
+import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
+import { money } from '../utils'
+
+export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
+  const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [lines, setLines] = useState<CalculatorLine[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    fetchPlatformOffers(eventId)
+      .then((res) => {
+        if (!cancelled) setPlatforms(res.platforms)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [eventId])
+
+  const productNameOf = (productId: string) => products.find((p) => p.id === productId)?.name ?? productId
+  // 问题1：K4 韩币满赠取官方目录 officialPriceKrw
+  const krwOf = (productId: string) => products.find((p) => p.id === productId)?.officialPriceKrw ?? null
+  // 问题2：随机判定取官方目录 randomAttribute
+  const isRandomProduct = (productId: string) => {
+    const attr = products.find((p) => p.id === productId)?.randomAttribute
+    return Boolean(attr && /随机|RANDOM/i.test(attr))
+  }
+
+  const calculations = useMemo(
+    () => (lines.length > 0 && platforms.length > 0 ? calculateRecommendations(lines, platforms, productNameOf, krwOf, isRandomProduct) : []),
+    [lines, platforms],
+  )
+  const summary = useMemo(() => (calculations.length > 0 ? summarizeConclusion(calculations) : ''), [calculations])
+
+  const addLine = (productId: string) => {
+    if (lines.some((line) => line.productId === productId)) return
+    setLines([...lines, { productId, quantity: 1 }])
+  }
+
+  return (
+    <Card className="mt-6 p-5 sm:p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-serif text-lg font-semibold text-ink">购买推荐计算器</h2>
+        <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] text-muted">历史活动回测，报价为发布时快照</span>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-muted">
+        输入商品与件数，逐平台计算能否买齐、预计邮费/包裹、满赠状态与差额。确定性计算，不读车次拼车价，不生成 AI 策略。
+      </p>
+
+      {loading && <p className="mt-4 text-xs text-muted">正在加载平台报价快照…</p>}
+      {error && <p className="mt-4 text-xs text-red-600">平台报价加载失败：{error}</p>}
+      {!loading && !error && platforms.length === 0 && (
+        <p className="mt-4 text-xs text-muted">该活动暂无已发布的平台报价快照。</p>
+      )}
+
+      {platforms.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs font-semibold text-ink">选择商品加入清单：</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {products.map((product) => {
+              const added = lines.some((line) => line.productId === product.id)
+              return (
+                <button
+                  key={product.id}
+                  type="button"
+                  disabled={added}
+                  onClick={() => addLine(product.id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    added
+                      ? 'border-sage bg-sageSoft text-primaryDark'
+                      : 'border-linen bg-white text-muted hover:border-sage/40 hover:text-ink'
+                  }`}
+                >
+                  {product.name}
+                </button>
+              )
+            })}
+          </div>
+
+          {lines.length > 0 && (
+            <>
+              <p className="mt-4 text-xs font-semibold text-ink">购买清单：</p>
+              <ul className="mt-2 space-y-1.5">
+                {lines.map((line) => {
+                  const product = products.find((p) => p.id === line.productId)
+                  return (
+                    <li key={line.productId} className="flex items-center gap-2 text-xs">
+                      <span className="flex-1 text-ink">{product?.name ?? line.productId}</span>
+                      <input
+                        className="h-8 w-20 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
+                        value={line.member ?? ''}
+                        onChange={(e) => {
+                          const member = e.target.value.trim()
+                          setLines(lines.map((item) => (item.productId === line.productId ? { ...item, member: member || undefined } : item)))
+                        }}
+                        type="text"
+                        placeholder="成员(可选)"
+                        title="指定成员（可选；随机商品会标待确认）"
+                      />
+                      <input
+                        className="h-8 w-16 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
+                        value={line.quantity}
+                        onChange={(e) => {
+                          const qty = Math.max(1, Math.floor(Number(e.target.value) || 1))
+                          setLines(lines.map((item) => (item.productId === line.productId ? { ...item, quantity: qty } : item)))
+                        }}
+                        type="number"
+                        min="1"
+                      />
+                      <button
+                        type="button"
+                        className="text-[11px] text-muted hover:text-red-600"
+                        onClick={() => setLines(lines.filter((item) => item.productId !== line.productId))}
+                      >
+                        移除
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              <div className="mt-4 rounded-xl border border-linen bg-cream p-3">
+                <p className="text-xs font-bold text-primaryDark">{summary}</p>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {calculations.map((calc) => (
+                  <div key={calc.platformCode} className="rounded-xl border border-linen bg-white p-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-bold text-ink">
+                        {calc.platformName} <span className="text-[11px] font-normal text-muted">v{calc.offerVersion}</span>
+                      </p>
+                      {calc.overLimitProducts.length > 0 ? (
+                        <span className="text-[11px] font-semibold text-red-600">超限</span>
+                      ) : calc.purchasable ? (
+                        <span className="text-[11px] font-semibold text-sageDeep">可买齐</span>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-red-600">缺报价</span>
+                      )}
+                    </div>
+                    {calc.overLimitProducts.length > 0 && (
+                      <p className="mt-1 text-[11px] text-red-600">
+                        超限：{calc.overLimitProducts.map((item) => `${item.name} × ${item.quantity}（上限 ${item.limit}）`).join('、')}
+                      </p>
+                    )}
+                    {calc.memberStatus && (
+                      <p className="mt-1 text-[11px] text-amber-700">{calc.memberStatus}</p>
+                    )}
+                    <ul className="mt-2 space-y-1 text-[11px] text-muted">
+                      {calc.goodsLines.map((gl) => (
+                        <li key={gl.productId} className="flex justify-between">
+                          <span>{gl.name} × {gl.quantity}</span>
+                          <span>{gl.lineTotal !== null ? money(gl.lineTotal) : '缺报价'}</span>
+                        </li>
+                      ))}
+                      <li className="flex justify-between border-t border-dashed border-linen pt-1">
+                        <span>商品款合计</span>
+                        <span>{calc.goodsTotal !== null ? money(calc.goodsTotal) : '—'}</span>
+                      </li>
+                      <li className="flex justify-between">
+                        <span>邮费</span>
+                        <span>{calc.shippingEstimate !== null ? money(calc.shippingEstimate) : '待确认'}</span>
+                      </li>
+                      <li className="text-muted">{calc.shippingBasis}</li>
+                      {calc.gift.basis === 'pending_review' && (
+                        <li className="text-amber-700">满赠待确认（单笔/累计口径未明）</li>
+                      )}
+                      {calc.gift.basis === 'product_krw_list' && (
+                        <li className="flex justify-between">
+                          <span>满赠（韩币口径）</span>
+                          <span>{calc.gift.copies !== null && calc.gift.copies >= 1 ? `${calc.gift.copies} 份` : '待达'}</span>
+                        </li>
+                      )}
+                      {calc.gift.basis === 'order_rmb_price' && calc.gift.threshold !== null && (
+                        <li className="flex justify-between">
+                          <span>满赠</span>
+                          <span>
+                            {calc.gift.reached ? `已达（满 ¥${calc.gift.threshold}）` : `还差 ¥${calc.gift.gap}`}
+                          </span>
+                        </li>
+                      )}
+                      <li className="flex justify-between border-t border-dashed border-linen pt-1">
+                        <span>预计合计</span>
+                        <span className="font-bold text-ink">{calc.grandTotal !== null ? money(calc.grandTotal) : '邮费待确认'}</span>
+                      </li>
+                    </ul>
+                    <p className="mt-1.5 text-[11px] text-muted">{calc.conclusion}</p>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  )
+}
