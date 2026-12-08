@@ -253,6 +253,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // 阶段 4：mount 时拉取已发布目录并合并到 AppData（不覆盖本地拼车/订单数据）
+  // 路径 C 回退链：实时 API 成功用实时；失败读同源 published-snapshot.json；快照失败保留种子。
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -265,10 +266,28 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         )
         if (cancelled) return
         setData((current) => mergePublishedCatalog(current, details))
-        console.info(`[拼到啦] 已加载 ${details.length} 个已发布活动`)
+        console.info(`[拼到啦] 已加载 ${details.length} 个已发布活动（实时数据）`)
       } catch (err) {
-        // API 不可用时保留本地目录；动态活动创建前仍会再次预检并保守阻断。
-        console.warn('[拼到啦] 已发布目录加载失败（后端可能未启动）:', err)
+        // 路径 C：实时失败，回退到同源快照
+        console.warn('[拼到啦] 实时已发布目录加载失败，尝试快照回退:', err)
+        try {
+          const res = await fetch('/published-snapshot.json')
+          if (!res.ok) throw new Error(`snapshot HTTP ${res.status}`)
+          const snapshot = await res.json()
+          if (cancelled) return
+          const details = (snapshot.events ?? []).map((e: { event_id: string; title: string; published_version: number; published_at: string | null; products: unknown[] }) => ({
+            event_id: e.event_id,
+            title: e.title,
+            published_version: e.published_version,
+            published_at: e.published_at,
+            products: e.products,
+          }))
+          setData((current) => mergePublishedCatalog(current, details))
+          console.info(`[拼到啦] 已发布目录快照已加载 ${details.length} 个活动（${snapshot.exported_at}）`)
+        } catch (snapshotErr) {
+          // 快照失败，保留种子数据
+          console.warn('[拼到啦] 快照回退也失败，保留种子演示数据:', snapshotErr)
+        }
       }
     })()
     return () => { cancelled = true }

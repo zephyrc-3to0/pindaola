@@ -15,17 +15,37 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<CalculatorLine[]>([])
+  const [dataSource, setDataSource] = useState<'实时' | '快照' | '不可用'>('不可用')
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
+    // 路径 C 回退链：实时 platform-offers 成功用实时；失败读快照 platform_offers 段；快照失败面板不可用。
     fetchPlatformOffers(eventId)
       .then((res) => {
-        if (!cancelled) setPlatforms(res.platforms)
+        if (!cancelled) {
+          setPlatforms(res.platforms)
+          setDataSource('实时')
+        }
       })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err))
+      .catch(() => {
+        if (cancelled) return
+        // 实时失败，回退到快照
+        fetch('/published-snapshot.json')
+          .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`snapshot HTTP ${res.status}`))))
+          .then((snapshot) => {
+            if (cancelled) return
+            const snapshotPlatforms = snapshot?.platform_offers?.platforms ?? []
+            setPlatforms(snapshotPlatforms)
+            setDataSource(snapshotPlatforms.length > 0 ? '快照' : '不可用')
+          })
+          .catch((snapshotErr) => {
+            if (!cancelled) {
+              setError(snapshotErr instanceof Error ? snapshotErr.message : String(snapshotErr))
+              setDataSource('不可用')
+            }
+          })
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -59,7 +79,9 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
     <Card className="mt-6 p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <h2 className="font-serif text-lg font-semibold text-ink">购买推荐计算器</h2>
-        <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] text-muted">历史活动回测，报价为发布时快照</span>
+        <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] text-muted">
+          {dataSource === '实时' ? '实时数据' : dataSource === '快照' ? '已发布目录快照 · 四平台 108 条 · 报价快照' : '报价不可用'}
+        </span>
       </div>
       <p className="mt-1 text-xs leading-5 text-muted">
         输入商品与件数，逐平台计算能否买齐、预计邮费/包裹、满赠状态与差额。确定性计算，不读车次拼车价，不生成 AI 策略。
