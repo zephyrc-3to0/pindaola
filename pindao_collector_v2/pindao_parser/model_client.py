@@ -80,8 +80,10 @@ class ModelClient(ABC):
         system: str,
         user_text: str,
         images: list[ImageInput],
+        json_mode: bool = True,
         **kwargs,
     ) -> ModelResponse:
+        """json_mode=True 带 response_format=json_object（解析通道用）；False 纯文本（解释通道用）。"""
         ...
 
 
@@ -114,6 +116,7 @@ class OpenAIClient(ModelClient):
         system: str,
         user_text: str,
         images: list[ImageInput],
+        json_mode: bool = True,
         **kwargs,
     ) -> ModelResponse:
         content: list[dict] = [{"type": "text", "text": user_text}]
@@ -130,8 +133,11 @@ class OpenAIClient(ModelClient):
             ],
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
-            "response_format": {"type": "json_object"},
         }
+        # json_mode=True（默认）才带 response_format=json_object；
+        # 解释通道要纯文本且 prompt 无 json 字样，带 response_format 会被 API 400。
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -203,10 +209,11 @@ class StubClient(ModelClient):
         system: str,
         user_text: str,
         images: list[ImageInput],
+        json_mode: bool = True,
         **kwargs,
     ) -> ModelResponse:
         self.calls.append({"system": system, "user_text": user_text,
-                           "images": len(images)})
+                           "images": len(images), "json_mode": json_mode})
         if self._delay:
             time.sleep(self._delay)
         if self._error is not None:
