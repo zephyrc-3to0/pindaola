@@ -100,11 +100,15 @@ function estimateParcels(lines: CalculatorLine[], offer: PlatformOffer): number 
  * @param lines 用户输入的商品清单
  * @param offers 各平台已发布快照
  * @param productNameOf productId → 商品名（用于展示与缺失提示）
+ * @param krwOf productId → 官方目录韩币原价（K4 满赠用；null=缺失）
+ * @param isRandomProduct productId → 是否随机商品（官方目录 randomAttribute）
  */
 export function calculateRecommendations(
   lines: CalculatorLine[],
   offers: PlatformOffer[],
   productNameOf: (productId: string) => string,
+  krwOf: (productId: string) => number | null = () => null,
+  isRandomProduct: (productId: string) => boolean = () => false,
 ): PlatformCalculation[] {
   return offers.map((offer) => {
     const shipping = offer.shipping
@@ -179,17 +183,19 @@ export function calculateRecommendations(
       giftText = reached ? `已达满赠档（满 ¥${threshold}）` : `距满赠档还差 ¥${gap}`
     } else if (basis === 'product_krw_list') {
       // K4：韩币原价求和，每满 ₩70,000 得 1 份（stackable）
-      // 商品 official_price_krw：用 list_price（韩币）× 件数
-      const krwTotal = lines.reduce((sum, line) => {
-        const p = findProduct(offer, line.productId)
-        const krw = p?.list_price?.amount
-        return sum + (typeof krw === 'number' ? krw * line.quantity : 0)
-      }, 0)
-      if (threshold !== null && threshold > 0) {
-        copies = Math.floor(krwTotal / threshold)
-        reached = copies >= 1
-        gap = copies >= 1 ? 0 : threshold - krwTotal
-        giftText = copies >= 1 ? `满赠 ${copies} 份（韩币原价 ₩${krwTotal}，每满 ₩${threshold} 1 份）` : `满赠待达（韩币原价 ₩${krwTotal}，还差 ₩${gap}）`
+      // 问题1：韩币原价改取官方目录 officialPriceKrw（平台快照 list_amount 线上为 null）
+      const krwItems = lines.map((line) => ({ qty: line.quantity, krw: krwOf(line.productId) }))
+      const missingKrw = krwItems.some((item) => item.krw === null)
+      if (missingKrw) {
+        giftText = '满赠待确认（官方韩币价缺失）'
+      } else {
+        const krwTotal = krwItems.reduce((sum, item) => sum + (item.krw! * item.qty), 0)
+        if (threshold !== null && threshold > 0) {
+          copies = Math.floor(krwTotal / threshold)
+          reached = copies >= 1
+          gap = copies >= 1 ? 0 : threshold - krwTotal
+          giftText = copies >= 1 ? `满赠 ${copies} 份（韩币原价 ₩${krwTotal}，每满 ₩${threshold} 1 份）` : `满赠待达（韩币原价 ₩${krwTotal}，还差 ₩${gap}）`
+        }
       }
     } else if (basis === 'pending_review') {
       // PINKYPOP：满赠待确认
@@ -200,11 +206,8 @@ export function calculateRecommendations(
     const hasMemberReq = lines.some((line) => line.member)
     let memberStatus = ''
     if (hasMemberReq) {
-      // 随机商品 → 随机发货，指定成员待确认；指定款且成员在已核实名单内才算支持
-      const randomProducts = lines.filter((line) => {
-        const p = findProduct(offer, line.productId)
-        return p && p.shipping_exception !== null // 简化：无报价快照的随机标记
-      })
+      // 问题2：随机判定改取官方目录 randomAttribute（不再用 shipping_exception 代理）
+      const randomProducts = lines.filter((line) => line.member && isRandomProduct(line.productId))
       if (randomProducts.length > 0) {
         memberStatus = '随机发货，指定成员待确认'
       } else {

@@ -36,9 +36,16 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
   }, [eventId])
 
   const productNameOf = (productId: string) => products.find((p) => p.id === productId)?.name ?? productId
+  // 问题1：K4 韩币满赠取官方目录 officialPriceKrw
+  const krwOf = (productId: string) => products.find((p) => p.id === productId)?.officialPriceKrw ?? null
+  // 问题2：随机判定取官方目录 randomAttribute
+  const isRandomProduct = (productId: string) => {
+    const attr = products.find((p) => p.id === productId)?.randomAttribute
+    return Boolean(attr && /随机|RANDOM/i.test(attr))
+  }
 
   const calculations = useMemo(
-    () => (lines.length > 0 && platforms.length > 0 ? calculateRecommendations(lines, platforms, productNameOf) : []),
+    () => (lines.length > 0 && platforms.length > 0 ? calculateRecommendations(lines, platforms, productNameOf, krwOf, isRandomProduct) : []),
     [lines, platforms],
   )
   const summary = useMemo(() => (calculations.length > 0 ? summarizeConclusion(calculations) : ''), [calculations])
@@ -97,6 +104,17 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
                   return (
                     <li key={line.productId} className="flex items-center gap-2 text-xs">
                       <span className="flex-1 text-ink">{product?.name ?? line.productId}</span>
+                      <input
+                        className="h-8 w-20 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
+                        value={line.member ?? ''}
+                        onChange={(e) => {
+                          const member = e.target.value.trim()
+                          setLines(lines.map((item) => (item.productId === line.productId ? { ...item, member: member || undefined } : item)))
+                        }}
+                        type="text"
+                        placeholder="成员(可选)"
+                        title="指定成员（可选；随机商品会标待确认）"
+                      />
                       <input
                         className="h-8 w-16 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
                         value={line.quantity}
