@@ -1,5 +1,26 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·D25.1：计算器验收补四项）
+
+- **本轮基线**：`8880451`（购买推荐计算器）。
+- **简报**：`Trae修复简报-计算器验收补项-2026-12-08.md`。
+- **四项补项**：
+  1. **PINKYPOP 邮费不给金额**：per_parcel 平台 shippingEstimate=null、grandTotal=null，basis 显示「预计 N 包，邮费以购物车结算为准」，不进比较，与 K4 并列展示。
+  2. **满赠按 basis/币种算**：order_rmb_price（YETI/艾肯）人民币商品款 vs threshold；product_krw_list（K4）韩币原价求和每满 ₩70,000 得 1 份（stackable）；pending_review（PINKYPOP）标「满赠待确认」。
+  3. **按单限购拦截**：per_order_limit（limit_scope=per_order）超限 → 该平台标「超限」并指出商品与上限，不进比较；null 只提示不拦截。
+  4. **指定成员 + YETI 纯名**：随机商品标「随机发货，指定成员待确认」；YETI 展示为纯「YETI」（不改接口 platform_name 数据）。
+- **浏览器走查**（dev @5173，VITE_API_BASE=http://47.110.75.208:8000）**六条回测全 PASS**：
+  - 回测1 主案例：YETI ¥301 达档 < 艾肯 ¥307 差 ¥97；PINKYPOP 商品款 ¥276 邮费待确认；K4 商品款 ¥280 满赠 1 份 ✅
+  - 回测2 艾肯 ¥360 恰达档 ✅
+  - 回测3 PHONE CASE：YETI/艾肯缺报价；PINKYPOP ¥110 vs K4 ¥112 ✅
+  - 回测4 BAG×4：YETI 超限（上限 3）；PINKYPOP ¥560/4 包 ✅
+  - 回测5 随机卡A×12+PHOTO×6：PINKYPOP ¥642/2 包 ✅
+  - 回测6 随机卡A×20：PINKYPOP 1 包 ✅
+  - 逐平台版本标注（YETI v3/艾肯 v2/PINKYPOP v3/K4 v2）✅
+  - 无「最优/保证」表述 ✅
+  - Console 无红色 error ✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+
 ## 当前状态（2026-12-08 收尾·D25：购买推荐计算器 + 单 SKU 包裹修正）
 
 - **提交一（单 SKU 包裹修正）**：`d4a2079`

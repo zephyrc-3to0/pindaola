@@ -130,12 +130,22 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
                       <p className="text-sm font-bold text-ink">
                         {calc.platformName} <span className="text-[11px] font-normal text-muted">v{calc.offerVersion}</span>
                       </p>
-                      {calc.purchasable ? (
+                      {calc.overLimitProducts.length > 0 ? (
+                        <span className="text-[11px] font-semibold text-red-600">超限</span>
+                      ) : calc.purchasable ? (
                         <span className="text-[11px] font-semibold text-sageDeep">可买齐</span>
                       ) : (
                         <span className="text-[11px] font-semibold text-red-600">缺报价</span>
                       )}
                     </div>
+                    {calc.overLimitProducts.length > 0 && (
+                      <p className="mt-1 text-[11px] text-red-600">
+                        超限：{calc.overLimitProducts.map((item) => `${item.name} × ${item.quantity}（上限 ${item.limit}）`).join('、')}
+                      </p>
+                    )}
+                    {calc.memberStatus && (
+                      <p className="mt-1 text-[11px] text-amber-700">{calc.memberStatus}</p>
+                    )}
                     <ul className="mt-2 space-y-1 text-[11px] text-muted">
                       {calc.goodsLines.map((gl) => (
                         <li key={gl.productId} className="flex justify-between">
@@ -152,7 +162,16 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
                         <span>{calc.shippingEstimate !== null ? money(calc.shippingEstimate) : '待确认'}</span>
                       </li>
                       <li className="text-muted">{calc.shippingBasis}</li>
-                      {calc.gift.threshold !== null && (
+                      {calc.gift.basis === 'pending_review' && (
+                        <li className="text-amber-700">满赠待确认（单笔/累计口径未明）</li>
+                      )}
+                      {calc.gift.basis === 'product_krw_list' && (
+                        <li className="flex justify-between">
+                          <span>满赠（韩币口径）</span>
+                          <span>{calc.gift.copies !== null && calc.gift.copies >= 1 ? `${calc.gift.copies} 份` : '待达'}</span>
+                        </li>
+                      )}
+                      {calc.gift.basis === 'order_rmb_price' && calc.gift.threshold !== null && (
                         <li className="flex justify-between">
                           <span>满赠</span>
                           <span>

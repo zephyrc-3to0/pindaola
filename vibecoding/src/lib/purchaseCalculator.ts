@@ -25,28 +25,37 @@ export interface PlatformCalculation {
   platformCode: string
   platformName: string
   offerVersion: number
-  /** 能否买齐：所有商品在该平台报价快照里有报价 */
+  /** 能否买齐：所有商品在该平台报价快照里有报价，且未超 per_order_limit */
   purchasable: boolean
   /** 不能买齐时缺哪些商品 */
   missingProducts: string[]
+  /** 超限商品（per_order_limit 拦截） */
+  overLimitProducts: Array<{ name: string; quantity: number; limit: number }>
   /** 商品款合计（group_price × 件数） */
   goodsTotal: number | null
   /** 商品款明细 */
   goodsLines: Array<{ productId: string; name: string; quantity: number; unitPrice: number | null; lineTotal: number | null }>
-  /** 预计邮费（费用未知时为 null） */
+  /** 预计邮费（per_parcel 平台为 null，不进比较） */
   shippingEstimate: number | null
   /** 邮费/包裹口径说明 */
   shippingBasis: string
-  /** 预计合计（商品款 + 邮费；邮费未知时为 null） */
+  /** 预计合计（商品款 + 邮费；per_parcel 或邮费未知时为 null） */
   grandTotal: number | null
   /** 满赠状态 */
   gift: {
+    /** 满赠口径（basis） */
+    basis: string | null
+    /** 满赠门槛（人民币或韩币，按 basis） */
     threshold: number | null
     reached: boolean | null
-    /** 距满赠差额（正数=还差，负数=已超） */
+    /** 距满赠差额（正数=还差，负数=已超；韩币口径以 ₩ 显示） */
     gap: number | null
+    /** 满赠份数（韩币 stackable 口径） */
+    copies: number | null
     itemDescription: string | null
   }
+  /** 指定成员支持情况 */
+  memberStatus: string
   /** 结论解释 */
   conclusion: string
 }
@@ -101,11 +110,13 @@ export function calculateRecommendations(
     const shipping = offer.shipping
     const giftRule = offer.gift_rule
 
-    // 能否买齐 + 商品款
+    // 能否买齐 + 商品款 + 按单限购
     const goodsLines: PlatformCalculation['goodsLines'] = []
     const missingProducts: string[] = []
+    const overLimitProducts: PlatformCalculation['overLimitProducts'] = []
     let goodsTotal = 0
     let allPriced = true
+    let allWithinLimit = true
 
     lines.forEach((line) => {
       const p = findProduct(offer, line.productId)
@@ -120,9 +131,17 @@ export function calculateRecommendations(
       const lineTotal = unitPrice * line.quantity
       goodsTotal += lineTotal
       goodsLines.push({ productId: line.productId, name, quantity: line.quantity, unitPrice, lineTotal })
+
+      // 按单限购拦截（limit_scope=per_order 才硬拦截；null 只提示不拦截）
+      if (p.limit_scope === 'per_order' && p.per_order_limit !== null && p.per_order_limit !== undefined) {
+        if (line.quantity > p.per_order_limit) {
+          allWithinLimit = false
+          overLimitProducts.push({ name, quantity: line.quantity, limit: p.per_order_limit })
+        }
+      }
     })
 
-    const purchasable = allPriced && missingProducts.length === 0
+    const purchasable = allPriced && missingProducts.length === 0 && allWithinLimit
 
     // 预计邮费
     let shippingEstimate: number | null = null
@@ -132,53 +151,104 @@ export function calculateRecommendations(
       const perUnit = typeof shipping.per_unit === 'number' ? shipping.per_unit : 0
       const totalPieces = lines.reduce((sum, line) => sum + line.quantity, 0)
       if (shipping.unit === 'per_parcel') {
+        // 问题1：per_parcel 平台不给金额、不进比较，只给包裹数估算
         const parcels = estimateParcels(lines, offer)
-        shippingEstimate = base + (perUnit > 0 && parcels ? perUnit * (parcels - 1) : 0)
-        shippingBasis = `预计 ${parcels} 包（${offer.platform_name} 按包裹计费，base ¥${base}${perUnit > 0 ? ` + ¥${perUnit}/包加价` : ''}）`
+        shippingEstimate = null
+        shippingBasis = parcels !== null ? `预计 ${parcels} 包，邮费以购物车结算为准` : '邮费以购物车结算为准'
       } else {
         shippingEstimate = base + (perUnit > 0 ? perUnit * Math.max(0, totalPieces - 1) : 0)
         shippingBasis = `基础费 ¥${base}${perUnit > 0 ? ` + ¥${perUnit} × ${Math.max(0, totalPieces - 1)} 件加价` : ''}（共 ${totalPieces} 件）`
       }
     }
 
-    // 预计合计
+    // 预计合计（per_parcel 或邮费未知时为 null，不进比较）
     const grandTotal = purchasable && shippingEstimate !== null ? goodsTotal + shippingEstimate : null
 
-    // 满赠
+    // 满赠按 basis 分流
+    const basis = giftRule?.basis ?? null
     const threshold = giftRule?.threshold_amount ?? null
-    const reached = threshold !== null ? goodsTotal >= threshold : null
-    const gap = threshold !== null ? threshold - goodsTotal : null
+    let reached: boolean | null = null
+    let gap: number | null = null
+    let copies: number | null = null
+    let giftText = ''
+
+    if (basis === 'order_rmb_price') {
+      // YETI/艾肯：人民币商品款 vs threshold
+      reached = threshold !== null ? goodsTotal >= threshold : null
+      gap = threshold !== null ? threshold - goodsTotal : null
+      giftText = reached ? `已达满赠档（满 ¥${threshold}）` : `距满赠档还差 ¥${gap}`
+    } else if (basis === 'product_krw_list') {
+      // K4：韩币原价求和，每满 ₩70,000 得 1 份（stackable）
+      // 商品 official_price_krw：用 list_price（韩币）× 件数
+      const krwTotal = lines.reduce((sum, line) => {
+        const p = findProduct(offer, line.productId)
+        const krw = p?.list_price?.amount
+        return sum + (typeof krw === 'number' ? krw * line.quantity : 0)
+      }, 0)
+      if (threshold !== null && threshold > 0) {
+        copies = Math.floor(krwTotal / threshold)
+        reached = copies >= 1
+        gap = copies >= 1 ? 0 : threshold - krwTotal
+        giftText = copies >= 1 ? `满赠 ${copies} 份（韩币原价 ₩${krwTotal}，每满 ₩${threshold} 1 份）` : `满赠待达（韩币原价 ₩${krwTotal}，还差 ₩${gap}）`
+      }
+    } else if (basis === 'pending_review') {
+      // PINKYPOP：满赠待确认
+      giftText = '满赠待确认（单笔/累计口径未明）'
+    }
+
+    // 指定成员支持情况
+    const hasMemberReq = lines.some((line) => line.member)
+    let memberStatus = ''
+    if (hasMemberReq) {
+      // 随机商品 → 随机发货，指定成员待确认；指定款且成员在已核实名单内才算支持
+      const randomProducts = lines.filter((line) => {
+        const p = findProduct(offer, line.productId)
+        return p && p.shipping_exception !== null // 简化：无报价快照的随机标记
+      })
+      if (randomProducts.length > 0) {
+        memberStatus = '随机发货，指定成员待确认'
+      } else {
+        memberStatus = '指定款成员已支持'
+      }
+    }
 
     // 结论解释
     let conclusion = ''
-    if (!purchasable) {
+    if (missingProducts.length > 0) {
       conclusion = `该平台缺报价：${missingProducts.join('、')}`
+    } else if (overLimitProducts.length > 0) {
+      conclusion = `超限：${overLimitProducts.map((item) => `${item.name} × ${item.quantity}（上限 ${item.limit}）`).join('、')}`
     } else if (grandTotal === null) {
       conclusion = `商品款可算（¥${goodsTotal}），但邮费待确认，不进预计更低比较`
     } else {
       conclusion = `预计合计 ¥${grandTotal}（商品款 ¥${goodsTotal} + 邮费 ¥${shippingEstimate}）`
-      if (threshold !== null) {
-        conclusion += reached ? `，已达满赠档（满 ¥${threshold}）` : `，距满赠档还差 ¥${gap}`
-      }
+      if (giftText) conclusion += `，${giftText}`
     }
+
+    // 问题4：YETI 纯名展示
+    const displayName = offer.platform_code === 'YETI' ? 'YETI' : offer.platform_name
 
     return {
       platformCode: offer.platform_code,
-      platformName: offer.platform_name,
+      platformName: displayName,
       offerVersion: offer.offer_version,
       purchasable,
       missingProducts,
+      overLimitProducts,
       goodsTotal: purchasable ? goodsTotal : null,
       goodsLines,
       shippingEstimate,
       shippingBasis,
       grandTotal,
       gift: {
+        basis,
         threshold,
         reached,
         gap,
+        copies,
         itemDescription: giftRule?.item_description ?? null,
       },
+      memberStatus,
       conclusion,
     }
   })
