@@ -320,7 +320,13 @@ def get_event_product_knowledge(
 
 def build_catalog_prompt(knowledge: list[dict]) -> str:
     """把结构化商品详情渲染为模型 prompt 的知识库段（开放品类推理，不靠枚举规则）。"""
-    lines = ["官方商品知识库（product_key 为官方编号，模型据此推理品类，如毛绒=玩偶形态含娃帽/毛绒徽章；有小卡=构成含 Photo Card）："]
+    lines = [
+        "官方商品知识库（product_key 为官方编号。据每件商品的材质/规格、构成、随机属性推理开放品类）：",
+        "品类判定原则（示例性、非枚举）：",
+        "- 毛绒类=毛绒面料（如 POLYESTER/涤纶）制成的玩偶及其配件（娃衣/娃帽/毛绒徽章）；PVC、亚克力、纸质、金属制品不算毛绒（解压球、贴纸、钥匙扣即使可爱也不算）。",
+        "- 构成类品类（如有小卡）只看「构成」字段标配内含；套装内含算，满赠/图片出现/展示款式不算。",
+        "- 证据不足的商品不要猜，宁可少选；拿不准的标 null 或省略，由校验/歧义机制承接。",
+    ]
     for p in knowledge:
         key = p.get("product_key") or ""
         name = p.get("name") or ""
@@ -361,6 +367,7 @@ def _model_parse(text: str, knowledge: Optional[list[dict]] = None) -> Optional[
             '{"lines":[{"product_key":"官方编号如29726","quantity":正整数,"member":"成员名或null"}],"preference":"最低价/凑满赠/买齐优先/null","budget_cap":数字或null}\n'
             "member 只填用户明确指定成员的那件商品，其余商品 member 为 null。\n"
             "品类是开放的（毛绒、小卡、随机、钥匙扣、服饰……），据知识库材质/构成/随机属性推理，不靠枚举。\n"
+            "毛绒按材质判定（毛绒面料玩偶+配件），PVC/纸质/金属不算；有小卡只看构成标配内含，不算满赠/图片；证据不足宁可少选别猜。\n"
             "「所有/全部」展开命中的整个品类集合。只输出 JSON，不要解释。\n"
             f"{catalog}\n成员名单（中文名->官方码）：仁俊/黄仁俊=RENJUN，诺诺/帝努=JENO，楷灿/李楷灿=HAECHAN，渽民=JAEMIN，辰乐=CHENLE，志晟=JISUNG"
         )
