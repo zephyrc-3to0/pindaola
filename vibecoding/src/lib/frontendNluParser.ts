@@ -96,6 +96,34 @@ function tailOf(productId: string): string {
   return parts[parts.length - 1] ?? productId
 }
 
+/**
+ * 对外工具：检测 text 是否含歧义别名（帽子/玩偶/娃娃），返回候选列表。
+ * 用于后端模型结果进面板时同样过歧义表（模型通道不静默选一）。
+ * 若 text 含精确前缀（40CM/10CM/蛋糕/好运/娃帽），视为明确非歧义，返回 null。
+ */
+export function detectAmbiguity(
+  text: string,
+  products: EventProduct[],
+): Array<{ productId: string; name: string }> | null {
+  const lower = text.toLowerCase()
+  // 精确前缀命中 → 非歧义
+  if (/40CM|40cm|10CM|10cm|蛋糕|好运|娃帽/.test(text)) {
+    return null
+  }
+  for (const alias of Object.keys(AMBIGUOUS_ALIASES)) {
+    if (lower.includes(alias.toLowerCase())) {
+      const tails = AMBIGUOUS_ALIASES[alias]
+      const candidates: Array<{ productId: string; name: string }> = []
+      for (const tail of tails) {
+        const prod = products.find((p) => tailOf(p.id) === tail)
+        if (prod) candidates.push({ productId: prod.id, name: prod.name })
+      }
+      return candidates.length > 1 ? candidates : null
+    }
+  }
+  return null
+}
+
 /** 在文本中找所有命中的别名，返回 [{tail, aliasLen}]。 */
 function detectAllProducts(text: string): Array<{ tail: string; aliasLen: number }> {
   const found: Array<{ tail: string; aliasLen: number }> = []
