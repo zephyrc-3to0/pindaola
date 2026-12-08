@@ -563,14 +563,19 @@ export function CreatePage() {
     let random = 0
     let rest = 0
     let total = 0
+    // 单 SKU 修正：记录每种商品的件数与每包上限，判断是否单一商品
+    const perProductQty: Array<{ productId: string; qty: number; limit: number | null }> = []
     openProductDefs.forEach((def) => {
       const opened = openItems.filter((item) => item.productId === def.productId).reduce((sum, item) => sum + item.quantity, 0)
       const held = ownerHeld.filter((item) => item.productId === def.productId).reduce((sum, item) => sum + item.quantity, 0)
       const qty = opened + held
-      total += qty
-      if (def.perParcelLimit === 1) big += qty
-      else if (def.perParcelLimit === 30) random += qty
-      else rest += qty
+      if (qty > 0) {
+        total += qty
+        perProductQty.push({ productId: def.productId, qty, limit: def.perParcelLimit })
+        if (def.perParcelLimit === 1) big += qty
+        else if (def.perParcelLimit === 30) random += qty
+        else rest += qty
+      }
     })
 
     // 无商品构成 → 待选商品后估算，不给数字
@@ -578,13 +583,23 @@ export function CreatePage() {
       return { amount: null, basis: '待选商品后估算（需先勾选开放商品并认领）', parcels: 0, perParcel: true }
     }
 
-    // 混买取四项最大值各自向上取整
+    // 单 SKU 修正：清单只有一种商品时，包裹数 = ceil(件数 ÷ 该商品每包上限)
+    // （不再套四项最大值，避免高估：如随机卡 A×20 → ceil(20/30)=1 包）
+    if (perProductQty.length === 1) {
+      const only = perProductQty[0]
+      const limit = only.limit ?? 15
+      const parcels = Math.max(1, Math.ceil(only.qty / limit))
+      const basis = `预计 ${parcels} 包（单一商品：${only.qty} 件 ÷ 每包上限 ${limit} 件），邮费以购物车结算为准`
+      return { amount: null, basis, parcels, perParcel: true }
+    }
+
+    // 两种及以上商品：混买取四项最大值各自向上取整
     const byTotal = Math.ceil(total / 15)
     const byBig = Math.ceil(big / 1)
     const byRandom = Math.ceil(random / 30)
     const byRest = Math.ceil(rest / 5)
     const parcels = Math.max(byTotal, byBig, byRandom, byRest)
-    const basis = `预计 ${parcels} 包（总件数÷15=${byTotal}、大件÷1=${byBig}、随机小物÷30=${byRandom}、其余÷5=${byRest}，取最大值；同组共享额度为演示保守假设），邮费以购物车结算为准`
+    const basis = `预计 ${parcels} 包（混买取最大值：总件数÷15=${byTotal}、大件÷1=${byBig}、随机小物÷30=${byRandom}、其余÷5=${byRest}；同组共享额度为演示保守假设），邮费以购物车结算为准`
     return { amount: null, basis, parcels, perParcel: true }
   }, [selectedOffer, packageItems, openProductDefs, openItems, ownerHeld])
 
