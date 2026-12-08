@@ -38,14 +38,36 @@ def _check_rate(ip: str):
 # ---------------------------------------------------------------------------
 # 官方商品词典（与前端 publishedCatalog 官方键一致；解析用名称/别名映射）
 # ---------------------------------------------------------------------------
-# product_key -> (中文名/别名列表, 默认件数)
+# product_key -> 别名列表（28 件全量，与前端 frontendNluParser 同一份别名表）
 PRODUCT_DICT: dict[str, list[str]] = {
-    "29725": ["POSTCARD", "明信片", "POSTCARD SET"],
+    "29725": ["POSTCARD", "明信片", "POSTCARD SET", "HOLOGRAM"],
     "29726": ["PHOTO SET", "照片套装", "照片", "PHOTO"],
-    "29727": ["RANDOM TRADING CARD A", "随机卡A", "随机卡 A", "随机卡a", "RANDOM A"],
+    "29727": ["RANDOM TRADING CARD A", "随机卡A", "随机卡 A", "RANDOM A"],
     "29728": ["RANDOM TRADING CARD B", "随机卡B", "随机卡 B", "RANDOM B"],
-    "29729": ["INVITATION KIT", "邀请函套装", "邀请函", "invitation"],
+    "29729": ["INVITATION KIT", "邀请函套装", "邀请函"],
+    "29730": ["PHONE CASE", "手机壳"],
+    "29731": ["MAGNETIC GRIPTOK", "磁吸", "GRIPTOK"],
+    "29732": ["POUCH", "化妆包"],
+    "29733": ["PUFFER JACKET SET", "羽绒服", "PUFFER", "外套"],
+    "29734": ["ZIP-UP HOODIE SET", "卫衣", "HOODIE"],
+    "29735": ["LONG SLEEVE SET", "长袖"],
+    "29736": ["BALL CAP", "帽子", "CAP"],
     "29737": ["BAG", "包", "袋子"],
+    "29738": ["POCKET BAG", "小卡册", "卡册", "POCKET", "PHOTOBOOK"],
+    "29739": ["3D STICKER", "立体贴纸", "STICKER"],
+    "29740": ["GOOD LUCK DOLL", "好运玩偶"],
+    "29741": ["40CM DOLL", "40CM玩偶", "40CM娃娃", "40厘米玩偶", "40厘米娃娃"],
+    "29742": ["DOLL HAT", "玩偶帽", "娃帽"],
+    "29743": ["PEEK-UP FIGURE", "揭面人偶", "FIGURE"],
+    "29744": ["STRESS BALL", "压力球", "球"],
+    "29745": ["GLOVES SET", "手套", "GLOVES"],
+    "29746": ["10CM DOLL", "10CM玩偶", "10CM娃娃"],
+    "29747": ["CAKE DOLL", "蛋糕玩偶", "蛋糕娃娃"],
+    "29748": ["RANDOM DOLL BADGE", "随机徽章"],
+    "29749": ["RANDOM TIN CASE KEYRING", "随机 tin 盒钥匙扣", "RANDOM TIN"],
+    "29750": ["MALANG KEYRING", "MALANG钥匙扣"],
+    "29751": ["RANDOM MINI BLISTER KEYRING", "随机迷你钥匙扣", "RANDOM MINI"],
+    "29752": ["RANDOM SEED KEYRING", "随机种子钥匙扣", "RANDOM SEED"],
 }
 
 # 成员名（NCT DREAM 已核实成员）
@@ -268,6 +290,7 @@ PRODUCT_CATALOG_PROMPT = """官方商品清单（product_key 为官方编号）�
 
 SYSTEM_PROMPT = f"""你是追星周边拼车助手的购买需求解析器。根据用户一句话需求，输出 JSON：
 {{"lines":[{{"product_key":"官方编号如29726","quantity":正整数,"member":"成员名或null"}}],"preference":"最低价/凑满赠/买齐优先/null","budget_cap":数字或null}}
+member 只填用户明确指定成员的那件商品，其余商品 member 为 null。
 只输出 JSON，不要解释。{PRODUCT_CATALOG_PROMPT}"""
 
 
@@ -321,11 +344,15 @@ def _model_parse(text: str) -> Optional[ParseResponse]:
             continue
         if not isinstance(qty, int) or qty < 1:
             qty = 1
-        # 成员校验：原文含别名时，强制用别名映射码（修正模型错配如楷灿->CHENLE）
-        if text_member:
+        # 逐行成员绑定：模型该行 member 非空时，用原文别名映射校验/修正（防错配）；
+        # 模型该行 member 为空时保持 null（不强制覆盖所有行）。
+        model_member = item.get("member")
+        if model_member and text_member:
             member = text_member
+        elif model_member:
+            # 模型给了成员但原文无别名 → 保留模型值（但仅当该行确实指定成员）
+            member = model_member
         else:
-            # 原文无成员别名，member 必须为 null
             member = None
         name = PRODUCT_DICT.get(key, [f"商品#{key}"])[0]
         lines.append(ParsedLine(product_key=key, product_name=name, quantity=qty, member=member))
