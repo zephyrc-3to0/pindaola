@@ -62,9 +62,20 @@ export interface PlatformCalculation {
   conclusion: string
 }
 
-/** 找某平台某商品的快照行 */
+/** 商品 key 归一化：取 `|` 后段（尾号）。全键 `m.smtownandstore.com|29741` 与裸键 `29741` 归一化后一致。 */
+export function productKeyTail(key: string): string {
+  const idx = key.lastIndexOf('|')
+  return idx >= 0 ? key.slice(idx + 1) : key
+}
+
+/** 两个商品 key 是否指同一商品（归一化尾号比较）。 */
+export function sameProductKey(a: string, b: string): boolean {
+  return productKeyTail(a) === productKeyTail(b)
+}
+
+/** 找某平台某商品的快照行（key 归一化匹配：报价全键 vs NL 裸键） */
 function findProduct(offer: PlatformOffer, productId: string): PlatformOfferProduct | null {
-  return offer.products.find((p) => p.product_key === productId) ?? null
+  return offer.products.find((p) => sameProductKey(p.product_key, productId)) ?? null
 }
 
 /** per_parcel 包裹估算（与 CreatePage 同口径：单 SKU / 混买） */
