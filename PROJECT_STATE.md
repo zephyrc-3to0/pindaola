@@ -1,5 +1,24 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-08 收尾·路径 C：已发布目录+平台报价快照进 Pages）
+
+- **本轮基线**：`73491a3`（计算器补项二）。
+- **简报**：`路径C工具简报-快照进Pages-2026-12-06.md`。
+- **执行前只读核对**：GET /api/public/events = NCT DREAM 28 件 + aespa 14 件；platform-offers = AIKEN v2=25 / K4 v2=28 / PINKYPOP v3=28 / YETI v3=27 ✅
+- **新增**：
+  - [scripts/export-published-snapshot.mjs](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/scripts/export-published-snapshot.mjs)：拉取已发布目录+平台报价写入 public/published-snapshot.json（幂等、失败非零退出不覆盖旧快照）
+  - [public/published-snapshot.json](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/public/published-snapshot.json)：快照（2 活动 28+14 件、四平台 108 条）
+- **回退链**：
+  - [store.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/store.tsx#L255-L294)：实时 API 成功用实时；失败读快照；快照失败保留种子
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx#L20-L56)：计算器面板走同一回退链，面板标注「已发布目录快照 · 四平台 108 条 · 报价快照」
+- **浏览器走查**（dev @5173，未连后端模拟 Pages 混合内容）**全 PASS**：
+  - 广场出现 NCT DREAM 28 件 + aespa 14 件（快照数据）✅
+  - 计算器面板标注「已发布目录快照」✅
+  - 主案例 YETI v3 ¥301（达档）< 艾肯 v2 ¥307（差 ¥97）✅
+  - 逐平台版本标注 YETI v3 / AIKEN v2 / PINKYPOP v3 / K4 v2 ✅
+  - Console 无混合内容报错、无红色 error ✅
+- **测试**：`npm run test:all` 全绿（140/140）；`npm run build` 成功。
+
 ## 当前状态（2026-12-08 收尾·D25.2：K4 韩币取官方目录 + 随机判定取目录随机属性）
 
 - **本轮基线**：`71ec9df`（计算器验收补四项）。

@@ -1,0 +1,2763 @@
+{
+  "exported_at": "2026-12-08T14:02:37.910Z",
+  "events": [
+    {
+      "event_id": "rt_8f1f1510e99b45058c27",
+      "title": "NCT ​D​REAM ​[DREAM AFTER DREAM] POP-UP [WELCOME, DREAMERS]",
+      "published_version": 1,
+      "published_at": "2026-12-03T05:36:33.817699+00:00",
+      "product_count": 28,
+      "products": [
+        {
+          "product_key": "m.smtownandstore.com|29737",
+          "official_product_id": "29737",
+          "name": "BAG",
+          "official_price_krw": 35000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-bag/29737/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29744",
+          "official_product_id": "29744",
+          "name": "STRESS BALL",
+          "official_price_krw": 18000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-stress-b/29744/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29747",
+          "official_product_id": "29747",
+          "name": "CAKE DOLL",
+          "official_price_krw": 20000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-cake-dol/29747/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29738",
+          "official_product_id": "29738",
+          "name": "POCKET BAG",
+          "official_price_krw": 16000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-pocket-b/29738/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29741",
+          "official_product_id": "29741",
+          "name": "40CM DOLL",
+          "official_price_krw": 59000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-40cm-dol/29741/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29742",
+          "official_product_id": "29742",
+          "name": "DOLL HAT",
+          "official_price_krw": 17000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-doll-hat/29742/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29725",
+          "official_product_id": "29725",
+          "name": "POSTCARD + HOLOGRAM PHOTO CARD SET",
+          "official_price_krw": 10000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-postcard/29725/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29749",
+          "official_product_id": "29749",
+          "name": "RANDOM TIN CASE KEYRING",
+          "official_price_krw": 5000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29749/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29751",
+          "official_product_id": "29751",
+          "name": "RANDOM MINI BLISTER KEYRING",
+          "official_price_krw": 7000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-m/29751/category/3150/display/1/",
+          "shown_variants": [
+            "RENJUN",
+            "JENO",
+            "HAECHEON",
+            "JAEMIN",
+            "CHENLE",
+            "JISUNG"
+          ],
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29734",
+          "official_product_id": "29734",
+          "name": "ZIP-UP HOODIE SET",
+          "official_price_krw": 92000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-zip-up-h/29734/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29727",
+          "official_product_id": "29727",
+          "name": "RANDOM TRADING CARD A ver.",
+          "official_price_krw": 6000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29727/category/3150/display/1/",
+          "shown_variants": "A ver.",
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29745",
+          "official_product_id": "29745",
+          "name": "GLOVES SET",
+          "official_price_krw": 28000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-gloves-s/29745/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29732",
+          "official_product_id": "29732",
+          "name": "POUCH",
+          "official_price_krw": 48000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-pouch/29732/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29736",
+          "official_product_id": "29736",
+          "name": "BALL CAP",
+          "official_price_krw": 42000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-ball-cap/29736/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29748",
+          "official_product_id": "29748",
+          "name": "RANDOM DOLL BADGE",
+          "official_price_krw": 10000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-d/29748/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29729",
+          "official_product_id": "29729",
+          "name": "INVITATION KIT",
+          "official_price_krw": 25000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-invitati/29729/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29733",
+          "official_product_id": "29733",
+          "name": "PUFFER JACKET SET",
+          "official_price_krw": 130000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-puffer-j/29733/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29730",
+          "official_product_id": "29730",
+          "name": "PHONE CASE",
+          "official_price_krw": 28000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-phone-ca/29730/category/3150/display/1/",
+          "shown_variants": "[iPhone]\niPhone 16 75 X 153 X 10 (MM)\niPhone 16 Pro 75 X 153 X 12 (MM)\niPhone 16 Pro Max 81 X 165 X 12 (MM)\niPhone 17 75 X 155 X 12 (MM)\niPhone 17 Pro 75 X 155 X 12 (MM)\niPhone 17 Pro Max 80 X 170 X 12 (MM)\n\n[Galaxy]\nGalaxy S25 75 X 151 X 10 (MM)\nGalaxy S25+ 80 X 162 X 10 (MM)\nGalaxy S25 Ultra 81 X 167 X 10 (MM)\nGalaxy S26 76 X 154 X 10 (MM)\nGalaxy S26+ 81 X 163 X 11 (MM)\nGalaxy S26 Ultra 84 X 168 X 11 (MM)",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29739",
+          "official_product_id": "29739",
+          "name": "PEEK-UP FIGURE",
+          "official_price_krw": 15000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-peek-up-/29739/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29743",
+          "official_product_id": "29743",
+          "name": "3D STICKER",
+          "official_price_krw": 8000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-3d-stick/29743/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29731",
+          "official_product_id": "29731",
+          "name": "MAGNETIC GRIPTOK",
+          "official_price_krw": 18000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-magnetic/29731/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29750",
+          "official_product_id": "29750",
+          "name": "MALANG KEYRING",
+          "official_price_krw": 3000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-m/29750/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29752",
+          "official_product_id": "29752",
+          "name": "RANDOM SEED KEYRING",
+          "official_price_krw": 8000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-s/29752/category/3150/display/1/",
+          "shown_variants": [
+            "RENJUN",
+            "JENO",
+            "HAECHAN",
+            "JAEMIN",
+            "CHENLE",
+            "JISUNG"
+          ],
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29728",
+          "official_product_id": "29728",
+          "name": "RANDOM TRADING CARD B ver.",
+          "official_price_krw": 6000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-random-t/29728/category/3150/display/1/",
+          "shown_variants": "B ver.",
+          "random_attribute": "随机",
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29740",
+          "official_product_id": "29740",
+          "name": "GOOD LUCK DOLL",
+          "official_price_krw": 17000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-good-luc/29740/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29746",
+          "official_product_id": "29746",
+          "name": "10CM DOLL (GARDEN ver.)",
+          "official_price_krw": 23000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-10cm-dol/29746/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29726",
+          "official_product_id": "29726",
+          "name": "PHOTO SET",
+          "official_price_krw": 15000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-photo-se/29726/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29735",
+          "official_product_id": "29735",
+          "name": "LONG SLEEVE SET",
+          "official_price_krw": 47000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/nct-dream-dream-after-dream-pop-up-welcome-dreamers-pre-order-long-sle/29735/category/3150/display/1/",
+          "shown_variants": "RENJUN / JENO / HAECHAN / JAEMIN / CHENLE / JISUNG",
+          "random_attribute": "指定",
+          "selection_rule": null
+        }
+      ]
+    },
+    {
+      "event_id": "rt_f26b1a414bbb402f9e77",
+      "title": "2026 aespa FAN MEETING [MY 보고싶다 ae가]",
+      "published_version": 1,
+      "published_at": "2026-12-01T18:05:37.988126+00:00",
+      "product_count": 14,
+      "products": [
+        {
+          "product_key": "m.smtownandstore.com|29780",
+          "official_product_id": "29780",
+          "name": "FACE CUSHION",
+          "official_price_krw": 43000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-face-cushion/29780/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29774",
+          "official_product_id": "29774",
+          "name": "Peek-Up Figure",
+          "official_price_krw": 15000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-random-peek-up-figure/29774/category/3150/display/1/",
+          "shown_variants": "KARINA / GISELLE / WINTER / NINGNING",
+          "random_attribute": "随机",
+          "selection_rule": "PEEK-UP FIGURE 1pc OUT OF 4pcs (RANDOM)"
+        },
+        {
+          "product_key": "m.smtownandstore.com|29781",
+          "official_product_id": "29781",
+          "name": "BINDER SET",
+          "official_price_krw": 30000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-binder-set/29781/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29778",
+          "official_product_id": "29778",
+          "name": "DOLL HAT KEYRING",
+          "official_price_krw": 17000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-doll-hat-keyring/29778/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29770",
+          "official_product_id": "29770",
+          "name": "LOGO BADGE",
+          "official_price_krw": 10000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-logo-badge/29770/category/3150/display/1/",
+          "shown_variants": null,
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29771",
+          "official_product_id": "29771",
+          "name": "TROOPER HAT SET",
+          "official_price_krw": 46000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-trooper-hat-set/29771/category/3150/display/1/",
+          "shown_variants": "4 members shown (unspecified)",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29772",
+          "official_product_id": "29772",
+          "name": "PUFFER SCARF SET",
+          "official_price_krw": 40000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-puffer-scarf-set/29772/category/3150/display/1/",
+          "shown_variants": "四款照片卡",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29773",
+          "official_product_id": "29773",
+          "name": "LAYERED T-SHIRT SET",
+          "official_price_krw": 62000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-layered-t-shirt-set/29773/category/3150/display/1/",
+          "shown_variants": "LAYERED T-SHIRT / PHOTO CARD4种",
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29775",
+          "official_product_id": "29775",
+          "name": "ACRYLIC PHOTO PROP",
+          "official_price_krw": 10000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-acrylic-photo-prop/29775/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29779",
+          "official_product_id": "29779",
+          "name": "CUP SLEEVE",
+          "official_price_krw": 16000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-cup-sleeve/29779/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29783",
+          "official_product_id": "29783",
+          "name": "STATION MAGNET",
+          "official_price_krw": 11000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-station-magnet/29783/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29777",
+          "official_product_id": "29777",
+          "name": "DOLL BADGE",
+          "official_price_krw": 10000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-random-doll-badge/29777/category/3150/display/1/",
+          "shown_variants": "KARINA\nGISELLE\nWINTER\nNINGNING",
+          "random_attribute": "随机",
+          "selection_rule": "DOLL BADGE 1pc OUT OF 4pcs (RANDOM)"
+        },
+        {
+          "product_key": "m.smtownandstore.com|29776",
+          "official_product_id": "29776",
+          "name": "BLANKET",
+          "official_price_krw": 45000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-blanket/29776/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        },
+        {
+          "product_key": "m.smtownandstore.com|29782",
+          "official_product_id": "29782",
+          "name": "MULTI TRAY",
+          "official_price_krw": 26000,
+          "category": "官方商品",
+          "version": 1,
+          "detail_page_url": "https://m.smtownandstore.com/product/2026-aespa-fan-meeting-my-%EB%B3%B4%EA%B3%A0%EC%8B%B6%EB%8B%A4-ae%EA%B0%80-pre-order-multi-tray/29782/category/3150/display/1/",
+          "shown_variants": [
+            "KARINA ver.",
+            "GISELLE ver.",
+            "WINTER ver.",
+            "NINGNING ver."
+          ],
+          "random_attribute": null,
+          "selection_rule": null
+        }
+      ]
+    }
+  ],
+  "platform_offers": {
+    "event_id": "rt_8f1f1510e99b45058c27",
+    "exported_at": "2026-12-08T14:02:37.911Z",
+    "platforms": [
+      {
+        "platform_code": "AIKEN",
+        "platform_name": "艾肯音乐",
+        "offer_version": 2,
+        "published_at": "2026-12-07T15:33:08.721474+00:00",
+        "shipping": {
+          "unit": "per_order",
+          "per_unit": 6,
+          "base_amount": 26
+        },
+        "gift_rule": {
+          "basis": "order_rmb_price",
+          "stackable": false,
+          "per_order_limit": 1,
+          "item_description": "单笔商品金额满 ¥360 给一张随机卡",
+          "threshold_amount": 360,
+          "threshold_currency": "CNY"
+        },
+        "rule_status": "verified",
+        "products": [
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 21,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29727",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 A"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 21,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29728",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 B"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 95,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29729",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "INVITATION KIT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 56,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29726",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHOTO SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 37,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29725",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POSTCARD + HOLOGRAM PHOTO CARD SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 67,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29731",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "MAGNETIC GRIPTOK"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 190,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29732",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POUCH"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 190,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29735",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "LONG SLEEVE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 165,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29736",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BALL CAP"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 138,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29737",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 60,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29738",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POCKET BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 55,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29739",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PEEK-UP FIGURE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 63,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29740",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GOOD LUCK DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 239,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29741",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "40CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 63,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29742",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "DOLL HAT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 29,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29743",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "3D STICKER"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 67,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29744",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "STRESS BALL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 109,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29745",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GLOVES SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 84,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29746",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "10CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 74,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29747",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "CAKE DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 35,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29748",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM DOLL BADGE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 17,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29749",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TIN CASE KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 10,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29750",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MALANG KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 26,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29751",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MINI BLISTER KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 29,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29752",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM SEED KEYRING"
+          }
+        ],
+        "event_evidence": [
+          {
+            "type": "post",
+            "location": "原帖正文",
+            "source_url": "https://weibo.com/7361093297/RrELNwg11",
+            "verified_at": "2026-12-07T07:45:16.433237+00:00",
+            "content_excerpt": "艾肯音乐 报价与规则"
+          }
+        ]
+      },
+      {
+        "platform_code": "K4",
+        "platform_name": "K4TOWN",
+        "offer_version": 2,
+        "published_at": "2026-12-07T15:33:08.828350+00:00",
+        "shipping": {
+          "unit": "pending_review",
+          "per_unit": null,
+          "base_amount": null
+        },
+        "gift_rule": {
+          "basis": "product_krw_list",
+          "stackable": true,
+          "per_order_limit": null,
+          "item_description": "同单商品韩币销售原价每满 ₩70,000 送一张随机卡，可累计",
+          "threshold_amount": 70000,
+          "threshold_currency": "KRW"
+        },
+        "rule_status": "verified",
+        "products": [
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 60,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29726",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHOTO SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 24,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29727",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 A"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 100,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29729",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "INVITATION KIT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 24,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29728",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 B"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 40,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29725",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POSTCARD + HOLOGRAM PHOTO CARD SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 112,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29730",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHONE CASE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 72,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29731",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "MAGNETIC GRIPTOK"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 192,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29732",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POUCH"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 519,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29733",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PUFFER JACKET SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 367,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29734",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "ZIP-UP HOODIE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 188,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29735",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "LONG SLEEVE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 168,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29736",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BALL CAP"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 140,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29737",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 64,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29738",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POCKET BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 60,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29739",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PEEK-UP FIGURE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 68,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29740",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GOOD LUCK DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 235,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29741",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "40CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 68,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29742",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "DOLL HAT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 32,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29743",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "3D STICKER"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 72,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29744",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "STRESS BALL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 112,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29745",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GLOVES SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 92,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29746",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "10CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 80,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29747",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "CAKE DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 40,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29748",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM DOLL BADGE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 20,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29749",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TIN CASE KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 12,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29750",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MALANG KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 28,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29751",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MINI BLISTER KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 32,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29752",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM SEED KEYRING"
+          }
+        ],
+        "event_evidence": [
+          {
+            "type": "post",
+            "location": "原帖正文",
+            "source_url": "https://weibo.com/7361093297/RrEkkzS3j",
+            "verified_at": "2026-12-07T07:45:16.433237+00:00",
+            "content_excerpt": "K4TOWN 报价与规则"
+          }
+        ]
+      },
+      {
+        "platform_code": "PINKYPOP",
+        "platform_name": "PINKYPOP",
+        "offer_version": 3,
+        "published_at": "2026-12-07T15:38:50.545904+00:00",
+        "shipping": {
+          "unit": "per_parcel",
+          "per_unit": 3,
+          "base_amount": 26
+        },
+        "gift_rule": {
+          "basis": "pending_review",
+          "stackable": null,
+          "per_order_limit": null,
+          "item_description": "满 ₩70,000 送一张随机卡",
+          "threshold_amount": 70000,
+          "threshold_currency": "KRW"
+        },
+        "rule_status": "verified",
+        "products": [
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 59,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29726",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHOTO SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 24,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29727",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TRADING CARD A ver."
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 24,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29728",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TRADING CARD B ver."
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 99,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29729",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "INVITATION KIT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 110,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29730",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHONE CASE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 189,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29735",
+            "per_order_limit": null,
+            "per_parcel_limit": 1,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "LONG SLEEVE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 67,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29740",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GOOD LUCK DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 236,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29741",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "40CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 91,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29746",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "10CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 79,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29747",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "CAKE DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 140,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29737",
+            "per_order_limit": null,
+            "per_parcel_limit": 1,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 71,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29731",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "MAGNETIC GRIPTOK"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 519,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29733",
+            "per_order_limit": null,
+            "per_parcel_limit": 1,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PUFFER JACKET SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 369,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29734",
+            "per_order_limit": null,
+            "per_parcel_limit": 1,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "ZIP-UP HOODIE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 166,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29736",
+            "per_order_limit": null,
+            "per_parcel_limit": 1,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BALL CAP"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 63,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29738",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POCKET BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 59,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29739",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PEEK-UP FIGURE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 67,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29742",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "DOLL HAT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 32,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29743",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "3D STICKER"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 71,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29744",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "STRESS BALL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 110,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29745",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GLOVES SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 39,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29748",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM DOLL BADGE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 20,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29749",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TIN CASE KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 12,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29750",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MALANG KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 28,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29751",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MINI BLISTER KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 32,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29752",
+            "per_order_limit": null,
+            "per_parcel_limit": 30,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM SEED KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 39,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29725",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POSTCARD + HOLOGRAM PHOTO CARD SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 189,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_parcel",
+            "product_key": "m.smtownandstore.com|29732",
+            "per_order_limit": null,
+            "per_parcel_limit": 5,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POUCH"
+          }
+        ],
+        "event_evidence": [
+          {
+            "type": "post",
+            "location": "原帖正文",
+            "source_url": "https://weibo.com/7361093297/RrEzb7Zc5",
+            "verified_at": "2026-12-07T07:45:16.433237+00:00",
+            "content_excerpt": "PINKYPOP 报价与规则"
+          }
+        ]
+      },
+      {
+        "platform_code": "YETI",
+        "platform_name": "YETI（椰岛）",
+        "offer_version": 3,
+        "published_at": "2026-12-07T15:33:09.023427+00:00",
+        "shipping": {
+          "unit": "per_order",
+          "per_unit": 3,
+          "base_amount": 26
+        },
+        "gift_rule": {
+          "basis": "order_rmb_price",
+          "stackable": false,
+          "per_order_limit": 1,
+          "item_description": "单笔商品满 ¥266 一张随机卡",
+          "threshold_amount": 266,
+          "threshold_currency": "CNY"
+        },
+        "rule_status": "verified",
+        "products": [
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 95,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_order",
+            "product_key": "m.smtownandstore.com|29729",
+            "per_order_limit": 30,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "INVITATION KIT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 139,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_order",
+            "product_key": "m.smtownandstore.com|29737",
+            "per_order_limit": 3,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 22,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_order",
+            "product_key": "m.smtownandstore.com|29728",
+            "per_order_limit": 30,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 B"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 57,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_order",
+            "product_key": "m.smtownandstore.com|29726",
+            "per_order_limit": 30,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PHOTO SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 22,
+              "currency": "CNY"
+            },
+            "limit_scope": "per_order",
+            "product_key": "m.smtownandstore.com|29727",
+            "per_order_limit": 30,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "随机卡 A"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 38,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29725",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POSTCARD + HOLOGRAM PHOTO CARD SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 68,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29731",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "MAGNETIC GRIPTOK"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 193,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29732",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POUCH"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 512,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29733",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PUFFER JACKET SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 369,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29734",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "ZIP-UP HOODIE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 192,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29735",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "LONG SLEEVE SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 167,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29736",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "BALL CAP"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 61,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29738",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "POCKET BAG"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 57,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29739",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "PEEK-UP FIGURE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 65,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29740",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GOOD LUCK DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 240,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29741",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "40CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 65,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29742",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "DOLL HAT"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 30,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29743",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "3D STICKER"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 68,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29744",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "STRESS BALL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 109,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29745",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "GLOVES SET"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 87,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29746",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "10CM DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 76,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29747",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "CAKE DOLL"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 38,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29748",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM DOLL BADGE"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 19,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29749",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM TIN CASE KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 11,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29750",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MALANG KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 27,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29751",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM MINI BLISTER KEYRING"
+          },
+          {
+            "evidence": [],
+            "list_price": {
+              "amount": null,
+              "currency": null
+            },
+            "price_unit": "per_piece",
+            "group_price": {
+              "amount": 30,
+              "currency": "CNY"
+            },
+            "limit_scope": null,
+            "product_key": "m.smtownandstore.com|29752",
+            "per_order_limit": null,
+            "per_parcel_limit": null,
+            "price_conditions": null,
+            "shipping_exception": null,
+            "platform_product_name": "RANDOM SEED KEYRING"
+          }
+        ],
+        "event_evidence": [
+          {
+            "type": "post",
+            "location": "原帖正文",
+            "source_url": "https://weibo.com/7361093297/RrEjECgjl",
+            "verified_at": "2026-12-07T07:45:16.433237+00:00",
+            "content_excerpt": "YETI（椰岛） 报价与规则"
+          }
+        ]
+      }
+    ]
+  }
+}
