@@ -1,5 +1,34 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-09 收尾·M2 解释轮：AI 解释生成 + 金额一致性校验 + 经验引用）
+
+- **本轮基线**：`62d781c`（成员逐行绑定）。
+- **简报**：`Trae简报-AI解释生成与经验引用-2026-12-09.md`。
+- **分支**：`debug-create-page`（未 push，等柔部署/Muse 验收）。
+- **后端提交**：`30dbfa6` — [nlu_api.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/nlu_api.py)
+  - POST /api/public/nlu/explain：接收计算器逐平台结果+汇总结论+偏好+情境标签
+  - 模板解释 `_template_explain`：金额全部取自计算器字段拼装（YETI 商品款¥266+邮费¥35=合计¥301；艾肯¥307 差¥97）
+  - **金额一致性校验** `_amounts_match`：抽取解释文本 ¥金额 vs 计算器白名单（goodsTotal/shipping/grandTotal/满赠门槛与差），集合外金额→丢弃模型解释回退模板
+  - 模型通道 `_model_explain`：复用 get_model_client，prompt 禁编造数字/绝对化表述；不可用回退模板
+  - 经验库 `_match_experiences`：从 data/experience_library.json 按标签检索至多 2 条（低可信「参考」语气）
+- **经验库提交**：`6c8ef6f`（后端）+ `30df297`（前端）
+  - 从素材《拼车策略经验库素材-全平台搜集-2026-12-08.md》C01–C60 筛出 17 条与解释区情境相关案例（平台选择6/满赠5/随机4/限购2/时限1/大件3），前后端两份 JSON 同步；车主运营/选车主/调价/转单类不进解释区检索池
+  - [build_experience_library.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/scripts/build_experience_library.py)：一次性转写脚本
+- **前端提交**：`e179f3c` —
+  - [nluApi.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/nluApi.ts)：explainCalculations 客户端
+  - [explainBuilder.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/explainBuilder.ts)：本地模板解释 + 情境标签派生（平台选择/满赠/随机/限购）+ 经验库检索（Pages 回退口径）
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：结果下方「AI 解释」卡，标注「模型解释/模板解释」；经验引用低可信「有用户经验提到…」
+  - [experience-library.json](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/public/experience-library.json)：随快照分发（暂空数组占位）
+- **测试**：`npm run test:all` 全绿（81/81，新增 9 条模板解释/标签/经验检索用例）；`npm run build` 成功；后端导入冒烟 OK。
+- **浏览器走查**（dev @5183 模拟 Pages）**PASS**：AI 解释卡标注「模板解释」✅；文本含 ¥301/¥307/¥97 与计算器一致 ✅；无「最优/保证」✅；Console 无红字（截图 explain-main-case.jpg）。
+- **经验库走查**（dev @5184）**PASS**：满赠情境引用到 C18（满赠按韩币原价，高）+ C01（多平台价差综合比，高），带来源与可信度（截图 explain-experience.jpg）。
+- **校验升级提交**：`2ccf5e9`（已 push）— 按 GPT 增补意见升级：
+  - 结论句（平台+金额+满赠状态）改由模板 `_conclusion_sentence` 生成拼在模型输出前，模型只补理解/取舍（prompt 禁再写金额）
+  - 校验升级为逐平台绑定 `_platform_bindings_match`：「平台名/code + ¥金额」必须落在该平台白名单内，挡住金额说反平台（YETI¥307/艾肯¥301 全局白名单=True 但绑定=False→回退模板）
+- **遗留**：
+  1. 模型解释标注验收（验收1「标注模型解释」）待服务器配 MODELSCOPE_API_KEY 上线后复核。
+  2. debug-create-page 已全部 push（62d781c..2ccf5e9），等柔部署 + Muse 在线验收。
+
 ## 当前状态（2026-12-08 收尾·M2 模型通道 + 歧义确认）
 
 - **本轮基线**：`67829bd`（三级回退解析）。

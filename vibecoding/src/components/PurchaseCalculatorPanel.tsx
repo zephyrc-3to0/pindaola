@@ -8,8 +8,9 @@ import { Button, Card } from '../components/UI'
 import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
 import { calculateRecommendations, summarizeConclusion, type CalculatorLine } from '../lib/purchaseCalculator'
-import { parseNaturalLanguage } from '../lib/nluApi'
+import { parseNaturalLanguage, explainCalculations, type ExperienceRef } from '../lib/nluApi'
 import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
+import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
 import { money } from '../utils'
 
 export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
@@ -23,6 +24,11 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
   const [nlLoading, setNlLoading] = useState(false)
   const [nlNote, setNlNote] = useState('')
   const [nlError, setNlError] = useState('')
+  // M2 解释轮：AI 解释区（后端优先，失败回退本地模板；金额恒来自计算器）
+  const [nlPreference, setNlPreference] = useState<string | null>(null)
+  const [explain, setExplain] = useState<{ text: string; source: 'model' | 'template' } | null>(null)
+  const [explainExperiences, setExplainExperiences] = useState<ExperienceRef[]>([])
+  const [experienceLibrary, setExperienceLibrary] = useState<ExperienceCase[]>([])
 
   const handleNlParse = async () => {
     if (!nlText.trim()) return
@@ -42,6 +48,7 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
           ...(ambiguity ? { ambiguousCandidates: ambiguity } : {}),
         }))
         setLines(parsedLines)
+        setNlPreference(result.preference ?? null)
         setNlNote(`${result.note} · 来源：模型解析${result.preference ? ` · 偏好：${result.preference}` : ''}`)
         return
       } catch (backendErr) {
@@ -49,6 +56,7 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
         const frontend = parseTextFrontend(nlText, products)
         if (frontend.lines.length > 0) {
           setLines(frontend.lines)
+          setNlPreference(frontend.preference ?? null)
           setNlNote(`${frontend.note} · 来源：本地规则解析${frontend.preference ? ` · 偏好：${frontend.preference}` : ''}`)
         } else {
           setNlError(`后端解析失败（${backendErr instanceof Error ? backendErr.message : String(backendErr)}），本地规则也未识别到商品，请改用手动清单`)
@@ -111,6 +119,57 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
     [lines, platforms],
   )
   const summary = useMemo(() => (calculations.length > 0 ? summarizeConclusion(calculations) : ''), [calculations])
+  const contextTags = useMemo(() => deriveContextTags(calculations), [calculations])
+
+  // 经验库随快照分发（Pages 可用）：面板挂载时加载一次，失败静默为空
+  useEffect(() => {
+    let cancelled = false
+    loadExperienceLibrary()
+      .then((lib) => { if (!cancelled) setExperienceLibrary(lib) })
+      .catch(() => { if (!cancelled) setExperienceLibrary([]) })
+    return () => { cancelled = true }
+  }, [])
+
+  // AI 解释区：计算结果变化时重新生成。实时环境优先调后端 explain；
+  // 后端不可达（Pages/离线）或调用失败 → 本地模板解释（金额取自计算器字段，恒一致）。
+  useEffect(() => {
+    if (calculations.length === 0) {
+      setExplain(null)
+      setExplainExperiences([])
+      return
+    }
+    let cancelled = false
+    const fallback = () => {
+      if (cancelled) return
+      setExplain({ text: buildTemplateExplain(calculations, nlPreference), source: 'template' })
+      setExplainExperiences(matchExperiments(experienceLibrary, contextTags))
+    }
+    explainCalculations({
+      calculations: calculations.map((c) => ({
+        platformCode: c.platformCode,
+        platformName: c.platformName,
+        purchasable: c.purchasable,
+        goodsTotal: c.goodsTotal,
+        shippingEstimate: c.shippingEstimate,
+        grandTotal: c.grandTotal,
+        gift: c.gift ? { ...c.gift } : null,
+        memberStatus: c.memberStatus,
+        overLimitProducts: c.overLimitProducts.map((i) => i.name),
+      })),
+      summary,
+      preference: nlPreference,
+      tags: contextTags,
+    })
+      .then((res) => {
+        if (cancelled) return
+        setExplain({ text: res.explanation, source: res.source })
+        // 后端经验库未配置（空）或后端不可达时，回退本地经验库检索
+        setExplainExperiences(res.experiences.length > 0 ? res.experiences : matchExperiments(experienceLibrary, contextTags))
+      })
+      .catch(fallback)
+    return () => { cancelled = true }
+    // experienceLibrary 就绪后也重刷一次经验引用（后端不可用时用本地库）
+  }, [calculations, summary, nlPreference, contextTags, experienceLibrary])
 
   const addLine = (productId: string) => {
     if (lines.some((line) => line.productId === productId)) return
@@ -230,6 +289,33 @@ export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string
               <div className="mt-4 rounded-xl border border-linen bg-cream p-3">
                 <p className="text-xs font-bold text-primaryDark">{summary}</p>
               </div>
+
+              {/* M2 解释区：AI 把计算器结果讲成人话；金额恒来自计算器，模型解释标注来源 */}
+              {explain && (
+                <div className="mt-3 rounded-xl border border-sage/30 bg-sageSoft p-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold text-primaryDark">AI 解释</p>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-muted">
+                      {explain.source === 'model' ? '模型解释' : '模板解释'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-5 text-ink">{explain.text}</p>
+                  {explainExperiences.length > 0 && (
+                    <ul className="mt-2 space-y-1.5 border-t border-dashed border-sage/30 pt-2">
+                      {explainExperiences.map((exp) => (
+                        <li key={exp.id} className="text-[11px] leading-4 text-muted">
+                          <span className="font-semibold text-amber-700">
+                            {exp.credibility !== '高' ? '有用户经验提到：' : '用户经验参考：'}
+                          </span>
+                          {exp.condition}→{exp.strategy}
+                          {exp.reason ? `（${exp.reason}）` : ''}
+                          <span className="ml-1 text-muted/80">来源：{exp.source} · 可信度{exp.credibility}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               <div className="mt-4 space-y-3">
                 {calculations.map((calc) => (
