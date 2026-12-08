@@ -503,19 +503,49 @@ def _template_explain(calcs: list[ExplainCalculation], preference: Optional[str]
     return "".join(parts)
 
 
-# 模型解释 prompt：金额必须原样使用输入，禁止编造数字
-EXPLAIN_SYSTEM_PROMPT = """你是追星周边拼车助手的购买解释助手。根据给定的计算器计算结果，用口语化中文写 3-5 句解释。
-要求：
-1. 推荐预计合计最低的可计算平台，并说明理由；
-2. 说出关键差额与满赠状态（已达/还差/待确认）；
-3. 提醒待确认项（邮费口径、随机商品指定成员待确认、超限）；
-4. 所有金额数字必须原样使用输入中的数字，禁止编造、四舍五入或换算；
-5. 禁止「最优」「保证」「最便宜」等绝对化表述，用「预计更低」「可参考」。
-只输出解释正文，不要输出 JSON，不要列清单。"""
+# 模型解释 prompt：结论句（平台+金额+满赠状态）已由模板生成拼在前面，模型只补理解与取舍
+EXPLAIN_SYSTEM_PROMPT = """你是追星周边拼车助手的购买解释助手。模板结论句已给出（平台名、金额、满赠状态以模板为准，禁止改动），你只在其后补充 1-2 句理解与取舍建议：
+1. 为什么选这个平台（规则确定性/凑套/速度等，不重复金额）；
+2. 用户偏好（预算/满赠）下怎么选；
+3. 提醒待确认项（邮费口径、随机指定成员待确认、超限）。
+要求：禁止再写任何金额数字（不要重复 ¥金额、不要换算）；禁止「最优」「保证」「最便宜」，用「预计更低」「可参考」。
+只输出补充正文 1-2 句，不要 JSON，不要列清单。"""
+
+
+def _conclusion_sentence(calcs: list[ExplainCalculation], preference: Optional[str]) -> str:
+    """结论句：平台+金额+满赠状态全部由计算器字段拼装，恒正确；模型不得改写。"""
+    comparable = [c for c in calcs if c.purchasable and c.grandTotal is not None]
+    if not comparable:
+        return "各平台暂无可完整计算的方案（缺报价或邮费待确认），先看逐平台明细。"
+    lowest = min(comparable, key=lambda c: c.grandTotal)
+    others = [c for c in comparable if c.platformCode != lowest.platformCode]
+    parts = [
+        f"可计算方案里，{lowest.platformName} 预计更低：商品款 ¥{lowest.goodsTotal:.0f} + 邮费 ¥{lowest.shippingEstimate:.0f}，合计 ¥{lowest.grandTotal:.0f}。"
+    ]
+    if others:
+        texts = [f"{o.platformName} ¥{o.grandTotal:.0f}（高 ¥{(o.grandTotal or 0) - (lowest.grandTotal or 0):.0f}）" for o in others]
+        parts.append(f"其余可计算平台：{'；'.join(texts)}。")
+    gift_notes: list[str] = []
+    for c in (lowest, *others):
+        g = c.gift
+        if g is None or g.basis is None:
+            continue
+        if g.basis == "order_rmb_price":
+            if g.reached:
+                gift_notes.append(f"{c.platformName} 商品款 ¥{c.goodsTotal:.0f} 已达满赠档（满 ¥{g.threshold:.0f}）")
+            elif g.reached is False and g.gap is not None:
+                gift_notes.append(f"{c.platformName} 距满赠还差 ¥{g.gap:.0f}（满 ¥{g.threshold:.0f}）")
+        elif g.basis == "product_krw_list":
+            gift_notes.append(f"{c.platformName} 韩币口径满赠 {g.copies or 0} 份")
+        elif g.basis == "pending_review":
+            gift_notes.append(f"{c.platformName} 满赠口径待确认")
+    if gift_notes:
+        parts.append(f"满赠：{'；'.join(gift_notes[:3])}。")
+    return "".join(parts)
 
 
 def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Optional[str]) -> Optional[str]:
-    """调模型生成解释；不可用/超时/异常返回 None（回退模板）。"""
+    """调模型生成补充解释；结论句已由模板生成拼在前面。不可用/异常返回 None。"""
     try:
         from pindao_parser.model_client import get_model_client, ModelCallError, ModelNotConfigured
     except ImportError:
@@ -528,16 +558,12 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
     lines: list[str] = []
     for c in calcs:
         seg = f"- {c.platformName}: 可买齐={c.purchasable}"
-        if c.goodsTotal is not None:
-            seg += f", 商品款=¥{c.goodsTotal:.0f}"
-        if c.shippingEstimate is not None:
-            seg += f", 邮费=¥{c.shippingEstimate:.0f}"
         if c.grandTotal is not None:
             seg += f", 预计合计=¥{c.grandTotal:.0f}"
         g = c.gift
         if g is not None and g.basis:
             if g.basis == "order_rmb_price":
-                seg += f", 满赠={('已达' if g.reached else '待达')}门槛¥{g.threshold:.0f}" + (f"还差¥{g.gap:.0f}" if g.reached is False and g.gap is not None else "")
+                seg += f", 满赠={('已达' if g.reached else '待达')}"
             elif g.basis == "product_krw_list" and g.copies is not None:
                 seg += f", 韩币口径满赠{g.copies}份"
             elif g.basis == "pending_review":
@@ -545,10 +571,10 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
         if c.memberStatus:
             seg += f", 成员状态={c.memberStatus}"
         lines.append(seg)
-    user_text = f"计算结果：\n" + "\n".join(lines) + f"\n汇总结论：{summary}\n偏好：{preference or '无'}"
+    user_text = f"计算结果：\n" + "\n".join(lines) + f"\n偏好：{preference or '无'}"
 
     try:
-        resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=user_text, images=[], max_tokens=400)
+        resp = client.complete(system=EXPLAIN_SYSTEM_PROMPT, user_text=user_text, images=[], max_tokens=300)
     except ModelCallError:
         return None
     except Exception:
@@ -557,17 +583,57 @@ def _model_explain(calcs: list[ExplainCalculation], summary: str, preference: Op
     text = resp.text.strip()
     if text.startswith("```"):
         text = text.strip("`").strip()
-    # 去掉模型爱加的引号/标题行，只留正文
     text = text.strip().strip('"「」')
-    return text if len(text) >= 20 else None
+    return text if len(text) >= 10 else None
+
+
+def _platform_amount_bindings(calcs: list[ExplainCalculation]) -> dict[str, set[float]]:
+    """平台名（含 code/name）→ 该平台允许出现的金额集合（人民币元）。逐平台绑定校验用。"""
+    bindings: dict[str, set[float]] = {}
+    for c in calcs:
+        nums: set[float] = set()
+        for v in (c.goodsTotal, c.shippingEstimate, c.grandTotal):
+            if v is not None:
+                nums.add(round(float(v), 2))
+        g = c.gift
+        if g is not None and g.basis == "order_rmb_price":
+            if g.threshold is not None:
+                nums.add(round(float(g.threshold), 2))
+            if g.reached is False and g.gap is not None:
+                nums.add(round(float(g.gap), 2))
+        # 平台名与 code 都可作为绑定键（前端传 platformCode，展示用 platformName）
+        for key in (c.platformName, c.platformCode):
+            if key:
+                bindings.setdefault(key, set()).update(nums)
+    return bindings
 
 
 def _amounts_match(text: str, whitelist: set[float]) -> bool:
-    """解释文本中每个人民币金额都在计算器白名单内；有集合外金额 → 丢弃模型解释。"""
+    """解释文本中每个人民币金额都在计算器白名单内（全局兜底）。"""
     found = re.findall(r"¥\s*(\d+(?:\.\d+)?)", text)
     for raw in found:
         v = round(float(raw), 2)
         if v not in whitelist:
+            return False
+    return True
+
+
+def _platform_bindings_match(text: str, bindings: dict[str, set[float]]) -> bool:
+    """逐平台绑定校验：出现「平台名/code + ¥金额」时，该金额必须在该平台白名单内。
+    挡「金额说反平台」（如 YETI ¥307、艾肯 ¥301，金额都在全局白名单但归属错误）。
+    无平台名邻近的 ¥金额走全局白名单校验。"""
+    # 找到每个平台名在文本中的位置，取其后最近的一个 ¥金额
+    platform_hits: list[tuple[int, str, float]] = []
+    for key in bindings:
+        for m in re.finditer(re.escape(key), text):
+            # 该平台名后 30 字内的第一个 ¥金额
+            tail = text[m.end(): m.end() + 30]
+            amt_m = re.search(r"¥\s*(\d+(?:\.\d+)?)", tail)
+            if amt_m:
+                platform_hits.append((m.start(), key, round(float(amt_m.group(1)), 2)))
+    # 校验每个平台绑定的金额是否在该平台白名单
+    for _, key, amt in platform_hits:
+        if amt not in bindings.get(key, set()):
             return False
     return True
 
@@ -638,23 +704,28 @@ def create_nlu_router() -> APIRouter:
         _check_rate(request.client.host if request.client else "unknown")
         calcs = req.calculations
         whitelist = _money_numbers(calcs)
+        bindings = _platform_amount_bindings(calcs)
         experiences = _match_experiences(req.tags)
+        # 结论句模板生成（平台+金额+满赠状态恒正确），模型只补理解与取舍
+        conclusion = _conclusion_sentence(calcs, req.preference)
+        template_full = _template_explain(calcs, req.preference)
 
-        # 优先模型解释；金额集合外 → 丢弃回退模板（模板用计算器字段拼装，恒一致）
+        # 模型补充：拼上模板结论句，再做全局白名单 + 逐平台绑定双重校验
         model_text = _model_explain(calcs, req.summary, req.preference)
         if model_text is not None:
-            if _amounts_match(model_text, whitelist):
+            combined = conclusion + model_text
+            if _amounts_match(combined, whitelist) and _platform_bindings_match(combined, bindings):
                 return ExplainResponse(
-                    explanation=model_text, source="model", experiences=experiences,
+                    explanation=combined, source="model", experiences=experiences,
                 )
             return ExplainResponse(
-                explanation=_template_explain(calcs, req.preference),
+                explanation=template_full,
                 source="template",
-                fallback_reason="模型解释含集合外金额，已回退模板解释",
+                fallback_reason="模型解释金额归属或集合外校验未过，已回退模板解释",
                 experiences=experiences,
             )
         return ExplainResponse(
-            explanation=_template_explain(calcs, req.preference),
+            explanation=template_full,
             source="template",
             fallback_reason="模型通道不可用，使用模板解释",
             experiences=experiences,
