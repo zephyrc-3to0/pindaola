@@ -20,9 +20,11 @@ interface Props {
   products: EventProduct[]
   onLinesChange?: (lines: CalculatorLine[]) => void
   calcLines: CalculatorLine[]
+  /** 定位到主区车卡（carId） */
+  onLocate?: (carId: string) => void
 }
 
-export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines }: Props) {
+export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines, onLocate }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [tool, setTool] = useState<Tool | null>(null)
 
@@ -98,7 +100,7 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines 
           <div className="space-y-4 p-4">
             {tool === 'calc' && (
               <>
-                <RecommendList eventId={eventId} calcLines={calcLines} products={products} />
+                <RecommendList eventId={eventId} calcLines={calcLines} products={products} onLocate={onLocate} />
                 <details className="rounded-lg border border-linen bg-white">
                   <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
                   <div className="space-y-4 p-3">
@@ -108,7 +110,7 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines 
                 </details>
               </>
             )}
-            {tool === 'heat' && <SimHeatmapPanel eventId={eventId} />}
+            {tool === 'heat' && <SimHeatmapPanel eventId={eventId} products={products} />}
           </div>
         </aside>
       )}

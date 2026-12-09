@@ -293,7 +293,15 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
       )}
 
       {/* D33 悬浮算价助手 */}
-      <PriceAssistantFab eventId={eventId} products={products} onLinesChange={setCalcLines} calcLines={calcLines} />
+      <PriceAssistantFab
+        eventId={eventId}
+        products={products}
+        onLinesChange={setCalcLines}
+        calcLines={calcLines}
+        onLocate={(carId) => {
+          document.getElementById(`sim-car-${carId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }}
+      />
     </>
   )
 }

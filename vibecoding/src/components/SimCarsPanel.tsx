@@ -79,6 +79,7 @@ export function SimCarsPanel({ eventId, calcLines }: Props) {
           return (
             <div
               key={car.id}
+              id={`sim-car-${car.id}`}
               className={cn(
                 'rounded-xl border p-3 transition',
                 isHi ? 'border-sage bg-sageSoft/50 shadow-sm' : 'border-linen bg-cream',
