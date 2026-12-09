@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { PurchaseCalculatorPanel } from './PurchaseCalculatorPanel'
 import { SimHeatmapPanel } from './SimHeatmapPanel'
+import { RecommendList } from './RecommendList'
 import type { EventProduct } from '../types'
 import type { CalculatorLine } from '../lib/purchaseCalculator'
 
@@ -18,9 +19,10 @@ interface Props {
   eventId: string
   products: EventProduct[]
   onLinesChange?: (lines: CalculatorLine[]) => void
+  calcLines: CalculatorLine[]
 }
 
-export function PriceAssistantFab({ eventId, products, onLinesChange }: Props) {
+export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [tool, setTool] = useState<Tool | null>(null)
 
@@ -96,8 +98,14 @@ export function PriceAssistantFab({ eventId, products, onLinesChange }: Props) {
           <div className="space-y-4 p-4">
             {tool === 'calc' && (
               <>
-                <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；清单核对后给出结论。草稿按活动自动保存。</p>
-                <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} />
+                <RecommendList eventId={eventId} calcLines={calcLines} selfOpenTotal={301} />
+                <details className="rounded-lg border border-linen bg-white">
+                  <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
+                  <div className="space-y-4 p-3">
+                    <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；草稿按活动自动保存。</p>
+                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} />
+                  </div>
+                </details>
               </>
             )}
             {tool === 'heat' && <SimHeatmapPanel eventId={eventId} />}
