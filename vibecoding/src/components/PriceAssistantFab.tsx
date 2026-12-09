@@ -98,7 +98,7 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines 
           <div className="space-y-4 p-4">
             {tool === 'calc' && (
               <>
-                <RecommendList eventId={eventId} calcLines={calcLines} selfOpenTotal={301} />
+                <RecommendList eventId={eventId} calcLines={calcLines} products={products} />
                 <details className="rounded-lg border border-linen bg-white">
                   <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
                   <div className="space-y-4 p-3">

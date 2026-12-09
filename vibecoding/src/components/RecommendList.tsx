@@ -1,12 +1,14 @@
 /**
- * 推荐到车卡区（D33 补项二）——只放算价面板，结论先行。
+ * 推荐到车卡区（D33 补项三）——只放算价面板，结论先行。
  *
  * 最多 3 张：整单组优先（费用完整同口径按总价排；费用不全标「总价待确认」保留整单组），
  * 不足 3 以部分匹配按可满足件数降序补足。覆盖 0 件的车不出现。
- * 卡面一句人话：「可买 X/Y 件 · 缺 <商品> ×N」。
+ * 卡面人话：「可买 X/Y 件 · 缺 <商品名> · <成员中文> ×N」（禁尾号）。
+ * 自开金额按当前清单算；推荐卡「定位到这辆车」滚动到主区车卡。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { productKeyTail, type CalculatorLine } from '../lib/purchaseCalculator'
+import type { EventProduct } from '../types'
 import {
   replayCar, recommendForCar,
   type SimCar, type SimCarsFile, type Recommendation, type RequirementLine,
@@ -17,13 +19,21 @@ const MAIN_REQ: RequirementLine[] = [
   { productTail: '29729', quantity: 1, member: 'HAECHAN' },
 ]
 
+// 成员英文→中文名
+const MEMBER_CN: Record<string, string> = {
+  RENJUN: '仁俊', JENO: '诺诺', HAECHAN: '楷灿', JAEMIN: '渽民',
+  JISUNG: '志晟', MARK: '马克', NINGNING: '宁宁', KARINA: '柳智敏',
+}
+
 interface Props {
   eventId: string
   calcLines: CalculatorLine[]
-  selfOpenTotal: number | null
+  products: EventProduct[]
+  /** 主区车卡滚动定位回调（传入 carId） */
+  onLocate?: (carId: string) => void
 }
 
-export function RecommendList({ eventId, calcLines, selfOpenTotal }: Props) {
+export function RecommendList({ eventId, calcLines, products, onLocate }: Props) {
   const [cars, setCars] = useState<SimCar[] | null>(null)
 
   useEffect(() => {
@@ -40,16 +50,19 @@ export function RecommendList({ eventId, calcLines, selfOpenTotal }: Props) {
     return calcLines.map((l) => ({ productTail: productKeyTail(l.productId), quantity: l.quantity, member: l.member }))
   }, [calcLines])
   const reqTotalQty = req.reduce((s, r) => s + r.quantity, 0)
+  const isSample = !calcLines || calcLines.length === 0
+
+  // 商品尾号→名称
+  const nameOf = (tail: string) => products.find((p) => productKeyTail(p.id) === tail)?.name ?? tail
+  const memberCn = (m?: string) => (m ? MEMBER_CN[m] ?? m : '')
 
   const recs: Recommendation[] = useMemo(() => {
     if (!cars) return []
     return cars.map((car) => recommendForCar(car, replayCar(car), req, car.platform === 'YETI' ? 266 : null))
   }, [cars, req])
 
-  // 可满足件数 = req 中能覆盖的件数（部分匹配判定用）
   function coveredQty(r: Recommendation): number {
     if (r.coversAll) return reqTotalQty
-    // 缺项覆盖的件数 = 总 - 缺的件数（missing 行各算其缺件数，近似按 missing 计数）
     const missingQty = r.missing.reduce((s, m) => {
       const line = req.find((x) => x.productTail === m.productTail)
       return s + (line?.quantity ?? 0)
@@ -57,19 +70,33 @@ export function RecommendList({ eventId, calcLines, selfOpenTotal }: Props) {
     return reqTotalQty - missingQty
   }
 
+  // 自开金额随当前清单：每件 × 商品单价（products.price），不与模拟车混排
+  const selfOpenTotal = useMemo(() => {
+    if (isSample) return null // 示例不预载价格
+    if (!calcLines || calcLines.length === 0) return null
+    let total = 0
+    for (const l of calcLines) {
+      const p = products.find((x) => productKeyTail(x.id) === productKeyTail(l.productId))
+      if (!p) return null // 有商品找不到价，无法算
+      total += l.quantity * p.price
+    }
+    return total
+  }, [calcLines, isSample, products])
+
   if (!cars) return null
+
+  // 待确认态：清单有空 member
+  const hasPending = req.some((r) => !r.member)
 
   const full = recs.filter((r) => r.coversAll)
   const fullPriced = full.filter((r) => r.costComplete && r.knownTotal !== null)
   fullPriced.sort((a, b) => (a.knownTotal ?? 0) - (b.knownTotal ?? 0))
   const fullUnpriced = full.filter((r) => !r.costComplete)
 
-  // 部分匹配：覆盖件数 > 0（0 覆盖过滤掉），按可满足件数降序
   const partial = recs
     .filter((r) => !r.coversAll && coveredQty(r) > 0)
     .sort((a, b) => coveredQty(b) - coveredQty(a))
 
-  // 最多 3：整单组优先
   const picked: Recommendation[] = []
   picked.push(...fullPriced, ...fullUnpriced)
   for (const p of partial) {
@@ -77,40 +104,63 @@ export function RecommendList({ eventId, calcLines, selfOpenTotal }: Props) {
     picked.push(p)
   }
 
+  // 待确认态：只显示核对提示
+  if (hasPending) {
+    return <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">请核对成员与件数</p>
+  }
+
   return (
     <div className="space-y-2">
-      {/* 自开方案（结论先行） */}
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-black text-bark">结论</h3>
+        {isSample && <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-muted">示例清单</span>}
+      </div>
+
+      {/* 自开方案（金额随清单） */}
       <div className="rounded-xl border border-dim/40 bg-cream p-3">
         <p className="text-xs font-black text-bark">自开方案</p>
         <p className="mt-1 text-sm font-bold text-ink">
-          {selfOpenTotal !== null ? `约 ¥${selfOpenTotal}` : '待计算'}
-          <span className="ml-2 text-[11px] font-normal text-muted">整单可开 · 独立口径</span>
+          {selfOpenTotal !== null ? `约 ¥${selfOpenTotal}` : '待计算器计算'}
+          <span className="ml-2 text-[11px] font-normal text-muted">整单可开 · 不与模拟车混排</span>
         </p>
       </div>
 
-      {picked.length === 0 && (
+      {picked.length === 0 && !isSample && (
         <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">当前没有车辆能满足这份清单 · 可编辑清单或自开</p>
       )}
 
       {picked.map((r) => {
         const cq = r.coversAll ? reqTotalQty : coveredQty(r)
+        const missingText = !r.coversAll && r.missing.length > 0
+          ? r.missing.map((m) => {
+              const line = req.find((x) => x.productTail === m.productTail)
+              return `缺 ${nameOf(m.productTail)}${line?.member ? ` · ${memberCn(line.member)}` : ''} ×${line?.quantity ?? ''}`
+            }).join('、')
+          : ''
         return (
           <div key={r.car.id} className="rounded-xl border border-linen bg-white p-3">
-            <p className="text-sm font-bold text-ink">
-              {r.car.platform}
-              <span className="ml-2 text-sm font-semibold text-sageDeep">
-                {r.costComplete && r.knownTotal !== null ? `约 ¥${r.knownTotal}` : '总价待确认'}
-              </span>
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-ink">
+                {r.car.platform}
+                <span className="ml-2 text-sm font-semibold text-sageDeep">
+                  {r.costComplete && r.knownTotal !== null ? `约 ¥${r.knownTotal}` : '总价待确认'}
+                </span>
+              </p>
+              {onLocate && (
+                <button onClick={() => onLocate(r.car.id)} className="text-[10px] font-bold text-sageDeep underline">
+                  定位到这辆车
+                </button>
+              )}
+            </div>
             <p className="mt-0.5 text-[11px] text-muted">
               {r.coversAll ? `可买整单（${cq}/${reqTotalQty} 件）` : `可买 ${cq}/${reqTotalQty} 件`}
-              {!r.coversAll && r.missing.length > 0 && ` · 缺 ${r.missing.map((m) => `${m.productTail} ×${req.find((x) => x.productTail === m.productTail)?.quantity ?? ''}`).join('、')}`}
+              {!r.coversAll && missingText && ` · ${missingText}`}
             </p>
             <p className="text-[10px] text-muted">截止 {r.car.deadline.slice(0, 10)}</p>
           </div>
         )
       })}
-      <p className="text-[10px] text-muted">最多展示 3 辆 · 0 覆盖车已过滤</p>
+      {picked.length > 0 && <p className="text-[10px] text-muted">最多展示 3 辆 · 0 覆盖车已过滤</p>}
     </div>
   )
 }
