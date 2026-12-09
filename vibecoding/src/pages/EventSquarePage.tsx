@@ -186,7 +186,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
 
         <div className="space-y-5">
           {/* D33 最终版：首屏只给车（车卡列表），热力图与逐车匹配记录移入活动工具球 */}
-          <SimCarsPanel eventId={eventId} selfOpenTotal={301} calcLines={calcLines} />
+          <SimCarsPanel eventId={eventId} calcLines={calcLines} />
 
           <Card className="p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -293,7 +293,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
       )}
 
       {/* D33 悬浮算价助手 */}
-      <PriceAssistantFab eventId={eventId} products={products} onLinesChange={setCalcLines} />
+      <PriceAssistantFab eventId={eventId} products={products} onLinesChange={setCalcLines} calcLines={calcLines} />
     </>
   )
 }
