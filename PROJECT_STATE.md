@@ -1,5 +1,24 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-09 收尾·D33 模拟车实体化专项）
+
+- **简报**：`Trae专项简报-模拟车实体化-2026-12-09 (2).md`。
+- **分支**：`debug-create-page`（已 push `bea4950`，等柔部署/Muse 验收）。
+- **提交**：`bea4950` — `feat(D33): materialize sim cars as seed carpools in normal list`
+  - 新增 [lib/seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：12 辆模拟车转 Carpool 实体（id=`seed-{car.id}`），与自建车同结构；`seedProgressOf` 从事件流回放得开放总量/已占/提示文案；`SEED_OWNERS`（12 个模拟账号，昵称+地区）+ `seedOwnerToUser`（注入 data.users 供车卡渲染）
+  - 新增 [lib/memberNames.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/memberNames.ts)：成员英文名→中文名全站统一表（JENO=**帝努**，不再用「诺诺」）
+  - [EventSquarePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/EventSquarePage.tsx)：种子车并入 `listed`（自建车 + 种子车同列同卡同筛选排序）；种子车主注入 `enrichedUsers`；车卡加 `id={carpool.id}` 锚点；`progressOf` 区分种子车（回放）与自建车（`recruitmentStateOf`）；`onLocate` 滚动到 `seed-{carId}` 锚点
+  - 删除 `SimCarsPanel.tsx` 独立模拟车行（已并入正常列表）
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：cars 加载中给「正在读取车辆数据…」轻提示（不阻塞推荐卡渲染，**即时显示**）；自开金额复用计算器同口径（取可计算平台最低预计合计）；用 `memberNames` 渲染成员
+  - [PriceAssistantFab.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PriceAssistantFab.tsx) / [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：上报逐平台计算结果给推荐卡（`onCalculationsChange`）
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：失败文案改「**没识别到商品，请核对或手动添加**」+「**载入示例**」按钮（一键填入主案例句 PHOTO SET×3 + INVITATION KIT×1 + 楷灿）
+  - [SimHeatmapPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/SimHeatmapPanel.tsx) / [frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)：用 `memberNames`；`MEMBERS` 加「帝努」识别别名
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 10/10 sim）；`npm run build` 通过。
+- **待验收**（Muse 复测）：页面无独立模拟车行；12 辆模拟车与自建车同列同卡（车主/进度/截止齐全）；主案例推荐三卡+高亮+定位滚动到种子车卡；PHOTO×5 自开 ¥323；失败句核对入口 + 载入示例；成员名统一「帝努」。
+- **遗留**：
+  1. 模拟车详情页 `/detail/seed-{carId}` 仍走正常 detail 路由，但 seed 车不在 `data.carpools` 中，详情页会显示「没有找到这个拼车」——本轮范围只做广场列表实体化，详情页跳转是已知边界（简报未要求改详情页）。
+  2. `fix-import.patch` 为残留临时文件，未提交，待清理。
+
 ## 当前状态（2026-12-09 收尾·M2 解释轮：AI 解释生成 + 金额一致性校验 + 经验引用）
 
 - **本轮基线**：`62d781c`（成员逐行绑定）。

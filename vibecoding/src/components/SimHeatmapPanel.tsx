@@ -11,16 +11,11 @@ import { Card } from './UI'
 import { productKeyTail } from '../lib/purchaseCalculator'
 import type { EventProduct } from '../types'
 import { replayCar, isColdCell, type SimCar, type SimCarsFile } from '../lib/simulatedCars'
+import { memberCn } from '../lib/memberNames'
 
 interface Props {
   eventId: string
   products?: EventProduct[]
-}
-
-// 成员英文→中文名
-const MEMBER_CN: Record<string, string> = {
-  RENJUN: '仁俊', JENO: '诺诺', HAECHAN: '楷灿', JAEMIN: '渽民',
-  JISUNG: '志晟', MARK: '马克', NINGNING: '宁宁', KARINA: '柳智敏',
 }
 
 interface CellAgg {
@@ -112,7 +107,7 @@ export function SimHeatmapPanel({ eventId, products }: Props) {
             {cells.map((c) => (
               <tr key={`${c.productTail}::${c.member}`} className="border-t border-dim/20">
                 <td className="p-1 font-semibold text-ink">{products?.find((p) => productKeyTail(p.id) === c.productTail)?.name ?? c.productTail}</td>
-                <td className="p-1 text-muted">{MEMBER_CN[c.member] ?? c.member}</td>
+                <td className="p-1 text-muted">{memberCn(c.member)}</td>
                 <td className="p-1 text-center">
                   <span className={`inline-block min-w-7 rounded px-1.5 py-0.5 font-bold ${heatColor(c.netClaims24h)}`}>
                     {c.netClaims24h}
