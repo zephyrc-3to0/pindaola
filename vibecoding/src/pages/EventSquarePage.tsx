@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Avatar, Button, Card, EmptyState, StatusBadge, cn } from '../components/UI'
 import { ProductDetailModal } from '../components/ProductDetailModal'
 import { PurchaseCalculatorPanel } from '../components/PurchaseCalculatorPanel'
+import { SimCarsPanel } from '../components/SimCarsPanel'
+import { SimHeatmapPanel } from '../components/SimHeatmapPanel'
 import { useAppStore } from '../store'
 import { formatDateTime, formatFullDateTime, money, navigate, eventPath, squarePath } from '../utils'
 import { eventOf, eventsOf, groupOf, productCategoriesOf, productsOf } from '../lib/catalog'
@@ -182,6 +184,8 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
 
         <div className="space-y-5">
           <PurchaseCalculatorPanel eventId={eventId} products={products} />
+          <SimCarsPanel eventId={eventId} selfOpenTotal={301} />
+          <SimHeatmapPanel eventId={eventId} />
 
           <Card className="p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
