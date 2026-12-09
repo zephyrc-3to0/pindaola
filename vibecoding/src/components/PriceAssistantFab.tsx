@@ -1,14 +1,18 @@
 /**
- * 悬浮算价助手抽屉（D33）。
+ * 活动工具悬浮球（D33 最终版）。
  *
- * 右下角悬浮球「算价与找车」→ 可收起宽抽屉（右滑，广场仍可操作）。
- * 面板内容：复用 PurchaseCalculatorPanel（需求输入/清单核对/结论/四平台对比）。
- * 草稿/清单按活动 localStorage 保存；收起重开恢复。
+ * 右下角唯一悬浮球「活动工具」→ 原地展开两项菜单：算价与找车 / 查看认领热度。
+ * 选中后菜单收起，同一侧边面板展示对应工具，一次一个。
+ * 面板打开时广场清晰可见（无压暗遮罩）、车卡可点。
+ * 草稿/清单/结果按活动 localStorage 恢复；热力图只展示当前活动数据、标「模拟数据」。
  */
 import { useEffect, useState } from 'react'
 import { PurchaseCalculatorPanel } from './PurchaseCalculatorPanel'
+import { SimHeatmapPanel } from './SimHeatmapPanel'
 import type { EventProduct } from '../types'
 import type { CalculatorLine } from '../lib/purchaseCalculator'
+
+type Tool = 'calc' | 'heat'
 
 interface Props {
   eventId: string
@@ -17,49 +21,89 @@ interface Props {
 }
 
 export function PriceAssistantFab({ eventId, products, onLinesChange }: Props) {
-  const [open, setOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [tool, setTool] = useState<Tool | null>(null)
 
-  // 按活动记忆是否展开（收起重开恢复）
+  // 按活动记忆上次打开的工具（收起重开恢复）
   useEffect(() => {
-    const saved = localStorage.getItem(`pindaola_assistant_open_${eventId}`)
-    if (saved === '1') setOpen(true)
+    const saved = localStorage.getItem(`pindaola_tool_${eventId}`)
+    if (saved === 'calc' || saved === 'heat') { setTool(saved); setMenuOpen(false) }
   }, [eventId])
   useEffect(() => {
-    localStorage.setItem(`pindaola_assistant_open_${eventId}`, open ? '1' : '0')
-  }, [open, eventId])
+    if (tool) localStorage.setItem(`pindaola_tool_${eventId}`, tool)
+  }, [tool, eventId])
+
+  const openTool = (t: Tool) => { setTool(t); setMenuOpen(false) }
+  const close = () => { setTool(null); setMenuOpen(false) }
 
   return (
     <>
-      {/* 悬浮球 */}
-      {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed bottom-20 right-4 z-40 flex items-center gap-1.5 rounded-full bg-bark px-4 py-3 text-xs font-bold text-cream shadow-lg transition hover:bg-bark/90 sm:bottom-6 sm:right-6"
-        >
-          算价与找车
-        </button>
-      )}
-
-      {/* 抽屉遮罩（点击关闭） */}
-      {open && (
-        <div className="fixed inset-0 z-40 bg-bark/20" onClick={() => setOpen(false)} aria-hidden="true" />
-      )}
-
-      {/* 抽屉 */}
-      <aside
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-linen bg-cream transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}
-      >
-        <div className="sticky top-0 flex items-center justify-between border-b border-linen bg-cream px-4 py-3">
-          <h2 className="font-serif text-base font-semibold text-bark">算价与找车</h2>
-          <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-linen" aria-label="收起">
-            <span aria-hidden="true">✕</span>
+      {/* 面板打开时不压暗遮罩：广场车卡可点 */}
+      {/* 悬浮球 / 菜单 */}
+      {tool === null && (
+        <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+          {menuOpen && (
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => openTool('calc')}
+                className="rounded-full border border-linen bg-white px-4 py-2 text-xs font-bold text-bark shadow transition hover:bg-linen"
+              >
+                算价与找车
+              </button>
+              <button
+                onClick={() => openTool('heat')}
+                className="rounded-full border border-linen bg-white px-4 py-2 text-xs font-bold text-bark shadow transition hover:bg-linen"
+              >
+                查看认领热度
+              </button>
+            </div>
+          )}
+          <button
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex items-center gap-1.5 rounded-full bg-bark px-4 py-3 text-xs font-bold text-cream shadow-lg transition hover:bg-bark/90"
+          >
+            {menuOpen ? '收起 ✕' : '活动工具'}
           </button>
         </div>
-        <div className="space-y-5 p-4">
-          <p className="text-[11px] leading-5 text-muted">在下方输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；清单核对后给出上车/自开结论。草稿按活动自动保存。</p>
-          <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} />
-        </div>
-      </aside>
+      )}
+
+      {/* 侧边面板：一次一个工具 */}
+      {tool !== null && (
+        <aside className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-linen bg-cream shadow-xl">
+          <div className="sticky top-0 flex items-center justify-between border-b border-linen bg-cream px-4 py-3">
+            <h2 className="font-serif text-base font-semibold text-bark">
+              {tool === 'calc' ? '算价与找车' : '认领热度'}
+            </h2>
+            <button onClick={close} className="rounded-lg p-1.5 text-muted hover:bg-linen" aria-label="收起">
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+          {/* 工具切换 */}
+          <div className="flex gap-2 border-b border-linen px-4 py-2">
+            <button
+              onClick={() => setTool('calc')}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${tool === 'calc' ? 'bg-bark text-cream' : 'bg-linen text-muted'}`}
+            >
+              算价与找车
+            </button>
+            <button
+              onClick={() => setTool('heat')}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${tool === 'heat' ? 'bg-bark text-cream' : 'bg-linen text-muted'}`}
+            >
+              认领热度
+            </button>
+          </div>
+          <div className="space-y-4 p-4">
+            {tool === 'calc' && (
+              <>
+                <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；清单核对后给出结论。草稿按活动自动保存。</p>
+                <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} />
+              </>
+            )}
+            {tool === 'heat' && <SimHeatmapPanel eventId={eventId} />}
+          </div>
+        </aside>
+      )}
     </>
   )
 }

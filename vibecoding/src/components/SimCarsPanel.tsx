@@ -68,11 +68,11 @@ export function SimCarsPanel({ eventId, selfOpenTotal, calcLines }: Props) {
   return (
     <Card className="p-4 sm:p-5">
       <div className="mb-1 flex items-center gap-2">
-        <h2 className="font-serif text-base font-semibold text-bark">可上的模拟车</h2>
+        <h2 className="font-serif text-base font-semibold text-bark">正在招募的车</h2>
         <span className="inline-flex items-center rounded-full border border-sage/25 bg-sageSoft px-2 py-0.5 text-[10px] font-bold text-sageDeep">模拟车</span>
-        {isSample && <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-muted">示例清单（主案例）</span>}
+        {isSample && <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-muted">示例清单</span>}
       </div>
-      <p className="mb-4 text-[11px] leading-5 text-muted">按计算器当前购买清单判定可上车；费用按平台团购价口径计算，非真实交易。上车首选=整单覆盖且费用完整、同口径低价在前；自开方案为计算器独立口径。</p>
+      <p className="mb-4 text-[11px] text-muted">模拟演示数据 · 非真实交易</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {/* 上车首选卡 */}
