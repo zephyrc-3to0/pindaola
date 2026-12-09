@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Avatar, Button, Card, EmptyState, StatusBadge, cn } from '../components/UI'
 import { ProductDetailModal } from '../components/ProductDetailModal'
-import { PurchaseCalculatorPanel } from '../components/PurchaseCalculatorPanel'
 import { SimCarsPanel } from '../components/SimCarsPanel'
 import { SimHeatmapPanel } from '../components/SimHeatmapPanel'
+import { PriceAssistantFab } from '../components/PriceAssistantFab'
 import { useAppStore } from '../store'
 import { formatDateTime, formatFullDateTime, money, navigate, eventPath, squarePath } from '../utils'
 import { eventOf, eventsOf, groupOf, productCategoriesOf, productsOf } from '../lib/catalog'
@@ -186,7 +186,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
         </aside>
 
         <div className="space-y-5">
-          <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={setCalcLines} />
+          {/* D33：车辆列表首屏优先，计算器从右区移除改悬浮抽屉，热力图在车辆后 */}
           <SimCarsPanel eventId={eventId} selfOpenTotal={301} calcLines={calcLines} />
           <SimHeatmapPanel eventId={eventId} />
 
@@ -293,6 +293,9 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
           onClose={() => setSelectedProduct(null)}
         />
       )}
+
+      {/* D33 悬浮算价助手 */}
+      <PriceAssistantFab eventId={eventId} products={products} onLinesChange={setCalcLines} />
     </>
   )
 }
