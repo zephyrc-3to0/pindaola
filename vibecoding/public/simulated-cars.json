@@ -1,6 +1,6 @@
 {
   "generated_for": "WELCOME",
-  "seed": 20261209,
+  "seed": 20261210,
   "note": "模拟演示数据：金额由平台 group_price 报价计算，非真实交易。",
   "cars": [
     {
@@ -8,7 +8,7 @@
       "eventId": "rt_8f1f1510e99b45058c27",
       "platform": "YETI",
       "ownerClaims": [
-        "楷灿"
+        "HAECHAN"
       ],
       "openSlots": [
         {
@@ -25,17 +25,7 @@
             },
             {
               "member": "JISUNG",
-              "open": 1
-            }
-          ]
-        },
-        {
-          "productTail": "29729",
-          "unitPrice": 95,
-          "slots": [
-            {
-              "member": "HAECHAN",
-              "open": 1
+              "open": 2
             }
           ]
         }
@@ -43,36 +33,43 @@
       "sellerPrice": "platform_group",
       "shippingShare": 35,
       "topUpStatus": "none",
-      "deadline": "2026-12-12T12:00:00+08:00",
-      "createdAt": "2026-12-08T09:00:00+08:00",
+      "deadline": "2026-12-18T22:00:00+08:00",
+      "createdAt": "2026-12-10T09:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T09:00:00+08:00",
+          "ts": "2026-12-10T09:00:00+08:00",
+          "productTail": "29726",
+          "member": "HAECHAN",
+          "qty": 1
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T09:00:00+08:00",
           "productTail": "29726",
           "member": "JENO",
           "qty": 2
         },
         {
           "type": "open",
-          "ts": "2026-12-08T09:00:00+08:00",
+          "ts": "2026-12-10T09:00:00+08:00",
+          "productTail": "29726",
+          "member": "JISUNG",
+          "qty": 2
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T10:00:00+08:00",
           "productTail": "29726",
           "member": "JISUNG",
           "qty": 1
         },
         {
           "type": "claim",
-          "ts": "2026-12-08T10:00:00+08:00",
+          "ts": "2026-12-10T09:00:00+08:00",
           "productTail": "29726",
-          "member": "JENO",
-          "qty": 1
-        },
-        {
-          "type": "open",
-          "ts": "2026-12-08T09:00:00+08:00",
-          "productTail": "29729",
           "member": "HAECHAN",
           "qty": 1
         }
@@ -82,19 +79,21 @@
       "id": "sim-car-2",
       "eventId": "rt_8f1f1510e99b45058c27",
       "platform": "YETI",
-      "ownerClaims": [],
+      "ownerClaims": [
+        "JENO"
+      ],
       "openSlots": [
         {
           "productTail": "29726",
           "unitPrice": 57,
           "slots": [
             {
-              "member": "HAECHAN",
-              "open": 3
+              "member": "JENO",
+              "open": 0
             },
             {
-              "member": "JENO",
-              "open": 1
+              "member": "HAECHAN",
+              "open": 3
             }
           ]
         },
@@ -112,37 +111,37 @@
       "sellerPrice": "platform_group",
       "shippingShare": 35,
       "topUpStatus": "none",
-      "deadline": "2026-12-11T12:00:00+08:00",
-      "createdAt": "2026-12-08T08:00:00+08:00",
+      "deadline": "2026-12-20T22:00:00+08:00",
+      "createdAt": "2026-12-10T08:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T08:00:00+08:00",
+          "ts": "2026-12-10T08:00:00+08:00",
+          "productTail": "29726",
+          "member": "JENO",
+          "qty": 1
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T08:00:00+08:00",
           "productTail": "29726",
           "member": "HAECHAN",
           "qty": 3
         },
         {
           "type": "open",
-          "ts": "2026-12-08T08:00:00+08:00",
-          "productTail": "29726",
-          "member": "JENO",
+          "ts": "2026-12-10T08:00:00+08:00",
+          "productTail": "29729",
+          "member": "HAECHAN",
           "qty": 1
         },
         {
           "type": "claim",
-          "ts": "2026-12-08T09:30:00+08:00",
+          "ts": "2026-12-10T08:00:00+08:00",
           "productTail": "29726",
           "member": "JENO",
-          "qty": 1
-        },
-        {
-          "type": "open",
-          "ts": "2026-12-08T08:00:00+08:00",
-          "productTail": "29729",
-          "member": "HAECHAN",
           "qty": 1
         }
       ]
@@ -150,15 +149,19 @@
     {
       "id": "sim-car-3",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "AIKEN",
+      "platform": "PINKYPOP",
       "ownerClaims": [],
       "openSlots": [
         {
           "productTail": "29738",
-          "unitPrice": 61,
+          "unitPrice": 62.9,
           "slots": [
             {
-              "member": "HAECHAN",
+              "member": "RENJUN",
+              "open": 2
+            },
+            {
+              "member": "CHENLE",
               "open": 2
             }
           ]
@@ -167,16 +170,23 @@
       "sellerPrice": "platform_group",
       "shippingShare": null,
       "topUpStatus": "unknown",
-      "deadline": "2026-12-20T12:00:00+08:00",
-      "createdAt": "2026-12-07T06:00:00+08:00",
+      "deadline": "2026-12-19T20:00:00+08:00",
+      "createdAt": "2026-12-08T18:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-07T06:00:00+08:00",
+          "ts": "2026-12-08T18:00:00+08:00",
           "productTail": "29738",
-          "member": "HAECHAN",
+          "member": "RENJUN",
+          "qty": 2
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-08T18:00:00+08:00",
+          "productTail": "29738",
+          "member": "CHENLE",
           "qty": 2
         }
       ]
@@ -185,15 +195,25 @@
       "id": "sim-car-4",
       "eventId": "rt_8f1f1510e99b45058c27",
       "platform": "YETI",
-      "ownerClaims": [],
+      "ownerClaims": [
+        "JENO"
+      ],
       "openSlots": [
         {
           "productTail": "29747",
-          "unitPrice": 76,
+          "unitPrice": 100,
           "slots": [
             {
               "member": "HAECHAN",
-              "open": 2
+              "open": 1
+            },
+            {
+              "member": "JAEMIN",
+              "open": 1
+            },
+            {
+              "member": "JENO",
+              "open": 0
             }
           ]
         }
@@ -201,23 +221,44 @@
       "sellerPrice": "platform_group",
       "shippingShare": 35,
       "topUpStatus": "none",
-      "deadline": "2026-12-13T12:00:00+08:00",
-      "createdAt": "2026-12-09T07:00:00+08:00",
+      "deadline": "2026-12-21T21:00:00+08:00",
+      "createdAt": "2026-12-10T07:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-09T07:00:00+08:00",
+          "ts": "2026-12-10T07:00:00+08:00",
           "productTail": "29747",
           "member": "HAECHAN",
-          "qty": 2
+          "qty": 1
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T07:00:00+08:00",
+          "productTail": "29747",
+          "member": "JAEMIN",
+          "qty": 1
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T07:00:00+08:00",
+          "productTail": "29747",
+          "member": "JENO",
+          "qty": 1
         },
         {
           "type": "claim",
-          "ts": "2026-12-09T08:00:00+08:00",
+          "ts": "2026-12-10T08:00:00+08:00",
           "productTail": "29747",
           "member": "HAECHAN",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T07:00:00+08:00",
+          "productTail": "29747",
+          "member": "JENO",
           "qty": 1
         }
       ]
@@ -225,16 +266,28 @@
     {
       "id": "sim-car-5",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "AIKEN",
-      "ownerClaims": [],
+      "platform": "K4",
+      "ownerClaims": [
+        "RANDOM"
+      ],
       "openSlots": [
         {
-          "productTail": "29733",
-          "unitPrice": 512,
+          "productTail": "29727",
+          "unitPrice": 24,
           "slots": [
             {
-              "member": "JENO",
-              "open": 1
+              "member": "RANDOM",
+              "open": 8
+            }
+          ]
+        },
+        {
+          "productTail": "29728",
+          "unitPrice": 24,
+          "slots": [
+            {
+              "member": "RANDOM",
+              "open": 8
             }
           ]
         }
@@ -242,16 +295,51 @@
       "sellerPrice": "platform_group",
       "shippingShare": null,
       "topUpStatus": "unknown",
-      "deadline": "2026-12-15T12:00:00+08:00",
-      "createdAt": "2026-12-08T12:00:00+08:00",
+      "deadline": "2026-12-22T22:00:00+08:00",
+      "createdAt": "2026-12-10T12:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T12:00:00+08:00",
-          "productTail": "29733",
-          "member": "JENO",
+          "ts": "2026-12-10T12:00:00+08:00",
+          "productTail": "29727",
+          "member": "RANDOM",
+          "qty": 10
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T12:00:00+08:00",
+          "productTail": "29728",
+          "member": "RANDOM",
+          "qty": 10
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29727",
+          "member": "RANDOM",
+          "qty": 5
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29728",
+          "member": "RANDOM",
+          "qty": 5
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T12:00:00+08:00",
+          "productTail": "29727",
+          "member": "RANDOM",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T12:00:00+08:00",
+          "productTail": "29728",
+          "member": "RANDOM",
           "qty": 1
         }
       ]
@@ -259,71 +347,102 @@
     {
       "id": "sim-car-6",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "YETI",
-      "ownerClaims": [],
+      "platform": "PINKYPOP",
+      "ownerClaims": [
+        "MARK"
+      ],
       "openSlots": [
         {
-          "productTail": "29727",
-          "unitPrice": 22,
+          "productTail": "29726",
+          "unitPrice": 57,
           "slots": [
             {
-              "member": "HAECHAN",
-              "open": 10
-            }
-          ]
-        },
-        {
-          "productTail": "29728",
-          "unitPrice": 22,
-          "slots": [
+              "member": "MARK",
+              "open": 1
+            },
             {
-              "member": "HAECHAN",
-              "open": 10
+              "member": "RENJUN",
+              "open": 2
+            },
+            {
+              "member": "CHENLE",
+              "open": 2
             }
           ]
         }
       ],
       "sellerPrice": "platform_group",
-      "shippingShare": 35,
-      "topUpStatus": "none",
-      "deadline": "2026-12-10T12:00:00+08:00",
-      "createdAt": "2026-12-08T15:00:00+08:00",
+      "shippingShare": null,
+      "topUpStatus": "unknown",
+      "deadline": "2026-12-23T21:00:00+08:00",
+      "createdAt": "2026-12-10T10:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T15:00:00+08:00",
-          "productTail": "29727",
-          "member": "HAECHAN",
-          "qty": 10
+          "ts": "2026-12-10T10:00:00+08:00",
+          "productTail": "29726",
+          "member": "MARK",
+          "qty": 2
         },
         {
           "type": "open",
-          "ts": "2026-12-08T15:00:00+08:00",
-          "productTail": "29728",
-          "member": "HAECHAN",
-          "qty": 10
+          "ts": "2026-12-10T10:00:00+08:00",
+          "productTail": "29726",
+          "member": "RENJUN",
+          "qty": 2
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T10:00:00+08:00",
+          "productTail": "29726",
+          "member": "CHENLE",
+          "qty": 2
         },
         {
           "type": "claim",
-          "ts": "2026-12-09T09:00:00+08:00",
-          "productTail": "29727",
-          "member": "HAECHAN",
-          "qty": 3
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29726",
+          "member": "MARK",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29726",
+          "member": "RENJUN",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T10:00:00+08:00",
+          "productTail": "29726",
+          "member": "MARK",
+          "qty": 1
         }
       ]
     },
     {
       "id": "sim-car-7",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "YETI",
-      "ownerClaims": [],
+      "platform": "AIKEN",
+      "ownerClaims": [
+        "HAECHAN"
+      ],
       "openSlots": [
         {
-          "productTail": "29740",
-          "unitPrice": 65,
+          "productTail": "29747",
+          "unitPrice": 100,
           "slots": [
+            {
+              "member": "HAECHAN",
+              "open": 1
+            },
+            {
+              "member": "JENO",
+              "open": 1
+            },
             {
               "member": "JISUNG",
               "open": 1
@@ -332,18 +451,46 @@
         }
       ],
       "sellerPrice": "platform_group",
-      "shippingShare": 35,
+      "shippingShare": null,
       "topUpStatus": "none",
-      "deadline": "2026-12-09T18:00:00+08:00",
-      "createdAt": "2026-12-08T20:00:00+08:00",
+      "deadline": "2026-12-24T20:00:00+08:00",
+      "createdAt": "2026-12-10T11:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T20:00:00+08:00",
-          "productTail": "29740",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29747",
+          "member": "HAECHAN",
+          "qty": 2
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29747",
+          "member": "JENO",
+          "qty": 1
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29747",
           "member": "JISUNG",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T12:00:00+08:00",
+          "productTail": "29747",
+          "member": "JENO",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29747",
+          "member": "HAECHAN",
           "qty": 1
         }
       ]
@@ -351,16 +498,32 @@
     {
       "id": "sim-car-8",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "PINKYPOP",
-      "ownerClaims": [],
+      "platform": "K4",
+      "ownerClaims": [
+        "MARK"
+      ],
       "openSlots": [
         {
-          "productTail": "29746",
-          "unitPrice": 87,
+          "productTail": "29726",
+          "unitPrice": 57,
           "slots": [
             {
-              "member": "HAECHAN",
+              "member": "MARK",
               "open": 1
+            },
+            {
+              "member": "JISUNG",
+              "open": 2
+            }
+          ]
+        },
+        {
+          "productTail": "29729",
+          "unitPrice": 95,
+          "slots": [
+            {
+              "member": "CHENLE",
+              "open": 2
             }
           ]
         }
@@ -368,16 +531,51 @@
       "sellerPrice": "platform_group",
       "shippingShare": null,
       "topUpStatus": "unknown",
-      "deadline": "2026-12-16T12:00:00+08:00",
-      "createdAt": "2026-12-08T10:00:00+08:00",
+      "deadline": "2026-12-24T22:00:00+08:00",
+      "createdAt": "2026-12-10T13:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T10:00:00+08:00",
-          "productTail": "29746",
-          "member": "HAECHAN",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29726",
+          "member": "MARK",
+          "qty": 2
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29726",
+          "member": "JISUNG",
+          "qty": 2
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29729",
+          "member": "CHENLE",
+          "qty": 2
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29726",
+          "member": "JISUNG",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29729",
+          "member": "CHENLE",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29726",
+          "member": "MARK",
           "qty": 1
         }
       ]
@@ -385,50 +583,18 @@
     {
       "id": "sim-car-9",
       "eventId": "rt_8f1f1510e99b45058c27",
-      "platform": "K4",
-      "ownerClaims": [],
-      "openSlots": [
-        {
-          "productTail": "29745",
-          "unitPrice": 109,
-          "slots": [
-            {
-              "member": "JENO",
-              "open": 1
-            }
-          ]
-        }
-      ],
-      "sellerPrice": "platform_group",
-      "shippingShare": null,
-      "topUpStatus": "unknown",
-      "deadline": "2026-12-18T12:00:00+08:00",
-      "createdAt": "2026-12-08T11:00:00+08:00",
-      "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
-      "events": [
-        {
-          "type": "open",
-          "ts": "2026-12-08T11:00:00+08:00",
-          "productTail": "29745",
-          "member": "JENO",
-          "qty": 1
-        }
-      ]
-    },
-    {
-      "id": "sim-car-10",
-      "eventId": "rt_8f1f1510e99b45058c27",
       "platform": "YETI",
-      "ownerClaims": [],
+      "ownerClaims": [
+        "RANDOM"
+      ],
       "openSlots": [
         {
-          "productTail": "29736",
-          "unitPrice": 167,
+          "productTail": "29751",
+          "unitPrice": 40,
           "slots": [
             {
-              "member": "JISUNG",
-              "open": 1
+              "member": "RANDOM",
+              "open": 6
             }
           ]
         }
@@ -436,17 +602,96 @@
       "sellerPrice": "platform_group",
       "shippingShare": 35,
       "topUpStatus": "none",
-      "deadline": "2026-12-14T12:00:00+08:00",
-      "createdAt": "2026-12-08T13:00:00+08:00",
+      "deadline": "2026-12-25T21:30:00+08:00",
+      "createdAt": "2026-12-10T14:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T13:00:00+08:00",
-          "productTail": "29736",
-          "member": "JISUNG",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29751",
+          "member": "RANDOM",
+          "qty": 8
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29751",
+          "member": "RANDOM",
+          "qty": 3
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29751",
+          "member": "RANDOM",
           "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "sim-car-10",
+      "eventId": "rt_8f1f1510e99b45058c27",
+      "platform": "PINKYPOP",
+      "ownerClaims": [],
+      "openSlots": [
+        {
+          "productTail": "29737",
+          "unitPrice": 168,
+          "slots": [
+            {
+              "member": "",
+              "open": 2
+            }
+          ]
+        },
+        {
+          "productTail": "29738",
+          "unitPrice": 74,
+          "slots": [
+            {
+              "member": "",
+              "open": 3
+            }
+          ]
+        }
+      ],
+      "sellerPrice": "platform_group",
+      "shippingShare": null,
+      "topUpStatus": "unknown",
+      "deadline": "2026-12-26T20:00:00+08:00",
+      "createdAt": "2026-12-10T15:00:00+08:00",
+      "acceptingClaims": true,
+      "now": "2026-12-10T12:00:00+08:00",
+      "events": [
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29737",
+          "member": "",
+          "qty": 3
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-10T11:00:00+08:00",
+          "productTail": "29738",
+          "member": "",
+          "qty": 3
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29737",
+          "member": "",
+          "qty": 1
+        },
+        {
+          "type": "claim",
+          "ts": "2026-12-10T11:30:00:00+08:00",
+          "productTail": "29738",
+          "member": "",
+          "qty": 2
         }
       ]
     },
@@ -480,21 +725,21 @@
       "sellerPrice": "platform_group",
       "shippingShare": 44,
       "topUpStatus": "none",
-      "deadline": "2026-12-13T12:00:00+08:00",
-      "createdAt": "2026-12-08T07:00:00+08:00",
+      "deadline": "2026-12-27T22:00:00+08:00",
+      "createdAt": "2026-12-10T16:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T07:00:00+08:00",
+          "ts": "2026-12-10T11:30:00:00+08:00",
           "productTail": "29726",
           "member": "HAECHAN",
           "qty": 3
         },
         {
           "type": "open",
-          "ts": "2026-12-08T07:00:00+08:00",
+          "ts": "2026-12-10T11:30:00:00+08:00",
           "productTail": "29729",
           "member": "HAECHAN",
           "qty": 1
@@ -531,21 +776,21 @@
       "sellerPrice": "platform_group",
       "shippingShare": null,
       "topUpStatus": "unknown",
-      "deadline": "2026-12-14T12:00:00+08:00",
-      "createdAt": "2026-12-08T06:30:00+08:00",
+      "deadline": "2026-12-28T22:00:00+08:00",
+      "createdAt": "2026-12-10T17:00:00+08:00",
       "acceptingClaims": true,
-      "now": "2026-12-09T12:00:00+08:00",
+      "now": "2026-12-10T12:00:00+08:00",
       "events": [
         {
           "type": "open",
-          "ts": "2026-12-08T06:30:00+08:00",
+          "ts": "2026-12-10T11:45:00:00+08:00",
           "productTail": "29726",
           "member": "HAECHAN",
           "qty": 3
         },
         {
           "type": "open",
-          "ts": "2026-12-08T06:30:00+08:00",
+          "ts": "2026-12-10T11:45:00:00+08:00",
           "productTail": "29729",
           "member": "HAECHAN",
           "qty": 1

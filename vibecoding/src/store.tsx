@@ -55,6 +55,8 @@ import {
   sweepExpiredRecruitments,
 } from './lib/recruitOps'
 import { PACKAGE_ITEMS_RANGE } from './config'
+import { mergeSeedData } from './lib/seedCarpools'
+import type { SimCar } from './lib/simulatedCars'
 import { disputeDomesticFeeOp, registerDomesticFeesOp, payDomesticFeeOp, payFreightOp, type DomesticFeeInput } from './lib/feeOps'
 import {
   deleteDraftOp,
@@ -131,6 +133,8 @@ interface AppStoreValue {
   data: AppData
   currentUser: AppData['users'][number]
   switchUser: (userId: string) => void
+  /** D33 实体化：把 simulated-cars.json 种子车合并进 AppData（幂等，去重 by id） */
+  applySeedCarpools: (cars: SimCar[], productNames: Map<string, string>) => void
   createCarpool: (input: NewCarpoolInput) => Promise<ActionResult<Carpool>>
   // V2.0 草稿与活动收录
   saveDraft: (draft: SaveDraftInput) => ActionResult<CarpoolDraft>
@@ -301,6 +305,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     switchUser(userId) {
       if (!data.users.some((user) => user.id === userId)) return
       setData((current) => ({ ...current, currentUserId: userId }))
+    },
+    applySeedCarpools(cars, productNames) {
+      setData((current) => mergeSeedData(current, cars, productNames))
     },
     async createCarpool(input) {
       // V1.2 权限校验：信誉分不足 70 时不能发起新的拼车

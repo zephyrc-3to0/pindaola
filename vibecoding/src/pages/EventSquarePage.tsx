@@ -7,7 +7,6 @@ import { formatDateTime, formatFullDateTime, money, navigate, eventPath, squareP
 import { eventOf, eventsOf, groupOf, productCategoriesOf, productsOf } from '../lib/catalog'
 import { purchaseModeOf, purchaseModeText } from '../lib/share'
 import { productKeyTail, type CalculatorLine } from '../lib/purchaseCalculator'
-import { buildSeedCarpools, seedOwnerToUser, seedProgressOf, SEED_OWNERS } from '../lib/seedCarpools'
 import { recruitmentStateOf } from '../lib/recruitOps'
 import type { Carpool, EventProduct } from '../types'
 import type { SimCar } from '../lib/simulatedCars'
@@ -20,7 +19,7 @@ type SortKey = 'latest' | 'progress'
  * 「发起拼车」只能从具体活动页面进入，不允许绕过活动选择。
  */
 export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId: string; eventId: string; backQuery?: string }) {
-  const { data } = useAppStore()
+  const { data, applySeedCarpools } = useAppStore()
   const group = groupOf(data, groupId)
   const event = eventOf(data, eventId)
   const groupEvents = eventsOf(data, groupId)
@@ -32,38 +31,29 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
   const [selectedProduct, setSelectedProduct] = useState<EventProduct | null>(null)
   // 计算器当前购买清单（提升到父级，驱动模拟车推荐）
   const [calcLines, setCalcLines] = useState<CalculatorLine[]>([])
-  // 模拟车实体化：种子车（与自建车同列）
-  const [seedCarpools, setSeedCarpools] = useState<Carpool[]>([])
-  const [seedCars, setSeedCars] = useState<SimCar[]>([])
-
-  // 种子车主注入 data.users（车卡需 nickname/province 渲染）
-  const enrichedUsers = useMemo(() => {
-    const existing = new Set(data.users.map((u) => u.id))
-    const seedUsers = SEED_OWNERS
-      .filter((o) => !existing.has(o.id))
-      .map((o, i) => seedOwnerToUser(o, i))
-    return [...data.users, ...seedUsers]
-  }, [data.users])
 
   const products = productsOf(data, eventId)
   const categoryOptions = productCategoriesOf(data, eventId)
 
-  // 模拟车实体化：加载 simulated-cars 转种子车并入 listed
+  // 模拟车实体化：fetch simulated-cars.json → 走 store.applySeedCarpools 合并进 data.carpools
+  // 等待 products 加载完成（否则商品名映射为空），且幂等（已 seed 过的不重复）
+  const [seedLoaded, setSeedLoaded] = useState(false)
   useEffect(() => {
+    if (products.length === 0) return // 等商品目录加载
+    if (seedLoaded) return
     let alive = true
     fetch(`${import.meta.env.BASE_URL}simulated-cars.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: { cars: SimCar[] }) => {
         if (!alive) return
         const names = new Map(products.map((p) => [productKeyTail(p.id), p.name]))
-        const mine = d.cars.filter((c) => c.eventId === eventId)
-        setSeedCarpools(buildSeedCarpools(mine, names))
-        setSeedCars(mine)
+        applySeedCarpools(d.cars.filter((c) => c.eventId === eventId), names)
+        setSeedLoaded(true)
       })
-      .catch(() => { if (alive) { setSeedCarpools([]); setSeedCars([]) } })
+      .catch(() => { if (alive) setSeedLoaded(true) })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId, products])
+  }, [eventId, products, seedLoaded])
   const memberOptions = useMemo(() => {
     const set = new Set<string>()
     products.forEach((product) => product.members.forEach((member) => set.add(member)))
@@ -71,31 +61,25 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
   }, [products])
 
   const listed = useMemo(
-    () => [...data.carpools.filter((carpool) => carpool.eventId === eventId), ...seedCarpools],
-    [data.carpools, eventId, seedCarpools],
+    () => data.carpools.filter((carpool) => carpool.eventId === eventId),
+    [data.carpools, eventId],
   )
 
-  // seed 车进度取事件流回放；自建车取 recruitmentStateOf（seed 车不在 data.carpools）
-  const progressOf = (carpool: Carpool) => {
-    if (carpool.id.startsWith('seed-')) {
-      const raw = seedCars.find((c) => `seed-${c.id}` === carpool.id)
-      if (raw) return seedProgressOf(raw)
-    }
-    return recruitmentStateOf(data, carpool.id)
-  }
+  // 所有车（含种子车）都在 data.carpools 中，统一走 recruitmentStateOf
+  const progressOf = (carpool: Carpool) => recruitmentStateOf(data, carpool.id)
 
   const provinceOptions = useMemo(() => {
     const set = new Set<string>()
     listed.forEach((carpool) => {
-      const owner = enrichedUsers.find((user) => user.id === carpool.ownerId)
+      const owner = data.users.find((user) => user.id === carpool.ownerId)
       if (owner?.province) set.add(owner.province)
     })
     return [...set].sort()
-  }, [listed, enrichedUsers])
+  }, [listed, data.users])
 
   const filtered = useMemo(() => {
     const result = listed.filter((carpool) => {
-      const owner = enrichedUsers.find((user) => user.id === carpool.ownerId)
+      const owner = data.users.find((user) => user.id === carpool.ownerId)
       // 省份多选：同维度 OR
       if (provinces.length && (!owner?.province || !provinces.includes(owner.province))) return false
       // 成员位置多选：同维度 OR
@@ -122,7 +106,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
-  }, [listed, data, provinces, members, categories, sort, seedCars])
+  }, [listed, data, provinces, members, categories, sort])
 
   if (!group || !event) {
     return (
@@ -258,7 +242,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
           {filtered.length ? (
             <div className="space-y-4">
               {filtered.map((carpool) => {
-                const owner = enrichedUsers.find((user) => user.id === carpool.ownerId)
+                const owner = data.users.find((user) => user.id === carpool.ownerId)
                 const state = progressOf(carpool)
                 const percent = state.openSlots ? Math.round((state.occupiedSlots / state.openSlots) * 100) : 0
                 return (

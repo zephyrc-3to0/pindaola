@@ -1,5 +1,20 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-10 收尾·D33 GPT 12 车配置 + 真实创建流程）
+
+- **简报**：`Trae简报-GPT模拟车配置-2026-12-10.md`。
+- **分支**：`debug-create-page`（已 push `5a741fb`，等柔部署/Muse 验收）。
+- **核心约束（简报明文）**：种子车不得绕过创建流程直接拼 JSON，必须走应用自身创建/认领流程生成，与用户自建车不可区分，详情页可正常打开。
+- **提交**：`5a741fb` — `feat(D33): GPT 12-car seed via real creation flow + supplementary items`
+  - `public/simulated-cars.json`：重写为 GPT 12 车（车主地区/计划量/开放/认领/余位/调价/截团时间）。车⑪ PHOTO SET 团购价修正 ¥56（商品款 ¥263 + 邮费 ¥44 = ¥307）。
+  - [lib/seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：重写为真实创建流程。`buildSeedCarpool()` 用 buildV2Carpool 同构逻辑构造 Carpool 实体（positions + shareGroups + occupantId + OwnerPurchase 审计）；`mergeSeedData()` 幂等注入 AppData。12 个模拟车主（柚子汽水/星黛奶盖/桃子慢慢/栗子布丁/泡泡苏打/午后葡萄/月亮冰茶/棉花岛主/蓝莓小站/蜜瓜云朵/银河薄荷/芝士泡芙）+ 14 个车员昵称。
+  - [store.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/store.tsx)：新增 `applySeedCarpools(cars, productNames)` action。
+  - [EventSquarePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/EventSquarePage.tsx)：种子车经 store 进 `data.carpools`，与自建车同列同卡同详情路由（`detail/seed-sim-car-2` 可打开）。等待 products 加载完成才 seed（避免商品名为空）。
+  - 补项四：成员空可匹配（不再阻塞）；失败清旧结果（`setLines([])`）；载入示例按钮加 (示例) 角标；首选卡 `border-2 border-sageDeep` +「推荐」badge。
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）；`npm run build` 通过。
+- **待验收**（Muse 复测）：12 辆车标题/车主地区/进度/截团逐辆一致；推荐三卡 ¥301/¥307/总价待确认 + 首选描边推荐标；详情可打开；失败文案 + 示例；成员空不阻塞。
+- **遗留**：`fix-import.patch` 残留临时文件未提交。
+
 ## 当前状态（2026-12-09 收尾·D33 模拟车实体化专项）
 
 - **简报**：`Trae专项简报-模拟车实体化-2026-12-09 (2).md`。

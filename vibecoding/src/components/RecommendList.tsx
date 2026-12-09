@@ -82,7 +82,7 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
     return <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">正在读取车辆数据…</p>
   }
 
-  // 待确认态：清单有空 member
+  // 待确认态：清单有成员未定 → 提示可选任意成员位（不阻塞推荐）
   const hasPending = req.some((r) => !r.member)
 
   const full = recs.filter((r) => r.coversAll)
@@ -99,11 +99,6 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
   for (const p of partial) {
     if (picked.length >= 3) break
     picked.push(p)
-  }
-
-  // 待确认态：只显示核对提示
-  if (hasPending) {
-    return <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">请核对成员与件数</p>
   }
 
   return (
@@ -126,7 +121,11 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
         <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">当前没有车辆能满足这份清单 · 可编辑清单或自开</p>
       )}
 
-      {picked.map((r) => {
+      {hasPending && (
+        <p className="rounded-lg bg-cream p-2 text-[10px] text-muted">部分成员未定，按任意成员位匹配；可在清单中指定成员</p>
+      )}
+
+      {picked.map((r, idx) => {
         const cq = r.coversAll ? reqTotalQty : coveredQty(r)
         const missingText = !r.coversAll && r.missing.length > 0
           ? r.missing.map((m) => {
@@ -134,10 +133,14 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
               return `缺 ${nameOf(m.productTail)}${line?.member ? ` · ${memberCn(line.member)}` : ''} ×${line?.quantity ?? ''}`
             }).join('、')
           : ''
+        const isTop = idx === 0 && r.costComplete && r.knownTotal !== null
         return (
-          <div key={r.car.id} className="rounded-xl border border-linen bg-white p-3">
+          <div key={r.car.id} className={isTop
+            ? 'rounded-xl border-2 border-sageDeep bg-white p-3 shadow-sm'
+            : 'rounded-xl border border-linen bg-white p-3'}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-ink">
+                {isTop && <span className="mr-1.5 rounded-full bg-sageDeep px-1.5 py-0.5 text-[9px] font-bold text-white">推荐</span>}
                 {r.car.platform}
                 <span className="ml-2 text-sm font-semibold text-sageDeep">
                   {r.costComplete && r.knownTotal !== null ? `约 ¥${r.knownTotal}` : '总价待确认'}
