@@ -8,6 +8,7 @@ import { useAppStore } from '../store'
 import { formatDateTime, formatFullDateTime, money, navigate, eventPath, squarePath } from '../utils'
 import { eventOf, eventsOf, groupOf, productCategoriesOf, productsOf } from '../lib/catalog'
 import { purchaseModeOf, purchaseModeText } from '../lib/share'
+import type { CalculatorLine } from '../lib/purchaseCalculator'
 import { recruitmentStateOf } from '../lib/recruitOps'
 import type { EventProduct } from '../types'
 
@@ -29,6 +30,8 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
   const [members, setMembers] = useState<string[]>([])
   const [categories, setCategories] = useState<string[]>([])
   const [selectedProduct, setSelectedProduct] = useState<EventProduct | null>(null)
+  // 计算器当前购买清单（提升到父级，驱动模拟车推荐）
+  const [calcLines, setCalcLines] = useState<CalculatorLine[]>([])
 
   const products = productsOf(data, eventId)
   const categoryOptions = productCategoriesOf(data, eventId)
@@ -183,8 +186,8 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
         </aside>
 
         <div className="space-y-5">
-          <PurchaseCalculatorPanel eventId={eventId} products={products} />
-          <SimCarsPanel eventId={eventId} selfOpenTotal={301} />
+          <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={setCalcLines} />
+          <SimCarsPanel eventId={eventId} selfOpenTotal={301} calcLines={calcLines} />
           <SimHeatmapPanel eventId={eventId} />
 
           <Card className="p-4 sm:p-5">

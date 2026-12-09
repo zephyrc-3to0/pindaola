@@ -13,11 +13,13 @@ import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
 import { money } from '../utils'
 
-export function PurchaseCalculatorPanel({ eventId, products }: { eventId: string; products: EventProduct[] }) {
+export function PurchaseCalculatorPanel({ eventId, products, onLinesChange }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void }) {
   const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lines, setLines] = useState<CalculatorLine[]>([])
+  // 上报清单给父级（驱动模拟车推荐重算）
+  useEffect(() => { onLinesChange?.(lines) }, [lines, onLinesChange])
   const [dataSource, setDataSource] = useState<'实时' | '快照' | '不可用'>('不可用')
   // M2 自然语言输入
   const [nlText, setNlText] = useState('')

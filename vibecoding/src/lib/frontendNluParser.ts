@@ -44,7 +44,7 @@ const ALIAS_TO_TAIL: Record<string, string> = {
   '照片套装': '29726', '照片': '29726', 'PHOTO SET': '29726', 'PHOTO': '29726',
   '随机卡A': '29727', '随机卡 A': '29727', '随机卡a': '29727', 'RANDOM A': '29727', 'RANDOM TRADING CARD A': '29727',
   '随机卡B': '29728', '随机卡 B': '29728', '随机卡b': '29728', 'RANDOM B': '29728', 'RANDOM TRADING CARD B': '29728',
-  '邀请函套装': '29729', '邀请函': '29729', 'INVITATION KIT': '29729',
+  '邀请函套装': '29729', '邀请函': '29729', 'INVITATION KIT': '29729', 'INVITATION': '29729',
   '手机壳': '29730', 'PHONE CASE': '29730',
   '磁吸': '29731', 'GRIPTOK': '29731', 'MAGNETIC': '29731',
   '化妆包': '29732', 'POUCH': '29732',
