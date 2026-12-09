@@ -8,10 +8,19 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Card } from './UI'
+import { productKeyTail } from '../lib/purchaseCalculator'
+import type { EventProduct } from '../types'
 import { replayCar, isColdCell, type SimCar, type SimCarsFile } from '../lib/simulatedCars'
 
 interface Props {
   eventId: string
+  products?: EventProduct[]
+}
+
+// 成员英文→中文名
+const MEMBER_CN: Record<string, string> = {
+  RENJUN: '仁俊', JENO: '诺诺', HAECHAN: '楷灿', JAEMIN: '渽民',
+  JISUNG: '志晟', MARK: '马克', NINGNING: '宁宁', KARINA: '柳智敏',
 }
 
 interface CellAgg {
@@ -23,7 +32,7 @@ interface CellAgg {
   opened: boolean
 }
 
-export function SimHeatmapPanel({ eventId }: Props) {
+export function SimHeatmapPanel({ eventId, products }: Props) {
   const [cars, setCars] = useState<SimCar[] | null>(null)
 
   useEffect(() => {
@@ -75,21 +84,24 @@ export function SimHeatmapPanel({ eventId }: Props) {
     return 'bg-sageDeep text-white'
   }
 
-  const products = [...new Set(cells.map((c) => c.productTail))]
+  const distinctTails = [...new Set(cells.map((c) => c.productTail))]
 
   return (
     <Card className="p-4 sm:p-5">
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2">
         <h2 className="font-serif text-base font-semibold text-bark">认领热力图</h2>
         <span className="inline-flex items-center rounded-full border border-sage/25 bg-sageSoft px-2 py-0.5 text-[10px] font-bold text-sageDeep">模拟演示数据</span>
+        <details className="relative">
+          <summary className="cursor-pointer text-[11px] text-muted">ⓘ</summary>
+          <p className="absolute left-0 top-4 z-10 w-56 rounded-lg border border-linen bg-white p-2 text-[10px] leading-4 text-muted shadow">按商品×成员格子展示近 24h 净新增有效认领（撤销计回）；并列余位；冷门=连续开放≥24h 无有效认领且仍有余位。观察时点固定为数据内 now 字段。</p>
+        </details>
       </div>
-      <p className="mb-3 text-[11px] leading-5 text-muted">按商品×成员格子展示近 24h 净新增有效认领（撤销计回）；并列余位；冷门=连续开放≥24h 无有效认领且仍有余位。观察时点固定为数据内 now 字段。</p>
 
       <div className="overflow-auto">
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              <th className="p-1 text-left font-bold text-muted">商品尾号</th>
+              <th className="p-1 text-left font-bold text-muted">商品</th>
               <th className="p-1 text-left font-bold text-muted">成员</th>
               <th className="p-1 text-center font-bold text-muted">近24h净认领</th>
               <th className="p-1 text-center font-bold text-muted">余位</th>
@@ -99,8 +111,8 @@ export function SimHeatmapPanel({ eventId }: Props) {
           <tbody>
             {cells.map((c) => (
               <tr key={`${c.productTail}::${c.member}`} className="border-t border-dim/20">
-                <td className="p-1 font-semibold text-ink">{c.productTail}</td>
-                <td className="p-1 text-muted">{c.member}</td>
+                <td className="p-1 font-semibold text-ink">{products?.find((p) => productKeyTail(p.id) === c.productTail)?.name ?? c.productTail}</td>
+                <td className="p-1 text-muted">{MEMBER_CN[c.member] ?? c.member}</td>
                 <td className="p-1 text-center">
                   <span className={`inline-block min-w-7 rounded px-1.5 py-0.5 font-bold ${heatColor(c.netClaims24h)}`}>
                     {c.netClaims24h}
@@ -119,7 +131,7 @@ export function SimHeatmapPanel({ eventId }: Props) {
         </table>
         {cells.length === 0 && <p className="py-4 text-center text-[11px] text-muted">暂无模拟车数据</p>}
       </div>
-      <p className="mt-2 text-[10px] text-muted">{products.length} 个商品 · {cells.length} 个格子</p>
+      <p className="mt-2 text-[10px] text-muted">{distinctTails.length} 个商品 · {cells.length} 个格子</p>
     </Card>
   )
 }
