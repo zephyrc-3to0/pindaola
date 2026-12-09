@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Avatar, Button, Card, EmptyState, StatusBadge, cn } from '../components/UI'
 import { ProductDetailModal } from '../components/ProductDetailModal'
 import { SimCarsPanel } from '../components/SimCarsPanel'
-import { SimHeatmapPanel } from '../components/SimHeatmapPanel'
 import { PriceAssistantFab } from '../components/PriceAssistantFab'
 import { useAppStore } from '../store'
 import { formatDateTime, formatFullDateTime, money, navigate, eventPath, squarePath } from '../utils'
@@ -186,9 +185,8 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
         </aside>
 
         <div className="space-y-5">
-          {/* D33：车辆列表首屏优先，计算器从右区移除改悬浮抽屉，热力图在车辆后 */}
+          {/* D33 最终版：首屏只给车（车卡列表），热力图与逐车匹配记录移入活动工具球 */}
           <SimCarsPanel eventId={eventId} selfOpenTotal={301} calcLines={calcLines} />
-          <SimHeatmapPanel eventId={eventId} />
 
           <Card className="p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
