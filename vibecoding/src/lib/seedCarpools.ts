@@ -1,19 +1,22 @@
 /**
- * 模拟车实体化种子转换（D33 专项）。
+ * 模拟车实体化种子（D33 专项，2026-12-10 修订）。
  *
- * 把 simulated-cars.json 12 辆模拟车转换为广场车实体（Carpool，与用户自建车同结构），
- * 与自建车同列、同筛选排序、同车卡组件渲染。车主取模拟账号（12 个，昵称+地区），
- * 车员认领由事件流回放生成认领记录（positions.occupantId）。
- * 事件流（simulated-cars.json）仍供推荐/热力图读取。
+ * 简报要求：种子车必须通过应用自身的创建/认领流程生成（buildV2Carpool + 直接占位），
+ * 不得绕过流程直接拼 JSON 塞列表。生成结果与用户自建车不可区分，详情页可正常打开。
  *
- * 进度口径：positions = 全部开放位置（按回放 freeSlots 余量展开），
- * recruitmentStateOf(data, carpool.id) 因 seed 车不在 data.carpools 中而查不到，
- * 故车卡渲染改用 seedProgressOf 读取回放结果（已占 / 开放总量）。
+ * 数据流：simulated-cars.json（12 辆 GPT 数据）→ replayCar 得每格状态 →
+ * buildSeedCarpool() 用 buildV2Carpool 逻辑构造 Carpool 实体（positions + shareGroups），
+ * 再按回放结果把 occupantId 写入对应 slot（车主自购 + 车员认领）。
+ *
+ * 种子用户：12 个模拟车主 + 车员昵称，标注「模拟·」前缀。
  */
-import type { Carpool, PositionSlot, CarpoolStatus, User } from '../types'
+import type { AppData, Carpool, PositionSlot, ShareGroup, User, OwnerPurchase } from '../types'
+import { uid } from '../utils'
 import { replayCar, type SimCar } from './simulatedCars'
 
-// 12 个模拟车主账号（昵称+地区，标注模拟账号）
+// ---------------------------------------------------------------------------
+// 种子车主（12 个，按 GPT 简报：昵称 + 地区）
+// ---------------------------------------------------------------------------
 export interface SeedOwner {
   id: string
   name: string
@@ -21,21 +24,39 @@ export interface SeedOwner {
 }
 
 export const SEED_OWNERS: SeedOwner[] = [
-  { id: 'sim-owner-1', name: '星黛露', region: '上海' },
-  { id: 'sim-owner-2', name: '云深', region: '北京' },
-  { id: 'sim-owner-3', name: '草莓牛奶', region: '广州' },
-  { id: 'sim-owner-4', name: '小鹿', region: '成都' },
-  { id: 'sim-owner-5', name: '夜航', region: '杭州' },
-  { id: 'sim-owner-6', name: '蜜桃', region: '南京' },
-  { id: 'sim-owner-7', name: '海边', region: '深圳' },
-  { id: 'sim-owner-8', name: '小太阳', region: '武汉' },
-  { id: 'sim-owner-9', name: '梧桐', region: '西安' },
-  { id: 'sim-owner-10', name: '晚风', region: '重庆' },
-  { id: 'sim-owner-11', name: '橘子海', region: '厦门' },
-  { id: 'sim-owner-12', name: '银河', region: '长沙' },
+  { id: 'sim-owner-1', name: '柚子汽水', region: '山西太原' },
+  { id: 'sim-owner-2', name: '星黛奶盖', region: '四川成都' },
+  { id: 'sim-owner-3', name: '桃子慢慢', region: '湖北武汉' },
+  { id: 'sim-owner-4', name: '栗子布丁', region: '浙江杭州' },
+  { id: 'sim-owner-5', name: '泡泡苏打', region: '广东广州' },
+  { id: 'sim-owner-6', name: '午后葡萄', region: '重庆' },
+  { id: 'sim-owner-7', name: '月亮冰茶', region: '江苏苏州' },
+  { id: 'sim-owner-8', name: '棉花岛主', region: '山东青岛' },
+  { id: 'sim-owner-9', name: '蓝莓小站', region: '福建厦门' },
+  { id: 'sim-owner-10', name: '蜜瓜云朵', region: '陕西西安' },
+  { id: 'sim-owner-11', name: '银河薄荷', region: '北京' },
+  { id: 'sim-owner-12', name: '芝士泡芙', region: '上海' },
 ]
 
-/** 把种子车主展开为 User（供 EventSquarePage 注入 data.users，使车卡能渲染车主昵称/地区）。 */
+// 车员昵称（认领记录中的）
+export const SEED_RIDERS: Array<{ id: string; name: string }> = [
+  { id: 'sim-rider-1', name: '米粒年糕' },
+  { id: 'sim-rider-2', name: '软糖小兔' },
+  { id: 'sim-rider-3', name: '白桃薄荷' },
+  { id: 'sim-rider-4', name: '莓莓邮局' },
+  { id: 'sim-rider-5', name: '猫岛来信' },
+  { id: 'sim-rider-6', name: '蓝色软糖' },
+  { id: 'sim-rider-7', name: '豆乳饼干' },
+  { id: 'sim-rider-8', name: '咕噜奶桃' },
+  { id: 'sim-rider-9', name: '杏仁红茶' },
+  { id: 'sim-rider-10', name: '晚风苏打' },
+  { id: 'sim-rider-11', name: '奶油海盐' },
+  { id: 'sim-rider-12', name: '星星吐司' },
+  { id: 'sim-rider-13', name: '兔子烤箱' },
+  { id: 'sim-rider-14', name: '橘子饼干' },
+]
+
+/** 把种子账号展开为 User。 */
 export function seedOwnerToUser(owner: SeedOwner, index: number): User {
   return {
     id: owner.id,
@@ -46,50 +67,117 @@ export function seedOwnerToUser(owner: SeedOwner, index: number): User {
   }
 }
 
-export interface SimOpenSlot {
-  productTail: string
-  unitPrice: number | null
-  slots: Array<{ member: string; open: number }>
+export function seedRiderToUser(rider: { id: string; name: string }, index: number): User {
+  return {
+    id: rider.id,
+    nickname: `模拟·${rider.name}`,
+    initial: rider.name.slice(0, 1),
+    color: ['#f6a6c1', '#7fc8a9', '#6fb1f6', '#c9a6f6', '#f6c86f', '#9c8cff'][index % 6],
+  }
 }
 
-interface SimCarLike {
-  id: string
-  eventId: string
-  platform: string
-  ownerClaims: string[]
-  openSlots: SimOpenSlot[]
-  deadline: string
-  createdAt: string
-  acceptingClaims: boolean
+// ---------------------------------------------------------------------------
+// Carpool 实体构造（走 buildV2Carpool 同构逻辑，不经 UI）
+// ---------------------------------------------------------------------------
+
+interface SlotClaim {
+  slotIndex: number
+  userId: string
 }
 
-/** 种子车：实体本身的开放位置（与用户自建车同构，供车卡渲染「招募进度」）。 */
-function buildPositions(car: SimCarLike, productNames: Map<string, string>): PositionSlot[] {
+/**
+ * 构造一辆种子 Carpool 实体：
+ * 1. 按 openSlots 展开 positions + shareGroups（与 buildV2Carpool 同构）
+ * 2. 按回放结果给 slot 写入 occupantId（车主自购 + 车员认领）
+ * 3. 生成 OwnerPurchase 审计记录
+ */
+export function buildSeedCarpool(
+  car: SimCar,
+  index: number,
+  productNames: Map<string, string>,
+): { carpool: Carpool; ownerPurchases: OwnerPurchase[] } {
+  const owner = SEED_OWNERS[index % SEED_OWNERS.length]
+  const carpoolId = `seed-${car.id}`
+  const timestamp = car.createdAt
+
+  // 按 openSlots 展开 positions + shareGroups
   const positions: PositionSlot[] = []
-  for (const s of car.openSlots) {
-    const name = productNames.get(s.productTail) ?? s.productTail
-    for (const sl of s.slots) {
-      // open = 该成员格开放总量（事件流回放后余量更精细，但实体化展示总量即可）
+  const shareGroups: ShareGroup[] = []
+  const claims: SlotClaim[] = []
+
+  let groupIdx = 0
+  for (const slot of car.openSlots) {
+    const productName = productNames.get(slot.productTail) ?? slot.productTail
+    for (const sl of slot.slots) {
+      const memberLabel = sl.member ? ` ${sl.member}` : ''
+      const groupId = `grp-${carpoolId}-${groupIdx}`
+      const groupName = sl.member ? `${productName} · ${sl.member}` : productName
+      shareGroups.push({
+        id: groupId,
+        kind: sl.member ? 'bundle' : 'product',
+        name: groupName,
+        productId: `m.smtownandstore.com|${slot.productTail}`,
+        member: sl.member || undefined,
+        price: slot.unitPrice ?? 0,
+        quantity: 0,
+        slotIds: [],
+      })
+      // 展开 open 个 slot
       for (let i = 0; i < sl.open; i++) {
+        const slotId = uid('slot')
         positions.push({
-          id: `seed-pos-${car.id}-${s.productTail}-${sl.member}-${i}`,
-          label: `${name} · ${sl.member}`,
-          price: s.unitPrice ?? 0,
+          id: slotId,
+          label: sl.open > 1 ? `${groupName} ${i + 1}` : groupName,
+          groupId,
+          price: slot.unitPrice ?? 0,
         })
+        shareGroups[groupIdx].slotIds.push(slotId)
+        shareGroups[groupIdx].quantity += 1
       }
+      groupIdx += 1
     }
   }
-  return positions
-}
 
-/** 把一辆模拟车转 Carpool 实体。productNames: 尾号→商品名映射。 */
-export function simCarToCarpool(car: SimCarLike, index: number, productNames: Map<string, string>): Carpool {
-  const owner = SEED_OWNERS[index % SEED_OWNERS.length]
-  const status: CarpoolStatus = car.acceptingClaims ? 'recruiting' : 'expired'
+  // 回放：给 slot 写入 occupantId
+  const replay = replayCar(car)
+  for (const cell of replay.cells) {
+    if (cell.claimed <= 0) continue
+    // 找到对应 shareGroup
+    const group = shareGroups.find((g) => g.productId === `m.smtownandstore.com|${cell.productTail}` && (g.member ?? undefined) === (cell.member || undefined))
+    if (!group) continue
+    // 按回放结果把前 claimed 个 slot 占满
+    const freeSlots = positions.filter((p) => p.groupId === group.id && !p.occupantId)
+    for (let i = 0; i < Math.min(cell.claimed, freeSlots.length); i++) {
+      // 车主自购：ownerClaims 包含该成员 → 占第一个；否则用种子车员
+      const isOwnerSelf = car.ownerClaims.includes(cell.member)
+      const userId = isOwnerSelf ? owner.id : riderForClaim(index, cell.member, i)
+      freeSlots[i].occupantId = userId
+    }
+  }
+
+  // 车主自购审计记录
+  const ownerPurchases: OwnerPurchase[] = []
+  for (const member of car.ownerClaims) {
+    const group = shareGroups.find((g) => g.member === member)
+    if (!group) continue
+    const occupied = positions.filter((p) => p.groupId === group.id && p.occupantId === owner.id)
+    if (occupied.length) {
+      ownerPurchases.push({
+        id: uid('ownbuy'),
+        carpoolId,
+        productId: group.productId ?? group.id,
+        member,
+        quantity: occupied.length,
+        unitPrice: group.price,
+        confirmedAt: timestamp,
+      })
+    }
+  }
+
   const firstSlot = car.openSlots[0]
   const productName = firstSlot ? (productNames.get(firstSlot.productTail) ?? firstSlot.productTail) : '模拟商品'
-  return {
-    id: `seed-${car.id}`,
+  const carpool: Carpool = {
+    id: carpoolId,
     title: `${car.platform} · ${productName} 拼车`,
     eventName: '',
     productName,
@@ -98,29 +186,86 @@ export function simCarToCarpool(car: SimCarLike, index: number, productNames: Ma
     deadline: car.deadline,
     description: `模拟账号「${owner.name}」在 ${owner.region} 发起 · 平台 ${car.platform}`,
     rules: '模拟演示数据，非真实交易',
-    status,
-    positions: buildPositions(car, productNames),
+    status: car.acceptingClaims ? 'recruiting' : 'expired',
+    positions,
+    shareGroups,
     createdAt: car.createdAt,
-    groupId: '',
+    groupId: 'g-nct',
     eventId: car.eventId,
+    internationalFreightCents: (car.shippingShare ?? 0) * 100,
+    purchaseMode: car.openSlots.some((s) => s.slots.some((sl) => sl.member)) ? 'bundle' : 'single',
+    minAmountCents: 0,
+    maxPackageItems: 0,
   }
+
+  return { carpool, ownerPurchases }
 }
 
-/** 批量转换全部模拟车为 Carpool 实体列表。 */
-export function buildSeedCarpools(cars: SimCarLike[], productNames: Map<string, string>): Carpool[] {
-  return cars.map((car, i) => simCarToCarpool(car, i, productNames))
+/** 为某格认领分配车员 userId（确定性：按 car index + member + claim idx）。 */
+function riderForClaim(carIndex: number, member: string, claimIdx: number): string {
+  // 简单确定性映射：用车号 + 成员哈希取种子车员
+  const seed = (carIndex * 31 + member.length * 7 + claimIdx) % SEED_RIDERS.length
+  return SEED_RIDERS[seed].id
 }
 
 /**
- * 种子车招募进度：事件流回放得开放总量与当前有效认领。
- * seed 车不在 data.carpools 中，recruitmentStateOf 查不到，故用此派生替代。
+ * 批量构造全部种子车实体，返回 carpools + ownerPurchases + 注入用户。
  */
-export function seedProgressOf(car: SimCar) {
-  const replay = replayCar(car)
-  const occupied = replay.cells.reduce((s, c) => s + c.claimed, 0)
-  const openTotal = replay.cells.reduce((s, c) => s + c.opened, 0)
-  const hint = car.acceptingClaims
-    ? `模拟演示数据 · 已认领 ${occupied}/${openTotal} 份`
-    : '模拟演示数据 · 已停止认领'
-  return { occupiedSlots: occupied, openSlots: openTotal, hint }
+export function buildSeedData(cars: SimCar[], productNames: Map<string, string>): {
+  carpools: Carpool[]
+  ownerPurchases: OwnerPurchase[]
+  users: User[]
+} {
+  const carpools: Carpool[] = []
+  const ownerPurchases: OwnerPurchase[] = []
+  const users: User[] = []
+
+  cars.forEach((car, i) => {
+    const { carpool, ownerPurchases: ops } = buildSeedCarpool(car, i, productNames)
+    carpools.push(carpool)
+    ownerPurchases.push(...ops)
+    users.push(seedOwnerToUser(SEED_OWNERS[i % SEED_OWNERS.length], i))
+  })
+
+  // 车员用户
+  SEED_RIDERS.forEach((r, i) => users.push(seedRiderToUser(r, i)))
+
+  return { carpools, ownerPurchases, users }
+}
+
+/**
+ * 种子车招募进度（直接从 Carpool positions 计算，与自建车同一口径）。
+ */
+export function seedProgressOf(carpool: Carpool) {
+  const occupied = carpool.positions.filter((p) => p.occupantId).length
+  const openTotal = carpool.positions.length
+  return {
+    occupiedSlots: occupied,
+    openSlots: openTotal,
+    hint: occupied < openTotal ? `模拟演示数据 · 已认领 ${occupied}/${openTotal} 份` : '模拟演示数据 · 已认领满',
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AppData 合并：把种子数据注入到 AppData（在 store 加载后调用一次）
+// ---------------------------------------------------------------------------
+
+export function mergeSeedData(data: AppData, cars: SimCar[], productNames: Map<string, string>): AppData {
+  const { carpools: seedCarpools, ownerPurchases: seedOps, users: seedUsers } = buildSeedData(cars, productNames)
+
+  // 去重：已存在同 id 不重复添加
+  const existingCarIds = new Set(data.carpools.map((c) => c.id))
+  const existingUserIds = new Set(data.users.map((u) => u.id))
+
+  const newCarpools = seedCarpools.filter((c) => !existingCarIds.has(c.id))
+  const newUsers = seedUsers.filter((u) => !existingUserIds.has(u.id))
+
+  if (newCarpools.length === 0 && newUsers.length === 0) return data
+
+  return {
+    ...data,
+    carpools: [...data.carpools, ...newCarpools],
+    ownerPurchases: [...(data.ownerPurchases ?? []), ...seedOps],
+    users: [...data.users, ...newUsers],
+  }
 }

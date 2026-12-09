@@ -66,6 +66,8 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
           setNlPreference(frontend.preference ?? null)
           setNlNote(`${frontend.note} · 来源：本地规则解析${frontend.preference ? ` · 偏好：${frontend.preference}` : ''}`)
         } else {
+          // 失败：清旧清单与旧结果，避免旧数据残留误导
+          setLines([])
           setNlError('没识别到商品，请核对或手动添加')
         }
       }
@@ -219,10 +221,10 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
             <p className="text-[11px] text-red-600">{nlError}</p>
             <button
               type="button"
-              className="rounded-full border border-linen bg-white px-2 py-0.5 text-[10px] font-bold text-sageDeep hover:bg-sageSoft"
+              className="rounded-full border border-sageDeep bg-sageSoft px-2 py-0.5 text-[10px] font-bold text-sageDeep hover:bg-sage"
               onClick={() => { setNlText('PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的'); setNlError('') }}
             >
-              载入示例
+              载入示例<span className="ml-1 opacity-60">(示例)</span>
             </button>
           </div>
         )}
