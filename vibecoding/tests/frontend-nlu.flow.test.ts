@@ -67,6 +67,13 @@ console.log('\n前端规则解析 · 主案例回归')
   const cand = detectAmbiguity('我想买玩偶', PRODUCTS)
   check('「玩偶」歧义候选', (cand?.length ?? 0) >= 4)
   check('「40CM 娃娃」精确前缀非歧义', detectAmbiguity('我想买 40CM 娃娃', PRODUCTS) === null)
+
+  // 补项4验收句：英文 INVITATION 单独命中
+  const r2 = parseTextFrontend('PHOTO SET 3个，INVITATION 1个', PRODUCTS)
+  const p2 = r2.lines.find((l) => l.productId.endsWith('29726'))
+  const i2 = r2.lines.find((l) => l.productId.endsWith('29729'))
+  check('验收句 PHOTO SET ×3', p2?.quantity === 3)
+  check('验收句 INVITATION ×1（英文单独别名命中）', i2?.quantity === 1 && r2.lines.length === 2)
 }
 
 if (failures > 0) {

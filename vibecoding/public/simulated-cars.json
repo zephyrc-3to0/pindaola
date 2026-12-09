@@ -449,6 +449,108 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": "sim-car-11",
+      "eventId": "rt_8f1f1510e99b45058c27",
+      "platform": "AIKEN",
+      "ownerClaims": [],
+      "openSlots": [
+        {
+          "productTail": "29726",
+          "unitPrice": 56,
+          "slots": [
+            {
+              "member": "HAECHAN",
+              "open": 3
+            }
+          ]
+        },
+        {
+          "productTail": "29729",
+          "unitPrice": 95,
+          "slots": [
+            {
+              "member": "HAECHAN",
+              "open": 1
+            }
+          ]
+        }
+      ],
+      "sellerPrice": "platform_group",
+      "shippingShare": 44,
+      "topUpStatus": "none",
+      "deadline": "2026-12-13T12:00:00+08:00",
+      "createdAt": "2026-12-08T07:00:00+08:00",
+      "acceptingClaims": true,
+      "now": "2026-12-09T12:00:00+08:00",
+      "events": [
+        {
+          "type": "open",
+          "ts": "2026-12-08T07:00:00+08:00",
+          "productTail": "29726",
+          "member": "HAECHAN",
+          "qty": 3
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-08T07:00:00+08:00",
+          "productTail": "29729",
+          "member": "HAECHAN",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "sim-car-12",
+      "eventId": "rt_8f1f1510e99b45058c27",
+      "platform": "YETI",
+      "ownerClaims": [],
+      "openSlots": [
+        {
+          "productTail": "29726",
+          "unitPrice": 57,
+          "slots": [
+            {
+              "member": "HAECHAN",
+              "open": 3
+            }
+          ]
+        },
+        {
+          "productTail": "29729",
+          "unitPrice": 95,
+          "slots": [
+            {
+              "member": "HAECHAN",
+              "open": 1
+            }
+          ]
+        }
+      ],
+      "sellerPrice": "platform_group",
+      "shippingShare": null,
+      "topUpStatus": "unknown",
+      "deadline": "2026-12-14T12:00:00+08:00",
+      "createdAt": "2026-12-08T06:30:00+08:00",
+      "acceptingClaims": true,
+      "now": "2026-12-09T12:00:00+08:00",
+      "events": [
+        {
+          "type": "open",
+          "ts": "2026-12-08T06:30:00+08:00",
+          "productTail": "29726",
+          "member": "HAECHAN",
+          "qty": 3
+        },
+        {
+          "type": "open",
+          "ts": "2026-12-08T06:30:00+08:00",
+          "productTail": "29729",
+          "member": "HAECHAN",
+          "qty": 1
+        }
+      ]
     }
   ]
 }

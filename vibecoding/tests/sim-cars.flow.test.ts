@@ -71,6 +71,26 @@ check('车⑥：随机卡净认领 29727=3', (() => {
   return cell?.netClaims24h === 3
 })())
 
+// 补项3：车⑪⑫
+check('车⑪ AIKEN：整单覆盖 + 费用完整 + 费用>车②(低价在前)', (() => {
+  const car = byId('sim-car-11')
+  const rec = recommendForCar(car, replayCar(car), mainReq, null)
+  const rec2 = recommendForCar(byId('sim-car-2'), replayCar(byId('sim-car-2')), mainReq, 266)
+  return rec.coversAll && rec.costComplete && rec.knownTotal === 307 && (rec2.knownTotal ?? 0) < (rec.knownTotal ?? 0)
+})())
+
+check('车⑫ YETI：整单覆盖 + 费用不完整(总价待确认)', (() => {
+  const rec = recommendForCar(byId('sim-car-12'), replayCar(byId('sim-car-12')), mainReq, 266)
+  return rec.coversAll && !rec.costComplete
+})())
+
+// 补项1：清单驱动——PHOTO SET 2个
+check('清单驱动：PHOTO SET×2 按 2 件算', (() => {
+  const car = byId('sim-car-1') // HAECHAN 29726 open=0，2件也应缺
+  const rec = recommendForCar(car, replayCar(car), [{ productTail: '29726', quantity: 2, member: 'HAECHAN' }], 266)
+  return !rec.coversAll && rec.missing.some((m) => m.productTail === '29726')
+})())
+
 if (failures > 0) {
   console.error(`\n${failures}/${checks} 项检查失败`)
   process.exit(1)
