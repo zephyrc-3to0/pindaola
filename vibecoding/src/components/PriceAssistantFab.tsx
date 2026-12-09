@@ -11,7 +11,7 @@ import { PurchaseCalculatorPanel } from './PurchaseCalculatorPanel'
 import { SimHeatmapPanel } from './SimHeatmapPanel'
 import { RecommendList } from './RecommendList'
 import type { EventProduct } from '../types'
-import type { CalculatorLine } from '../lib/purchaseCalculator'
+import { type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 
 type Tool = 'calc' | 'heat'
 
@@ -20,13 +20,23 @@ interface Props {
   products: EventProduct[]
   onLinesChange?: (lines: CalculatorLine[]) => void
   calcLines: CalculatorLine[]
+  /** 计算器逐平台结果（驱动推荐卡「自开金额复用」） */
+  onCalculationsChange?: (calcs: PlatformCalculation[]) => void
   /** 定位到主区车卡（carId） */
   onLocate?: (carId: string) => void
 }
 
-export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines, onLocate }: Props) {
+export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines, onCalculationsChange, onLocate }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [tool, setTool] = useState<Tool | null>(null)
+
+  // 计算器逐平台结果（推荐卡「自开金额复用」同口径）
+  const [calculations, setCalculations] = useState<PlatformCalculation[]>([])
+
+  const handleCalculationsChange = (calcs: PlatformCalculation[]) => {
+    setCalculations(calcs)
+    onCalculationsChange?.(calcs)
+  }
 
   // 按活动记忆上次打开的工具（收起重开恢复）
   useEffect(() => {
@@ -100,12 +110,12 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines,
           <div className="space-y-4 p-4">
             {tool === 'calc' && (
               <>
-                <RecommendList eventId={eventId} calcLines={calcLines} products={products} onLocate={onLocate} />
+                <RecommendList eventId={eventId} calcLines={calcLines} products={products} onLocate={onLocate} calculations={calculations} />
                 <details className="rounded-lg border border-linen bg-white">
                   <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
                   <div className="space-y-4 p-3">
                     <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；草稿按活动自动保存。</p>
-                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} />
+                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} onCalculationsChange={handleCalculationsChange} />
                   </div>
                 </details>
               </>

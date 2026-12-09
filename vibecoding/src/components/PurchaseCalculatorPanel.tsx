@@ -7,13 +7,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button, Card } from '../components/UI'
 import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
-import { calculateRecommendations, summarizeConclusion, sameProductKey, type CalculatorLine } from '../lib/purchaseCalculator'
+import { calculateRecommendations, summarizeConclusion, sameProductKey, type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 import { parseNaturalLanguage, explainCalculations, type ExperienceRef } from '../lib/nluApi'
 import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
 import { money } from '../utils'
 
-export function PurchaseCalculatorPanel({ eventId, products, onLinesChange }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void }) {
+export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCalculationsChange }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void; onCalculationsChange?: (calcs: PlatformCalculation[]) => void }) {
   const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +66,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange }: { 
           setNlPreference(frontend.preference ?? null)
           setNlNote(`${frontend.note} · 来源：本地规则解析${frontend.preference ? ` · 偏好：${frontend.preference}` : ''}`)
         } else {
-          setNlError(`后端解析失败（${backendErr instanceof Error ? backendErr.message : String(backendErr)}），本地规则也未识别到商品，请改用手动清单`)
+          setNlError('没识别到商品，请核对或手动添加')
         }
       }
     } finally {
@@ -127,6 +127,8 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange }: { 
     () => (lines.length > 0 && platforms.length > 0 ? calculateRecommendations(lines, platforms, productNameOf, krwOf, isRandomProduct) : []),
     [lines, platforms],
   )
+  // 上报计算器结果给父级（驱动推荐卡「自开金额复用」同口径）
+  useEffect(() => { onCalculationsChange?.(calculations) }, [calculations, onCalculationsChange])
   const summary = useMemo(() => (calculations.length > 0 ? summarizeConclusion(calculations) : ''), [calculations])
   const contextTags = useMemo(() => deriveContextTags(calculations), [calculations])
 
@@ -212,7 +214,18 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange }: { 
           </Button>
         </div>
         {nlNote && <p className="mt-2 text-[11px] text-muted">{nlNote}</p>}
-        {nlError && <p className="mt-2 text-[11px] text-red-600">{nlError}</p>}
+        {nlError && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-[11px] text-red-600">{nlError}</p>
+            <button
+              type="button"
+              className="rounded-full border border-linen bg-white px-2 py-0.5 text-[10px] font-bold text-sageDeep hover:bg-sageSoft"
+              onClick={() => { setNlText('PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的'); setNlError('') }}
+            >
+              载入示例
+            </button>
+          </div>
+        )}
       </div>
 
       {loading && <p className="mt-4 text-xs text-muted">正在加载平台报价快照…</p>}

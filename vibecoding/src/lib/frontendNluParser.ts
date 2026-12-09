@@ -28,7 +28,7 @@ const CN_NUM: Record<string, number> = {
   六: 6, 七: 7, 八: 8, 九: 9, 十: 10,
 }
 
-const MEMBERS = ['RENJUN', '仁俊', 'JENO', '诺诺', 'HAECHAN', '楷灿', 'JAEMIN', '渽民',
+const MEMBERS = ['RENJUN', '仁俊', 'JENO', '诺诺', '帝努', 'HAECHAN', '楷灿', 'JAEMIN', '渽民',
   'CHENLE', '辰乐', 'JISUNG', '志晟', 'MARK', '李马克', 'DOYOUNG', '道英', 'JAEHYUN', '在玹',
   'YUTA', '悠太', 'TAEIL', '泰一', 'JOHNNY', '徐英浩', 'WINWIN', '思成']
 

@@ -4,11 +4,14 @@
  * 最多 3 张：整单组优先（费用完整同口径按总价排；费用不全标「总价待确认」保留整单组），
  * 不足 3 以部分匹配按可满足件数降序补足。覆盖 0 件的车不出现。
  * 卡面人话：「可买 X/Y 件 · 缺 <商品名> · <成员中文> ×N」（禁尾号）。
- * 自开金额按当前清单算；推荐卡「定位到这辆车」滚动到主区车卡。
+ * 自开金额按当前清单算（复用计算器同口径：取可计算平台最低预计合计）；
+ * 推荐卡「定位到这辆车」滚动到主区种子车卡（锚点 seed-{carId}）。
+ * 即时显示：cars 尚未加载时不阻塞，cars 为空时给空态；cars 加载完成后立即显示。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { productKeyTail, type CalculatorLine } from '../lib/purchaseCalculator'
+import { productKeyTail, type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 import type { EventProduct } from '../types'
+import { memberCn } from '../lib/memberNames'
 import {
   replayCar, recommendForCar,
   type SimCar, type SimCarsFile, type Recommendation, type RequirementLine,
@@ -19,21 +22,17 @@ const MAIN_REQ: RequirementLine[] = [
   { productTail: '29729', quantity: 1, member: 'HAECHAN' },
 ]
 
-// 成员英文→中文名
-const MEMBER_CN: Record<string, string> = {
-  RENJUN: '仁俊', JENO: '诺诺', HAECHAN: '楷灿', JAEMIN: '渽民',
-  JISUNG: '志晟', MARK: '马克', NINGNING: '宁宁', KARINA: '柳智敏',
-}
-
 interface Props {
   eventId: string
   calcLines: CalculatorLine[]
   products: EventProduct[]
-  /** 主区车卡滚动定位回调（传入 carId） */
+  /** 计算器逐平台结果（自开金额同口径复用） */
+  calculations?: PlatformCalculation[]
+  /** 主区车卡滚动定位回调（传入原始 carId） */
   onLocate?: (carId: string) => void
 }
 
-export function RecommendList({ eventId, calcLines, products, onLocate }: Props) {
+export function RecommendList({ eventId, calcLines, products, calculations = [], onLocate }: Props) {
   const [cars, setCars] = useState<SimCar[] | null>(null)
 
   useEffect(() => {
@@ -54,7 +53,6 @@ export function RecommendList({ eventId, calcLines, products, onLocate }: Props)
 
   // 商品尾号→名称
   const nameOf = (tail: string) => products.find((p) => productKeyTail(p.id) === tail)?.name ?? tail
-  const memberCn = (m?: string) => (m ? MEMBER_CN[m] ?? m : '')
 
   const recs: Recommendation[] = useMemo(() => {
     if (!cars) return []
@@ -70,20 +68,19 @@ export function RecommendList({ eventId, calcLines, products, onLocate }: Props)
     return reqTotalQty - missingQty
   }
 
-  // 自开金额随当前清单：每件 × 商品单价（products.price），不与模拟车混排
+  // 自开金额复用计算器同口径：取可计算平台中预计合计最低者（与 PurchaseCalculatorPanel 同口径）
   const selfOpenTotal = useMemo(() => {
-    if (isSample) return null // 示例不预载价格
-    if (!calcLines || calcLines.length === 0) return null
-    let total = 0
-    for (const l of calcLines) {
-      const p = products.find((x) => productKeyTail(x.id) === productKeyTail(l.productId))
-      if (!p) return null // 有商品找不到价，无法算
-      total += l.quantity * p.price
-    }
-    return total
-  }, [calcLines, isSample, products])
+    if (isSample) return null // 示例清单不预载价格
+    if (!calculations || calculations.length === 0) return null
+    const comparable = calculations.filter((c) => c.purchasable && c.grandTotal !== null)
+    if (comparable.length === 0) return null
+    return Math.min(...comparable.map((c) => c.grandTotal ?? Infinity))
+  }, [calculations, isSample])
 
-  if (!cars) return null
+  // cars 加载中（null）：不阻塞，给轻提示；cars 已加载但为空：给空态
+  if (cars === null) {
+    return <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">正在读取车辆数据…</p>
+  }
 
   // 待确认态：清单有空 member
   const hasPending = req.some((r) => !r.member)
@@ -116,12 +113,12 @@ export function RecommendList({ eventId, calcLines, products, onLocate }: Props)
         {isSample && <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-muted">示例清单</span>}
       </div>
 
-      {/* 自开方案（金额随清单） */}
+      {/* 自开方案（金额复用计算器同口径：取可计算平台最低预计合计） */}
       <div className="rounded-xl border border-dim/40 bg-cream p-3">
         <p className="text-xs font-black text-bark">自开方案</p>
         <p className="mt-1 text-sm font-bold text-ink">
           {selfOpenTotal !== null ? `约 ¥${selfOpenTotal}` : '待计算器计算'}
-          <span className="ml-2 text-[11px] font-normal text-muted">整单可开 · 不与模拟车混排</span>
+          <span className="ml-2 text-[11px] font-normal text-muted">整单可开 · 不与车混排</span>
         </p>
       </div>
 
