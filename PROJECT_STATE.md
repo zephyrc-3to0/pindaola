@@ -6,6 +6,23 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-12 收尾·D33 收口轮）
+
+- **简报**：`D33收口包-2026-12-12.md`。一轮做完两个简报，分开 commit。
+- **分支**：`debug-create-page`（已 push `963d26d`）。
+- **提交1**：`6b5f122` — `fix(D33): supplement12 - preference phrase binds existing row, multi-row pool sequential cap`
+  - [frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)：新增 `hasExplicitQuantity(chunk)` + `PREFERENCE_PHRASE_RE`；通用 alias 命中分支里，若 chunk 有成员、无明确数量、含偏好词（「要/请/希望/偏好/给/来/最好/尽量/优先」），则绑定同 productId 已有行的 member、不 push 新行。
+  - Smoke：`PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的` → 两行（PHOTO×3+HAECHAN / INV×1 不限）；`楷灿 PHOTO×1 + PHOTO×1` 仍两行独立（不回退补项十一）。
+- **提交2**：`963d26d` — `fix(deploy): apiBase empty-string falls back to tunnel default`
+  - [apiBase.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/apiBase.ts)：`injectedBase` 为空串也回退 `DEFAULT_API_BASE`（不再 `??` nullish）。
+  - **构建产物证据**：`VITE_API_BASE=''` 跑 `npm run build`，产物 `dist/assets/index-BJDovvqu.js` grep `trycloudflare` 命中——空串回退生效。
+- **入口复用证据**（简报第6项）：
+  - 底层实体构造唯一入口：[shareOps.ts:209 buildV2Carpool](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/shareOps.ts#L209)
+  - 用户自建车调用链：[CreatePage.tsx:769](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/CreatePage.tsx#L769) `createCarpool(buildInput())` → [store.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/store.tsx) 内部调 `buildV2Carpool`
+  - 种子车调用链：[seedCarpools.ts:97 buildSeedCarpool](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts#L97) 同构复用 `buildV2Carpool`（顶部注释明确声明）；riderClaims 在 [seedCarpools.ts:163-172](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts#L163-L172) 复用 shareOps 的 position 占位机制（ownerSelfQty 优先，再按 riderClaims 占车员位）。
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **待 Muse 线上复测**（收口包 1-5 项）：偏好句两行、三行封顶 3/7、构建产物 API_BASE=隧道、按活动草稿持久化、所有补项 1-11 不回退。
+
 ## 当前状态（2026-12-12 收尾·前端接口切隧道）
 
 - **简报**：`Trae简报-前端接口切隧道地址-2026-12-12.md`。
