@@ -27,6 +27,10 @@ export interface SimCar {
   id: string
   eventId: string
   platform: string
+  /** GPT 数据的拼车标题（如「YETI 楷灿照片套 3＋邀请函 1，四件整接」） */
+  title: string
+  /** 说明规则全文（含未凑齐处理、定金、截团后流程等） */
+  rulesText: string
   ownerClaims: string[]
   openSlots: SimOpenSlot[]
   /** 车主售价口径：platform_group = 平台团购价模拟参数；或具体覆盖调价 */

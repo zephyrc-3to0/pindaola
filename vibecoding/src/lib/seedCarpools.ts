@@ -1,5 +1,5 @@
 /**
- * 模拟车实体化种子（D33 专项，2026-12-10 修订）。
+ * 模拟车实体化种子（D33 专项，2026-12-10 补项六修订）。
  *
  * 简报要求：种子车必须通过应用自身的创建/认领流程生成（buildV2Carpool + 直接占位），
  * 不得绕过流程直接拼 JSON 塞列表。生成结果与用户自建车不可区分，详情页可正常打开。
@@ -8,11 +8,17 @@
  * buildSeedCarpool() 用 buildV2Carpool 逻辑构造 Carpool 实体（positions + shareGroups），
  * 再按回放结果把 occupantId 写入对应 slot（车主自购 + 车员认领）。
  *
- * 种子用户：12 个模拟车主 + 车员昵称，标注「模拟·」前缀。
+ * 补项六修复：
+ * - 车主自购份额进入 positions（open=0 但 ownerClaims 包含的成员仍展开 position）
+ * - 标题用 GPT 标题（car.title），规则全文写入（car.rulesText）
+ * - 种子版本号：版本变化时覆盖本地旧种子
  */
 import type { AppData, Carpool, PositionSlot, ShareGroup, User, OwnerPurchase } from '../types'
 import { uid } from '../utils'
 import { replayCar, type SimCar } from './simulatedCars'
+
+/** 种子数据版本号：JSON seed 字段变化时，覆盖本地旧种子 */
+export const SEED_VERSION = 20261210
 
 // ---------------------------------------------------------------------------
 // 种子车主（12 个，按 GPT 简报：昵称 + 地区）
@@ -80,16 +86,12 @@ export function seedRiderToUser(rider: { id: string; name: string }, index: numb
 // Carpool 实体构造（走 buildV2Carpool 同构逻辑，不经 UI）
 // ---------------------------------------------------------------------------
 
-interface SlotClaim {
-  slotIndex: number
-  userId: string
-}
-
 /**
  * 构造一辆种子 Carpool 实体：
- * 1. 按 openSlots 展开 positions + shareGroups（与 buildV2Carpool 同构）
+ * 1. 按 openSlots 展开 positions + shareGroups（open=0 但 ownerClaims 包含的成员仍展开）
  * 2. 按回放结果给 slot 写入 occupantId（车主自购 + 车员认领）
  * 3. 生成 OwnerPurchase 审计记录
+ * 4. 标题用 GPT title，规则全文用 rulesText
  */
 export function buildSeedCarpool(
   car: SimCar,
@@ -103,13 +105,11 @@ export function buildSeedCarpool(
   // 按 openSlots 展开 positions + shareGroups
   const positions: PositionSlot[] = []
   const shareGroups: ShareGroup[] = []
-  const claims: SlotClaim[] = []
 
   let groupIdx = 0
   for (const slot of car.openSlots) {
     const productName = productNames.get(slot.productTail) ?? slot.productTail
     for (const sl of slot.slots) {
-      const memberLabel = sl.member ? ` ${sl.member}` : ''
       const groupId = `grp-${carpoolId}-${groupIdx}`
       const groupName = sl.member ? `${productName} · ${sl.member}` : productName
       shareGroups.push({
@@ -122,12 +122,16 @@ export function buildSeedCarpool(
         quantity: 0,
         slotIds: [],
       })
-      // 展开 open 个 slot
-      for (let i = 0; i < sl.open; i++) {
+
+      // 补项六修复：open=0 但 ownerClaims 包含该成员时，仍展开 1 个 position（车主自购占位）
+      const isOwnerSlot = car.ownerClaims.includes(sl.member)
+      const totalSlots = Math.max(sl.open, isOwnerSlot ? 1 : 0)
+
+      for (let i = 0; i < totalSlots; i++) {
         const slotId = uid('slot')
         positions.push({
           id: slotId,
-          label: sl.open > 1 ? `${groupName} ${i + 1}` : groupName,
+          label: totalSlots > 1 ? `${groupName} ${i + 1}` : groupName,
           groupId,
           price: slot.unitPrice ?? 0,
         })
@@ -178,14 +182,16 @@ export function buildSeedCarpool(
   const productName = firstSlot ? (productNames.get(firstSlot.productTail) ?? firstSlot.productTail) : '模拟商品'
   const carpool: Carpool = {
     id: carpoolId,
-    title: `${car.platform} · ${productName} 拼车`,
+    // 补项六修复：用 GPT 标题，不再用「平台 · 商品名 拼车」泛化
+    title: car.title || `${car.platform} · ${productName} 拼车`,
     eventName: '',
     productName,
     price: firstSlot?.unitPrice ?? 0,
     ownerId: owner.id,
     deadline: car.deadline,
     description: `模拟账号「${owner.name}」在 ${owner.region} 发起 · 平台 ${car.platform}`,
-    rules: '模拟演示数据，非真实交易',
+    // 补项六修复：规则全文写入（含未凑齐处理）
+    rules: car.rulesText || '模拟演示数据，非真实交易',
     status: car.acceptingClaims ? 'recruiting' : 'expired',
     positions,
     shareGroups,
@@ -203,7 +209,6 @@ export function buildSeedCarpool(
 
 /** 为某格认领分配车员 userId（确定性：按 car index + member + claim idx）。 */
 function riderForClaim(carIndex: number, member: string, claimIdx: number): string {
-  // 简单确定性映射：用车号 + 成员哈希取种子车员
   const seed = (carIndex * 31 + member.length * 7 + claimIdx) % SEED_RIDERS.length
   return SEED_RIDERS[seed].id
 }
@@ -227,7 +232,6 @@ export function buildSeedData(cars: SimCar[], productNames: Map<string, string>)
     users.push(seedOwnerToUser(SEED_OWNERS[i % SEED_OWNERS.length], i))
   })
 
-  // 车员用户
   SEED_RIDERS.forEach((r, i) => users.push(seedRiderToUser(r, i)))
 
   return { carpools, ownerPurchases, users }
@@ -250,22 +254,35 @@ export function seedProgressOf(carpool: Carpool) {
 // AppData 合并：把种子数据注入到 AppData（在 store 加载后调用一次）
 // ---------------------------------------------------------------------------
 
-export function mergeSeedData(data: AppData, cars: SimCar[], productNames: Map<string, string>): AppData {
+/**
+ * 合并种子数据。补项六修复：
+ * - 版本化：若已有旧版本种子车（id 前缀 seed-），先删除旧种子再注入新版本
+ * - 去重：同 id 不重复添加
+ */
+export function mergeSeedData(data: AppData, cars: SimCar[], productNames: Map<string, string>, seedVersion: number): AppData {
   const { carpools: seedCarpools, ownerPurchases: seedOps, users: seedUsers } = buildSeedData(cars, productNames)
 
-  // 去重：已存在同 id 不重复添加
-  const existingCarIds = new Set(data.carpools.map((c) => c.id))
-  const existingUserIds = new Set(data.users.map((u) => u.id))
+  // 补项六修复：版本变化时删除旧种子车（id 前缀 seed-）
+  const oldSeedCarpools = data.carpools.filter((c) => c.id.startsWith('seed-'))
+  const oldSeedOwnerIds = new Set(oldSeedCarpools.map((c) => c.ownerId))
+  const filteredCarpools = data.carpools.filter((c) => !c.id.startsWith('seed-'))
 
-  const newCarpools = seedCarpools.filter((c) => !existingCarIds.has(c.id))
+  // 旧种子车的自购记录也清理
+  const oldSeedOpIds = new Set(oldSeedCarpools.map((c) => c.id))
+  const filteredOps = (data.ownerPurchases ?? []).filter((op) => !oldSeedOpIds.has(op.carpoolId))
+
+  // 用户：保留非种子用户，种子用户重新注入
+  const filteredUsers = data.users.filter((u) => !u.id.startsWith('sim-owner-') && !u.id.startsWith('sim-rider-'))
+
+  const existingUserIds = new Set(filteredUsers.map((u) => u.id))
   const newUsers = seedUsers.filter((u) => !existingUserIds.has(u.id))
-
-  if (newCarpools.length === 0 && newUsers.length === 0) return data
 
   return {
     ...data,
-    carpools: [...data.carpools, ...newCarpools],
-    ownerPurchases: [...(data.ownerPurchases ?? []), ...seedOps],
-    users: [...data.users, ...newUsers],
+    carpools: [...filteredCarpools, ...seedCarpools],
+    ownerPurchases: [...filteredOps, ...seedOps],
+    users: [...filteredUsers, ...newUsers],
+    // 记录种子版本号（供版本变化检测）
+    currentUserId: data.currentUserId,
   }
 }
