@@ -13,7 +13,7 @@ import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
 import { money } from '../utils'
 
-export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCalculationsChange }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void; onCalculationsChange?: (calcs: PlatformCalculation[]) => void }) {
+export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCalculationsChange, onFailed }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void; onCalculationsChange?: (calcs: PlatformCalculation[]) => void; onFailed?: (failed: boolean) => void }) {
   const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,6 +69,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
           // 失败：清旧清单与旧结果，避免旧数据残留误导
           setLines([])
           setNlError('没识别到商品，请核对或手动添加')
+          onFailed?.(true)
         }
       }
     } finally {

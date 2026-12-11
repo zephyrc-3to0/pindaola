@@ -6,6 +6,7 @@
  * 词典覆盖 WELCOME 28 件全量的常用中文名与官方英文名。
  */
 import type { EventProduct } from '../types'
+import { MEMBER_CN } from './memberNames'
 
 export interface FrontendParsedLine {
   productId: string
@@ -184,8 +185,19 @@ function detectQuantity(chunk: string): number {
   return 1
 }
 
+// 中文/别名 → 英文代码反向映射（补项七：成员名归一，一处做全链路）
+const CN_TO_EN: Record<string, string> = Object.fromEntries(
+  Object.entries(MEMBER_CN).flatMap(([en, cn]) => [[cn, en], [en, en]])
+)
+// 额外别名
+CN_TO_EN['诺诺'] = 'JENO'
+CN_TO_EN['李马克'] = 'MARK'
+
 function detectMember(text: string): string | undefined {
-  for (const m of MEMBERS) if (text.includes(m)) return m
+  for (const m of MEMBERS) if (text.includes(m)) {
+    // 归一到英文代码（如「楷灿」→「HAECHAN」）
+    return CN_TO_EN[m] ?? m
+  }
   return undefined
 }
 

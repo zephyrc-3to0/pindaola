@@ -285,7 +285,8 @@
           "slots": [
             {
               "member": "RANDOM",
-              "open": 8
+              "open": 8,
+              "ownerSelfQty": 2
             }
           ]
         },
@@ -295,7 +296,8 @@
           "slots": [
             {
               "member": "RANDOM",
-              "open": 8
+              "open": 8,
+              "ownerSelfQty": 2
             }
           ]
         }
