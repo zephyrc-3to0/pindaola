@@ -23,6 +23,14 @@ export interface SimCarEvent {
   qty?: number
 }
 
+/** 指定车员认领（补项八：逐笔对齐 GPT 配置，riderId 见 seedCarpools.SEED_RIDERS） */
+export interface SimRiderClaim {
+  productTail: string
+  member: string
+  qty: number
+  riderId: string
+}
+
 export interface SimCar {
   id: string
   eventId: string
@@ -33,6 +41,8 @@ export interface SimCar {
   rulesText: string
   ownerClaims: string[]
   openSlots: SimOpenSlot[]
+  /** 指定车员逐笔认领（补项八：对齐 GPT 配置），缺省时回退回放认领 */
+  riderClaims?: SimRiderClaim[]
   /** 车主售价口径：platform_group = 平台团购价模拟参数；或具体覆盖调价 */
   sellerPrice: string | number
   /** 邮费分摊（模拟参数）或 null（待确认） */
@@ -176,14 +186,29 @@ export function recommendForCar(car: SimCar, replay: ReplayResult, req: Requirem
   const notes: string[] = []
   const missing: Recommendation['missing'] = []
 
-  // 检查每行需求可认领余位
-  for (const r of req) {
-    const cells = replay.cells.filter((c) => c.productTail === r.productTail)
-    const targetCells = r.member ? cells.filter((c) => c.member === r.member) : cells
-    const free = targetCells.reduce((s, c) => s + c.freeSlots, 0)
+  // 补项八修复3：同商品双行（指定成员 + 不限）并存时，余位只消费一次。
+  // 先处理带成员的行（占用该成员位），再处理不限行（只用剩余未指定成员的空位）。
+  const memberReq = req.filter((r) => r.member)
+  const anyMemberReq = req.filter((r) => !r.member)
+  // 记录每个 (productTail, member) 已被带成员行消费的余位
+  const consumedByMember = new Map<string, number>()
+  for (const r of memberReq) {
+    const cells = replay.cells.filter((c) => c.productTail === r.productTail && c.member === r.member)
+    const free = cells.reduce((s, c) => s + c.freeSlots, 0)
+    const used = Math.min(free, r.quantity)
+    consumedByMember.set(`${r.productTail}::${r.member}`, (consumedByMember.get(`${r.productTail}::${r.member}`) ?? 0) + used)
     if (free < r.quantity) {
-      const needMember = r.member ? `（${r.member} 位）` : ''
-      missing.push({ productTail: r.productTail, reason: `余位不足${needMember}：需 ${r.quantity}、可用 ${free}` })
+      missing.push({ productTail: r.productTail, reason: `余位不足（${r.member} 位）：需 ${r.quantity}、可用 ${free}` })
+    }
+  }
+  // 不限行：可用 = 该车该商品全部余位 - 已被带成员行消费的余位
+  for (const r of anyMemberReq) {
+    const allCells = replay.cells.filter((c) => c.productTail === r.productTail)
+    const totalFree = allCells.reduce((s, c) => s + c.freeSlots, 0)
+    const consumed = allCells.reduce((s, c) => s + (consumedByMember.get(`${c.productTail}::${c.member}`) ?? 0), 0)
+    const free = totalFree - consumed
+    if (free < r.quantity) {
+      missing.push({ productTail: r.productTail, reason: `余位不足：需 ${r.quantity}、可用 ${free}` })
     }
   }
   const coversAll = missing.length === 0

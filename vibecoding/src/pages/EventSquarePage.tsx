@@ -332,6 +332,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
         calcLines={calcLines}
         failed={calcFailed}
         highlightedCarIds={highlightedCarIds}
+        onAutoHighlight={(carIds) => setHighlightedCarIds(new Set(carIds))}
         onToggleHighlight={(carId) => {
           // 补项七：切换高亮（最多 3 辆，持续保持，不自动移除）
           const targetId = `seed-${carId}`

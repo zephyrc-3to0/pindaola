@@ -9,7 +9,7 @@ import { fetchPlatformOffers } from '../lib/platformOffersApi'
 import type { EventProduct } from '../types'
 import { calculateRecommendations, summarizeConclusion, sameProductKey, type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 import { parseNaturalLanguage, explainCalculations, type ExperienceRef } from '../lib/nluApi'
-import { parseTextFrontend, detectAmbiguity } from '../lib/frontendNluParser'
+import { parseTextFrontend, detectAmbiguity, normalizeMemberName } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
 import { money } from '../utils'
 
@@ -282,7 +282,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
                         className="h-8 w-20 rounded-lg border border-linen bg-white px-2 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/25"
                         value={line.member ?? ''}
                         onChange={(e) => {
-                          const member = e.target.value.trim()
+                          const member = normalizeMemberName(e.target.value.trim())
                           setLines(lines.map((item) => (item.productId === line.productId ? { ...item, member: member || undefined } : item)))
                         }}
                         type="text"

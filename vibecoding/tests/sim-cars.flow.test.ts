@@ -78,9 +78,9 @@ check('车④：有认领非冷门（CAKE DOLL 楷灿已认领）', (() => {
   return !!cell && !isColdCell(byId('sim-car-4'), cell)
 })())
 
-check('车⑤：随机卡 29727 认领=6（车主自购1+车员5）', (() => {
+check('车⑤：随机卡 29727 认领=7（车主自购2+车员5）', (() => {
   const cell = replayCar(byId('sim-car-5')).cells.find((c) => c.productTail === '29727' && c.member === 'RANDOM')
-  return cell?.claimed === 6
+  return cell?.claimed === 7
 })())
 
 check('车⑪ AIKEN：整单覆盖 + 费用完整 + ¥307（PHOTO ¥56×3 + INVITATION ¥95 + 邮费 ¥44）', (() => {

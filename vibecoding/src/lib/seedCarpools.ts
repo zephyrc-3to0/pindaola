@@ -18,7 +18,7 @@ import { uid } from '../utils'
 import { replayCar, type SimCar } from './simulatedCars'
 
 /** 种子数据版本号：JSON seed 字段变化时，覆盖本地旧种子 */
-export const SEED_VERSION = 20261210
+export const SEED_VERSION = 20261211
 
 // ---------------------------------------------------------------------------
 // 种子车主（12 个，按 GPT 简报：昵称 + 地区）
@@ -143,26 +143,44 @@ export function buildSeedCarpool(
   }
 
   // 回放：给 slot 写入 occupantId
-  // 补项七修复：ownerSelfQty 个位置先占给车主（自购），其余按回放认领分配给车员
+  // 补项八：优先用 car.riderClaims 逐笔指定车员（对齐 GPT 配置）；否则回退回放聚合
   const replay = replayCar(car)
-  for (const cell of replay.cells) {
-    if (cell.claimed <= 0) continue
-    // 找到对应 shareGroup
-    const group = shareGroups.find((g) => g.productId === `m.smtownandstore.com|${cell.productTail}` && (g.member ?? undefined) === (cell.member || undefined))
-    if (!group) continue
-    const groupSlots = positions.filter((p) => p.groupId === group.id)
-    // 确定这格的 ownerSelfQty
-    const slotDef = car.openSlots.find((s) => s.productTail === cell.productTail)?.slots.find((sl) => sl.member === (cell.member || ''))
-    const ownerQty = slotDef?.ownerSelfQty ?? (car.ownerClaims.includes(cell.member) ? 1 : 0)
-    // 前 ownerQty 个占给车主
-    for (let i = 0; i < Math.min(ownerQty, groupSlots.length); i++) {
-      if (!groupSlots[i].occupantId) groupSlots[i].occupantId = owner.id
+  // 先占车主自购位（每个 shareGroup 前 ownerQty 个给车主）
+  for (const slot of car.openSlots) {
+    for (const sl of slot.slots) {
+      const ownerQty = sl.ownerSelfQty ?? (car.ownerClaims.includes(sl.member) ? 1 : 0)
+      if (ownerQty <= 0) continue
+      const group = shareGroups.find((g) => g.productId === `m.smtownandstore.com|${slot.productTail}` && (g.member ?? undefined) === (sl.member || undefined))
+      if (!group) continue
+      const groupSlots = positions.filter((p) => p.groupId === group.id)
+      for (let i = 0; i < Math.min(ownerQty, groupSlots.length); i++) {
+        if (!groupSlots[i].occupantId) groupSlots[i].occupantId = owner.id
+      }
     }
-    // 剩余 claimed - ownerQty 个占给车员
-    const riderClaimed = cell.claimed - ownerQty
-    const freeSlots = groupSlots.filter((p) => !p.occupantId)
-    for (let i = 0; i < Math.max(0, Math.min(riderClaimed, freeSlots.length)); i++) {
-      freeSlots[i].occupantId = riderForClaim(index, cell.member, i)
+  }
+  // 再占指定车员认领
+  const riderClaims = car.riderClaims ?? []
+  for (const rc of riderClaims) {
+    const group = shareGroups.find((g) => g.productId === `m.smtownandstore.com|${rc.productTail}` && (g.member ?? undefined) === (rc.member || undefined))
+    if (!group) continue
+    const freeSlots = positions.filter((p) => p.groupId === group.id && !p.occupantId)
+    for (let i = 0; i < Math.min(rc.qty, freeSlots.length); i++) {
+      freeSlots[i].occupantId = rc.riderId
+    }
+  }
+  // 若没有指定 riderClaims，回退回放聚合分配
+  if (riderClaims.length === 0) {
+    for (const cell of replay.cells) {
+      if (cell.claimed <= 0) continue
+      const group = shareGroups.find((g) => g.productId === `m.smtownandstore.com|${cell.productTail}` && (g.member ?? undefined) === (cell.member || undefined))
+      if (!group) continue
+      const slotDef = car.openSlots.find((s) => s.productTail === cell.productTail)?.slots.find((sl) => sl.member === (cell.member || ''))
+      const ownerQty = slotDef?.ownerSelfQty ?? (car.ownerClaims.includes(cell.member) ? 1 : 0)
+      const riderClaimed = cell.claimed - ownerQty
+      const freeSlots = positions.filter((p) => p.groupId === group.id && !p.occupantId)
+      for (let i = 0; i < Math.max(0, Math.min(riderClaimed, freeSlots.length)); i++) {
+        freeSlots[i].occupantId = riderForClaim(index, cell.member, i)
+      }
     }
   }
 
