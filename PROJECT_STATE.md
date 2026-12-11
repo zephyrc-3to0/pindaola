@@ -6,6 +6,20 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-11 收尾·D33 补项十）
+
+- **简报**：`Trae修复简报-D33补项十-2026-12-11.md`。
+- **分支**：`debug-create-page`（已 push `2cc227d`，等柔部署/Muse 验收）。
+- **提交**：`2cc227d` — `fix(D33): supplement10 - derived highlight single-source, rowId dual-row, per-row gap text`
+  - [purchaseCalculator.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/purchaseCalculator.ts)：`CalculatorLine` 加 `rowId: string` 行唯一键
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：解析行/手动加行均生成 rowId；列表 key/member/quantity/delete 全按 rowId（不再用 productId 镜像绑定）；同商品可手动加第二行（按钮不再禁用）
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：`picked` useMemo 单一来源（过滤零覆盖→排序→slice≤3），高亮从 picked 经 `useLayoutEffect` 派生（首帧生效、xyzxyz 全归零）；新增 `perRowBreakdown` 按行写「买N件/缺M件」替代旧 reason 解析文案
+  - [published-catalog.flow.test.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/tests/published-catalog.flow.test.ts)：测试 calc 输入补 rowId 字段
+- **种子**：`simulated-cars.json` 本轮未改，SEED_VERSION 保持 `20261212`（硬规矩：JSON 改才递增）。
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **浏览器走查**（dev @5192，WELCOME event）：PHOTO×5 → 推荐卡恰好 3 张；xyzxyz → 推荐与高亮全归零、显示核对入口；同商品手动加第二行按钮不禁用、两行独立改值；缺项文案格式 `PHOTO SET·任意 买3件 缺2件 / PHOTO SET·任意 买1件`；首帧推荐不滚动。
+- **未复验项**：广场「恰好高亮 3 辆分级」——当前 profile 下 WELCOME event 广场 0 拼车 listings（种子迁移待 Muse 老 profile 走查），不属本轮代码回归。
+
 ## 当前状态（2026-12-11 收尾·D33 补项九）
 
 - **简报**：`Trae修复简报-D33补项九-2026-12-11.md`。
