@@ -1,5 +1,25 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 硬规矩（补项九立下）
+
+- **种子版本同步**：`vibecoding/public/simulated-cars.json` 任何字段变化，必须同步递增
+  [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
+  否则旧 profile 不会覆盖种子数据，新配置不生效。
+
+## 当前状态（2026-12-11 收尾·D33 补项九）
+
+- **简报**：`Trae修复简报-D33补项九-2026-12-11.md`。
+- **分支**：`debug-create-page`（已 push，等柔部署/Muse 验收）。
+- **提交**：待 push（见下方命令）
+  - [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：SEED_VERSION=20261212
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：
+    - 自动分级高亮派生（pickedIdsKey useMemo + useEffect 守卫，不用 effect 同步两份状态）
+    - coveredQty 双行余位只消费一次（与 recommendForCar 同口径）
+    - 缺项文案直写「缺 N 件」+ 成员名正确
+- **清理**：删 `fix-import.patch`
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）；build 通过。
+- **浏览器走查**（dev @5191）：示例解析后**自动高亮 4 卡**（无需手动点）；失败态**高亮全清**（0 卡）+ 显示核对入口；马克零命中；12 种子车。
+
 ## 当前状态（2026-12-11 收尾·D33 补项八）
 
 - **简报**：`Trae修复简报-D33补项八-2026-12-11.md`。

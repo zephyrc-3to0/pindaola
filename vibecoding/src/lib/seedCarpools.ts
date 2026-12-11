@@ -17,8 +17,9 @@ import type { AppData, Carpool, PositionSlot, ShareGroup, User, OwnerPurchase } 
 import { uid } from '../utils'
 import { replayCar, type SimCar } from './simulatedCars'
 
-/** 种子数据版本号：JSON seed 字段变化时，覆盖本地旧种子 */
-export const SEED_VERSION = 20261211
+/** 种子数据版本号：JSON seed 字段变化时，覆盖本地旧种子
+ * 规矩：simulated-cars.json 任何字段变化必须同步递增此版本号（见 PROJECT_STATE） */
+export const SEED_VERSION = 20261212
 
 // ---------------------------------------------------------------------------
 // 种子车主（12 个，按 GPT 简报：昵称 + 地区）
