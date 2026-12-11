@@ -9,6 +9,7 @@ import { purchaseModeOf, purchaseModeText } from '../lib/share'
 import { productKeyTail, type CalculatorLine } from '../lib/purchaseCalculator'
 import { recruitmentStateOf } from '../lib/recruitOps'
 import type { Carpool, EventProduct } from '../types'
+import { SEED_VERSION } from '../lib/seedCarpools'
 import type { SimCar } from '../lib/simulatedCars'
 
 type SortKey = 'latest' | 'progress'
@@ -31,6 +32,8 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
   const [selectedProduct, setSelectedProduct] = useState<EventProduct | null>(null)
   // 计算器当前购买清单（提升到父级，驱动模拟车推荐）
   const [calcLines, setCalcLines] = useState<CalculatorLine[]>([])
+  // 补项六：定位高亮车卡 id（滚动到后描边+推荐标，3 秒后移除）
+  const [highlightedCarId, setHighlightedCarId] = useState<string | null>(null)
 
   const products = productsOf(data, eventId)
   const categoryOptions = productCategoriesOf(data, eventId)
@@ -47,7 +50,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
       .then((d: { cars: SimCar[] }) => {
         if (!alive) return
         const names = new Map(products.map((p) => [productKeyTail(p.id), p.name]))
-        applySeedCarpools(d.cars.filter((c) => c.eventId === eventId), names)
+        applySeedCarpools(d.cars.filter((c) => c.eventId === eventId), names, SEED_VERSION)
         setSeedLoaded(true)
       })
       .catch(() => { if (alive) setSeedLoaded(true) })
@@ -246,7 +249,13 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
                 const state = progressOf(carpool)
                 const percent = state.openSlots ? Math.round((state.occupiedSlots / state.openSlots) * 100) : 0
                 return (
-                  <Card key={carpool.id} id={carpool.id} className="p-5 sm:p-6">
+                  <Card
+                    key={carpool.id}
+                    id={carpool.id}
+                    className={highlightedCarId === carpool.id
+                      ? 'p-5 sm:p-6 border-2 border-sageDeep shadow-md'
+                      : 'p-5 sm:p-6'}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -260,6 +269,9 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
                           className="mt-3 block max-w-full text-left font-serif text-lg font-semibold leading-7 tracking-tight text-bark transition-colors duration-300 hover:text-barkDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60"
                           onClick={() => navigate(`/detail/${carpool.id}`)}
                         >
+                          {highlightedCarId === carpool.id && (
+                            <span className="mr-1.5 rounded-full bg-sageDeep px-1.5 py-0.5 text-[9px] font-bold text-white align-middle">推荐</span>
+                          )}
                           {carpool.title}
                         </button>
                         <p className="mt-1 text-sm text-muted">{carpool.productName}</p>
@@ -318,7 +330,12 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
         calcLines={calcLines}
         onLocate={(carId) => {
           // 推荐卡传入的是原始模拟车 id（如 car-1），锚点为种子车实体 id（seed-car-1）
-          document.getElementById(`seed-${carId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          const targetId = `seed-${carId}`
+          const el = document.getElementById(targetId)
+          el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          // 补项六：滚动后给目标车卡加描边+推荐标（3 秒后自动移除）
+          setHighlightedCarId(targetId)
+          window.setTimeout(() => setHighlightedCarId(null), 3000)
         }}
       />
     </>

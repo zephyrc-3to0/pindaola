@@ -1,5 +1,28 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-11 收尾·D33 补项六）
+
+- **简报**：`Trae修复简报-D33补项六-2026-12-10.md`。
+- **分支**：`debug-create-page`（已 push `ca3775e`，等柔部署/Muse 验收）。
+- **提交**：`ca3775e` — `fix(D33): supplement6 - owner self-purchase in positions, GPT titles, versioned seed, locate highlight`
+  - [simulatedCars.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/simulatedCars.ts)：SimCar 接口加 `title`（GPT 标题）+ `rulesText`（规则全文）
+  - [simulated-cars.json](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/public/simulated-cars.json)：12 辆车补 title/rulesText 字段
+  - [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：
+    - 修复1：open=0 但 ownerClaims 包含的成员仍展开 position（车④帝努/车⑤A/B/车②帝努）
+    - 修复2：标题用 GPT `car.title`，规则全文用 `car.rulesText`
+    - 修复5：`mergeSeedData` 版本化（`SEED_VERSION=20261210`），旧种子车/用户/自购记录先删再注入
+  - [store.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/store.tsx)：`applySeedCarpools` 加 `seedVersion` 参数
+  - [EventSquarePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/EventSquarePage.tsx)：
+    - 修复4：定位滚动后目标车卡加 `border-2 border-sageDeep` 描边 +「推荐」badge（3 秒自动移除）
+    - 传 `SEED_VERSION` 到 `applySeedCarpools`
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）；`npm run build` 通过。
+- **浏览器走查**（dev @5187）：
+  - 12 辆车 GPT 标题正确（如「YETI 楷灿照片套3+邀请函1，邮费待确认」「艾肯 楷灿照片套3+邀请函1，四件邮费44」）
+  - 详情页规则全文可见（定金/满赠抽签/截团后流程）
+  - 定位滚动后目标车卡描边+推荐标（截图：d33-supp6-locate-highlight.png）
+- **待验收**（Muse 复测）：车主自购份额进入 positions / 标题用 GPT 标题 / 规则全文 / 成员空不阻塞 / 定位高亮 / 版本化旧种子覆盖。
+- **遗留**：`fix-import.patch` 残留临时文件未提交。
+
 ## 当前状态（2026-12-10 收尾·D33 GPT 12 车配置 + 真实创建流程）
 
 - **简报**：`Trae简报-GPT模拟车配置-2026-12-10.md`。
