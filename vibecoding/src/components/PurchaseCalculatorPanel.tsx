@@ -65,6 +65,10 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
     try {
       try {
         const result = await parseNaturalLanguage(nlText, eventId)
+        // 补项十四修复1：模型返回空 lines 时视为失败（如原文无商品关键词被后端守卫拦下）。
+        if (!result.lines || result.lines.length === 0) {
+          throw new Error('model returned empty lines')
+        }
         // 模型结果同样过歧义别名表（不静默选一）
         const ambiguity = detectAmbiguity(nlText, products)
         // key 归一化：后端 NL 返回裸尾号（如 29741），统一映射为官方目录全键，
