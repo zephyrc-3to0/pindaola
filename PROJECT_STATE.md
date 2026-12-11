@@ -6,6 +6,17 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-12 收尾·前端接口切隧道）
+
+- **简报**：`Trae简报-前端接口切隧道地址-2026-12-12.md`。
+- **分支**：`debug-create-page`（已 push `f808c50`，等柔部署/Muse 线上复测）。
+- **提交**：`f808c50` — `chore(deploy): default API_BASE points to Cloudflare quick tunnel`
+- **改动**（[apiBase.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/apiBase.ts)）：`DEFAULT_API_BASE = https://consist-release-obtained-assistance.trycloudflare.com`；`VITE_API_BASE` 构建期 env 仍可覆盖。
+- **隧道活性验证**（本机直连）：`/api/public/events` 返回两活动（NCT DREAM WELCOME / aespa FAN MEETING）；`/api/public/nlu/health` = `{"status":"ok","engine":"model+rule"}`。
+- **不回退项**：`nluApi.parseNaturalLanguage` 已带 `event_id` POST，失败抛错由 PurchaseCalculatorPanel catch 走本地规则；`platformOffersApi` 已走 `apiUrl()`，切隧道后发车页平台报价与上架校验自动打隧道，快照仍作离线兜底。
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **注意**：隧道为快速隧道，服务器或隧道进程重启地址会变，需同步改 `DEFAULT_API_BASE` 重新部署（Muse 监测并通知）。
+
 ## 当前状态（2026-12-12 收尾·D33 补项十一）
 
 - **简报**：`Trae修复简报-D33补项十一-2026-12-12.md`。
