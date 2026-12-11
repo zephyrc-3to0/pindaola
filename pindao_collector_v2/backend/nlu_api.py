@@ -99,6 +99,111 @@ def _member_from_text(text: str) -> Optional[str]:
             return code
     return None
 
+
+def _alias_to_code(alias: str) -> Optional[str]:
+    """把模型返回的成员名（中英文别名）映射为官方码；找不到返回 None。"""
+    if not alias:
+        return None
+    alias_norm = alias.strip()
+    if alias_norm in MEMBER_ALIAS_MAP:
+        return MEMBER_ALIAS_MAP[alias_norm]
+    # 大小写兜底
+    for k, v in MEMBER_ALIAS_MAP.items():
+        if k.lower() == alias_norm.lower():
+            return v
+    return None
+
+
+def _product_key_from_text(text: str) -> Optional[str]:
+    """从原文找商品别名，返回 product_key；找不到返回 None。按别名长度从长到短。"""
+    candidates: list[tuple[int, str]] = []
+    for key, aliases in PRODUCT_DICT.items():
+        for alias in aliases:
+            if alias.lower() in text.lower():
+                candidates.append((len(alias), key))
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][1]
+
+
+# 补项十三修复1：偏好短语特征（「<商品>要<成员>的」）
+# 「要」后抓连续中英文到「的/吧/呢/！」前；product 抓「要」前的连续非标点。
+_PREFERENCE_MEMBER_RE = re.compile(
+    r"(?P<product>[^\s，,、和与。!！?？;；]+?)\s*要\s*(?P<member>[\u4e00-\u9fa5A-Za-z]+?)\s*(?:的|吧|呢|！|!)"
+)
+
+
+def _find_product_key(product_frag: str) -> Optional[str]:
+    """从 product_frag 找 product_key——双向包含判断（「蛋糕娃」命中「蛋糕娃娃」别名）。"""
+    product_frag = product_frag.strip()
+    if not product_frag:
+        return None
+    for key, aliases in PRODUCT_DICT.items():
+        for alias in aliases:
+            alias_lower = alias.lower()
+            frag_lower = product_frag.lower()
+            if alias_lower in frag_lower or frag_lower in alias_lower:
+                return key
+    return None
+
+
+def _apply_preference_bindings(text: str, lines: list[ParsedLine]) -> None:
+    """「<商品>要<成员>」类偏好短语：把成员绑到对应 productKey 已有行（不改数量、不新增行）。
+    就地修改 lines。例：「PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的」→ PHOTO 行绑 HAECHAN。
+    """
+    for m in _PREFERENCE_MEMBER_RE.finditer(text):
+        product_frag = m.group("product").strip()
+        member_alias = m.group("member").strip()
+        member_code = _alias_to_code(member_alias)
+        if not member_code:
+            continue
+        target_key = _find_product_key(product_frag)
+        if not target_key:
+            continue
+        # 绑定到已有行的 member（若该行原本没 member）
+        for line in lines:
+            if line.product_key == target_key and not line.member:
+                line.member = member_code
+                break
+
+
+# 补项十三修复2：多成员枚举句式——「<成员1>，<成员2>和<成员3>的<商品>」
+# 整句以「的<商品>」结尾；members 段含至少一个分隔符「，、和与」
+_ENUM_MEMBERS_RE = re.compile(
+    r"(?P<members>[\u4e00-\u9fa5A-Za-z]+(?:[，,、和与][\u4e00-\u9fa5A-Za-z]+)+)\s*的\s*(?P<product>[^\s，,、和与。!！?？;；]+)\s*$"
+)
+
+
+def _expand_member_enumeration(text: str, lines: list[ParsedLine]) -> list[ParsedLine]:
+    """多成员枚举句（「渽民，楷灿和帝努的蛋糕娃」）按成员逐个展开行，成员取自原文枚举。
+    若原文命中枚举句式，且 lines 中存在对应 productKey（模型已识别商品），则用展开的 N 行替换原 productKey 行。
+    其他 productKey 行保持不变。
+    """
+    m = _ENUM_MEMBERS_RE.match(text.strip())
+    if not m:
+        return lines
+    members_frag = m.group("members")
+    product_frag = m.group("product").strip()
+    # 拆成员：「，、和与」分隔
+    member_aliases = re.split(r"[，,、和与]", members_frag)
+    member_codes: list[str] = []
+    for alias in member_aliases:
+        code = _alias_to_code(alias.strip())
+        if code:
+            member_codes.append(code)
+    if len(member_codes) < 2:
+        return lines  # 至少两个成员才算枚举
+    target_key = _find_product_key(product_frag)
+    if not target_key:
+        return lines
+    name = PRODUCT_DICT.get(target_key, [f"商品#{target_key}"])[0]
+    # 构造展开行（quantity=1，每个成员一行）
+    expanded = [ParsedLine(product_key=target_key, product_name=name, quantity=1, member=code) for code in member_codes]
+    # 替换 lines 中所有 target_key 行
+    kept = [line for line in lines if line.product_key != target_key]
+    return kept + expanded
+
 # 偏好关键词
 PREFERENCE_KEYWORDS = {
     "最低价": ["预算低", "便宜", "最省", "少花钱", "尽量低", "预算尽量低", "划算"],
@@ -401,8 +506,6 @@ def _model_parse(text: str, knowledge: Optional[list[dict]] = None) -> Optional[
         return None
 
     valid_keys = {str(i) for i in range(29725, 29753)}
-    # 原文成员别名 → 官方码（用于校验/修正模型返回的 member）
-    text_member = _member_from_text(text)
     lines: list[ParsedLine] = []
     for item in lines_data:
         if not isinstance(item, dict):
@@ -415,18 +518,24 @@ def _model_parse(text: str, knowledge: Optional[list[dict]] = None) -> Optional[
             continue
         if not isinstance(qty, int) or qty < 1:
             qty = 1
-        # 逐行成员绑定：模型该行 member 非空时，用原文别名映射校验/修正（防错配）；
-        # 模型该行 member 为空时保持 null（不强制覆盖所有行）。
+        # 补项十三修复1：不再做「text_member 全局覆盖」——模型每行 member 非空才用原文别名映射校验，
+        # 模型该行 member 为空保持 null（不强制给所有行打全局成员）。
         model_member = item.get("member")
-        if model_member and text_member:
-            member = text_member
-        elif model_member:
-            # 模型给了成员但原文无别名 → 保留模型值（但仅当该行确实指定成员）
-            member = model_member
+        if model_member:
+            # 模型给了成员：用原文别名映射校验/修正（「楷灿」→ HAECHAN）
+            member = _alias_to_code(model_member) or model_member
         else:
             member = None
         name = PRODUCT_DICT.get(key, [f"商品#{key}"])[0]
         lines.append(ParsedLine(product_key=key, product_name=name, quantity=qty, member=member))
+
+    # 补项十三修复1：偏好短语后处理——「<商品>要<成员>」类，把成员绑到对应 productKey 已有行。
+    # 例：「PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的」→ PHOTO 行绑 HAECHAN，INV 行保持 null。
+    _apply_preference_bindings(text, lines)
+
+    # 补项十三修复2：多成员枚举展开——「<成员1>，<成员2>和<成员3>的<商品>」按成员逐个展开行。
+    # 例：「渽民，楷灿和帝努的蛋糕娃」→ 三行（JAEMIN/HAECHAN/JENO 各×1）。
+    lines = _expand_member_enumeration(text, lines)
 
     if not lines:
         return None
