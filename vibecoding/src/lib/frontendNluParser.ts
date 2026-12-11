@@ -1,4 +1,4 @@
-/**
+﻿/**
  * M2 自然语言理解层 · 前端规则解析器（Pages 环境回退通道）。
  *
  * 三级回退：①后端模型通道（实时环境）→ ②前端规则解析（Pages/离线）→ ③手动清单。
@@ -280,7 +280,11 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
   }
 
   const lines: FrontendParsedLine[] = []
-  const members = detectMember(text)
+  // 补项十一：成员按「chunk 局部」绑定，不再做全局兜底。
+  // 「楷灿 PHOTO×1 + PHOTO×1」→ 第一行楷灿、第二行任意（不限行）。
+  // 「PHOTO 要楷灿的」这类偏好短语不带商品时不会被绑定。
+  // 「PHOTO SET 3个，PHOTO 要楷灿的」第一行任意、第三行楷灿（用户指定）。
+  // 单 chunk 单商品简单句「我要楷灿的 PHOTO SET」依然走 detectMember(chunk) 命中楷灿。
   const preference = detectPreference(text)
   const budgetCap = detectBudget(text)
 
@@ -295,6 +299,14 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
     return { lines, preference, budgetCap, parseSource: 'rule', note }
   }
 
+  // 补项十一：按 chunk 局部成员检测。「楷灿 PHOTO×1 + PHOTO×1」→ 第一行楷灿、第二行任意。
+  const memberOfChunk = (chunk: string): string | undefined => {
+    const local = detectMember(chunk)
+    if (local) return local
+    // 该 chunk 前紧邻的「成员 + 商品」短语（如「楷灿 PHOTO SET×1」拆 chunk 后 PHOTO 单独成段时兜底）
+    return undefined
+  }
+
   // 按「和/与/、」分句，逐句找商品与数量；「+」用于「商品×3 + 商品×1」并列多商品
   const chunks = text.split(/[和与、,，;；+＋]/)
   for (const chunk of chunks) {
@@ -306,12 +318,9 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
     const hasPrecisePrefix = /40CM|40cm|10CM|10cm|蛋糕|好运/.test(chunk)
     if (preciseProductId && hasPrecisePrefix) {
       const qty = detectQuantity(chunk)
-      const existing = lines.find((l) => l.productId === preciseProductId)
-      if (existing) {
-        if (members && !existing.member) existing.member = members
-      } else {
-        lines.push({ productId: preciseProductId, quantity: qty, member: members })
-      }
+      // 补项十一：不再按 productId 合并，每行独立 push（成员局部优先，兜底全局）
+      const member = memberOfChunk(chunk)
+      lines.push({ productId: preciseProductId, quantity: qty, member })
       continue
     }
 
@@ -328,23 +337,20 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
       const categoryMembers = searchCategoryMembers(categoryTerm, products)
       if (categoryMembers.length > 0) {
         if (EXPAND_ALL_RE.test(chunk)) {
-          // 展开命中品类全部
+          // 展开命中品类全部：补项十一，不再合并同 productId，每行独立
+          const member = memberOfChunk(chunk)
           for (const prod of categoryMembers) {
-            const existing = lines.find((l) => l.productId === prod.id)
-            if (existing) {
-              if (members && !existing.member) existing.member = members
-            } else {
-              lines.push({ productId: prod.id, quantity: 1, member: members })
-            }
+            lines.push({ productId: prod.id, quantity: 1, member })
           }
           continue
         }
         // 无「所有」时按歧义候选处理（多命中）
         const candidates = categoryMembers.map((prod) => ({ productId: prod.id, name: prod.name }))
+        const member = memberOfChunk(chunk)
         lines.push({
           productId: candidates[0].productId,
           quantity: detectQuantity(chunk),
-          member: members,
+          member,
           ambiguousCandidates: candidates,
         })
         continue
@@ -372,10 +378,11 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
       if (candidates.length > 0) {
         const qty = detectQuantity(chunk)
         // 歧义行：productId 暂取第一个，但 ambiguousCandidates 列出全部候选供用户点选
+        const member = memberOfChunk(chunk)
         lines.push({
           productId: candidates[0].productId,
           quantity: qty,
-          member: members,
+          member,
           ambiguousCandidates: candidates,
         })
         continue
@@ -387,12 +394,9 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
     const productId = tailToId.get(tail)
     if (!productId) continue
     const qty = detectQuantity(chunk)
-    const existing = lines.find((l) => l.productId === productId)
-    if (existing) {
-      if (members && !existing.member) existing.member = members
-    } else {
-      lines.push({ productId, quantity: qty, member: members })
-    }
+    // 补项十一：不再按 productId 合并（「楷灿 PHOTO×1 + PHOTO×1」保留两行）
+    const member = memberOfChunk(chunk)
+    lines.push({ productId, quantity: qty, member })
   }
 
   const note = lines.length > 0

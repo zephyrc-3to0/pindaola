@@ -6,6 +6,25 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-12 收尾·D33 补项十一）
+
+- **简报**：`Trae修复简报-D33补项十一-2026-12-12.md`。
+- **分支**：`debug-create-page`（已 push `a841083`，等柔部署/Muse 验收）。
+- **提交**：`a841083` — `fix(D33): supplement11 - parser no longer merges same-product lines, chunk-local member binding`
+- **根因**：补项十加了 rowId，但 `parseTextFrontend` 内部仍按 productId 做 existing.lookup 合并，把「楷灿 PHOTO×1 + PHOTO×1」坍成一行，并把全局 detectMember 兜底绑定到每个 chunk（第二行也被动带 HAECHAN）。rowId 在，镜像绑定仍在。
+- **改动**（[frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)）：
+  - 删除三处 existing.lookup 合并（精确前缀 / 品类展开 / 通用别名），每个 chunk 独立 push 一行
+  - 成员绑定改为 chunk 局部 `detectMember(chunk)`，去掉全局 fallback
+  - 多成员枚举「HAECHAN 和 JENO 的蛋糕娃娃」仍走 `detectEnumerationLines` 展开两行
+- **种子**：未改，SEED_VERSION 保持 `20261212`。
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **手动 smoke**：
+  - `楷灿 PHOTO SET×1 + PHOTO SET×1` → row0 HAECHAN×1 + row1 不限×1（两行独立）
+  - `HAECHAN 和 JENO 的蛋糕娃娃` → row0 HAECHAN×1 + row1 JENO×1（枚举展开）
+  - `PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的` → 三行（PHOTO×3 不限、INVITATION×1 不限、PHOTO×1 HAECHAN）
+- **余位池只扣一次 / 缺项成员推导**：补项十已落地（recommendForCar + perRowBreakdown 按行算 free/gap 并写文案），本轮无回归。
+- **待 Muse 复测**：枚举双行后改一行成员/数量另一行不变；楷灿位剩 1 时「楷灿×1+不限×1」可买 1/2；双行 3+3 封顶 3/6；蛋糕娃句两卡缺项成员正确。
+
 ## 当前状态（2026-12-11 收尾·D33 补项十）
 
 - **简报**：`Trae修复简报-D33补项十-2026-12-11.md`。
