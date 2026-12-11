@@ -17,12 +17,29 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
   const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [lines, setLines] = useState<CalculatorLine[]>([])
+  // 补项十三修复4：按活动草稿自动保存（localStorage）。
+  // 挂载时按 eventId 恢复 lines + nlText；lines/nlText 变化时保存。
+  const draftKey = `pindaola_calc_draft_${eventId}`
+  const [lines, setLines] = useState<CalculatorLine[]>(() => {
+    try {
+      const raw = localStorage.getItem(`pindaola_calc_draft_${eventId}`)
+      if (!raw) return []
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed.lines) ? parsed.lines : []
+    } catch { return [] }
+  })
   // 上报清单给父级（驱动模拟车推荐重算）
   useEffect(() => { onLinesChange?.(lines) }, [lines, onLinesChange])
   const [dataSource, setDataSource] = useState<'实时' | '快照' | '不可用'>('不可用')
   // M2 自然语言输入
-  const [nlText, setNlText] = useState('')
+  const [nlText, setNlText] = useState<string>(() => {
+    try {
+      const raw = localStorage.getItem(`pindaola_calc_draft_${eventId}`)
+      if (!raw) return ''
+      const parsed = JSON.parse(raw)
+      return typeof parsed.nlText === 'string' ? parsed.nlText : ''
+    } catch { return '' }
+  })
   const [nlLoading, setNlLoading] = useState(false)
   const [nlNote, setNlNote] = useState('')
   const [nlError, setNlError] = useState('')
@@ -31,6 +48,13 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
   const [explain, setExplain] = useState<{ text: string; source: 'model' | 'template' } | null>(null)
   const [explainExperiences, setExplainExperiences] = useState<ExperienceRef[]>([])
   const [experienceLibrary, setExperienceLibrary] = useState<ExperienceCase[]>([])
+
+  // 补项十三修复4：lines 或 nlText 变化时保存草稿；eventId 切换时重新挂载（key 由父级控制）
+  useEffect(() => {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ lines, nlText }))
+    } catch { /* 配额满或隐私模式，静默 */ }
+  }, [draftKey, lines, nlText])
 
   const handleNlParse = async () => {
     if (!nlText.trim()) return
@@ -239,7 +263,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
         <p className="mt-4 text-xs text-muted">该活动暂无已发布的平台报价快照。</p>
       )}
 
-      {platforms.length > 0 && (
+      {products.length > 0 && (
         <div className="mt-4">
           <p className="text-xs font-semibold text-ink">选择商品加入清单：</p>
           <div className="mt-2 flex flex-wrap gap-1.5">

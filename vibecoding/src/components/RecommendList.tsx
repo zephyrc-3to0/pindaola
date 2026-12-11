@@ -54,11 +54,13 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
   }, [eventId])
 
   const req: RequirementLine[] = useMemo(() => {
+    // 补项十三修复5：失败态（模型与规则均未识别）不回退示例三卡——req 为空、picked 自然空、高亮全清。
+    if (failed) return []
     if (!calcLines || calcLines.length === 0) return MAIN_REQ
     return calcLines.map((l) => ({ productTail: productKeyTail(l.productId), quantity: l.quantity, member: l.member }))
-  }, [calcLines])
+  }, [calcLines, failed])
   const reqTotalQty = req.reduce((s, r) => s + r.quantity, 0)
-  const isSample = !calcLines || calcLines.length === 0
+  const isSample = !failed && (!calcLines || calcLines.length === 0)
 
   // 商品尾号→名称
   const nameOf = (tail: string) => products.find((p) => productKeyTail(p.id) === tail)?.name ?? tail
@@ -70,50 +72,61 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
 
   function coveredQty(r: Recommendation): number {
     if (r.coversAll) return reqTotalQty
-    // 补项九修复3：双行余位只消费一次（与 recommendForCar 同口径）。
-    // 先算带成员行可买量并记录消费，再算不限行只算剩余空位。
-    let covered = 0
-    const consumed = new Map<string, number>()
-    for (const line of req.filter((l) => l.member)) {
-      const cells = r.replay.cells.filter((c) => c.productTail === line.productTail && c.member === line.member)
-      const free = cells.reduce((s, c) => s + c.freeSlots, 0)
-      const used = Math.min(free, line.quantity)
-      covered += used
-      consumed.set(`${line.productTail}::${line.member}`, (consumed.get(`${line.productTail}::${line.member}`) ?? 0) + used)
-    }
-    for (const line of req.filter((l) => !l.member)) {
-      const allCells = r.replay.cells.filter((c) => c.productTail === line.productTail)
-      const totalFree = allCells.reduce((s, c) => s + c.freeSlots, 0)
-      const consumedAmt = allCells.reduce((s, c) => s + (consumed.get(`${c.productTail}::${c.member}`) ?? 0), 0)
-      covered += Math.min(totalFree - consumedAmt, line.quantity)
-    }
-    return covered
+    // 补项十三修复3：三行余位池真扣减——全行单一池游标。
+    // 顺序：先指定成员行逐行扣、再按行序扣任意行。任意行之间共享同一池余量。
+    arbitraryConsumed.clear()
+    const rows = rowPoolConsume(r)
+    return rows.reduce((s, x) => s + x.bought, 0)
   }
 
   /**
-   * 补项十修复3：推荐卡按行写来源——哪行买到几件、哪行缺几件。
-   * 与 coveredQty / recommendForCar 同口径：先指定成员行、再剩余总量满足不限行。
+   * 补项十三修复3：全行单一池游标扣减。
+   * 池余量按 productTail 维度累计 free（不限行可以吃任意成员 free）。
+   * 逐行顺序扣减：指定成员行先扣（占用具体成员 free），任意行按行序扣（吃剩余 free）。
+   * 「楷灿×3 + 任意×3 + 任意×1」在 3 free 车上：楷灿行先吃、任意×3 吃剩、任意×1 池已空=0。
    */
-  function perRowBreakdown(r: Recommendation): { productTail: string; member?: string; bought: number; gap: number }[] {
-    const consumed = new Map<string, number>()
+  function rowPoolConsume(r: Recommendation): { productTail: string; member?: string; bought: number; gap: number }[] {
+    // 每个 productTail 的「总 free」与「成员 free 已占用 map」
+    const tailTotalFree = new Map<string, number>()
+    const memberConsumed = new Map<string, number>() // key: `${tail}::${member}`
+    for (const cell of r.replay.cells) {
+      tailTotalFree.set(cell.productTail, (tailTotalFree.get(cell.productTail) ?? 0) + cell.freeSlots)
+    }
     const rows: { productTail: string; member?: string; bought: number; gap: number }[] = []
-    // 指定成员行：先买
+    // 指定成员行：占具体成员 free，记录到 memberConsumed；同时减少 tailTotalFree 的「可用余量」
     for (const line of req.filter((l) => l.member)) {
       const cells = r.replay.cells.filter((c) => c.productTail === line.productTail && c.member === line.member)
       const free = cells.reduce((s, c) => s + c.freeSlots, 0)
       const used = Math.min(free, line.quantity)
-      consumed.set(`${line.productTail}::${line.member}`, (consumed.get(`${line.productTail}::${line.member}`) ?? 0) + used)
+      memberConsumed.set(`${line.productTail}::${line.member}`, (memberConsumed.get(`${line.productTail}::${line.member}`) ?? 0) + used)
       rows.push({ productTail: line.productTail, member: line.member, bought: used, gap: line.quantity - used })
     }
-    // 不限行：只吃剩余
+    // 任意行：按行序扣「该 productTail 总 free - 该 productTail 下所有成员已消耗」的余量
     for (const line of req.filter((l) => !l.member)) {
-      const allCells = r.replay.cells.filter((c) => c.productTail === line.productTail)
-      const totalFree = allCells.reduce((s, c) => s + c.freeSlots, 0)
-      const consumedAmt = allCells.reduce((s, c) => s + (consumed.get(`${c.productTail}::${c.member}`) ?? 0), 0)
-      const used = Math.min(totalFree - consumedAmt, line.quantity)
+      const totalFree = tailTotalFree.get(line.productTail) ?? 0
+      const memberUsed = r.replay.cells
+        .filter((c) => c.productTail === line.productTail)
+        .reduce((s, c) => s + (memberConsumed.get(`${c.productTail}::${c.member}`) ?? 0), 0)
+      // 任意行之间也共享池：任意行上一行消耗的量也计入
+      const arbitraryUsed = arbitraryConsumed.get(line.productTail) ?? 0
+      const remain = Math.max(0, totalFree - memberUsed - arbitraryUsed)
+      const used = Math.min(remain, line.quantity)
+      arbitraryConsumed.set(line.productTail, arbitraryUsed + used)
       rows.push({ productTail: line.productTail, member: undefined, bought: used, gap: line.quantity - used })
     }
     return rows
+  }
+  // 任意行共享池（每次 perRowBreakdown / coveredQty 调用独立）
+  const arbitraryConsumed = new Map<string, number>()
+
+  /**
+   * 补项十修复3：推荐卡按行写来源——哪行买到几件、哪行缺几件。
+   * 复用 rowPoolConsume 口径，保证卡片文案与 coveredQty 数值一致。
+   */
+  function perRowBreakdown(r: Recommendation): { productTail: string; member?: string; bought: number; gap: number }[] {
+    // 重置任意行共享池，避免多次调用累计
+    arbitraryConsumed.clear()
+    return rowPoolConsume(r)
   }
 
   // 自开金额复用计算器同口径：取可计算平台中预计合计最低者（与 PurchaseCalculatorPanel 同口径）
