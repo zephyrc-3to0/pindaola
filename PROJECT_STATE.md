@@ -6,6 +6,22 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-12 收尾·D33 补项十四）
+
+- **简报**：`Trae修复简报-D33补项十四-2026-12-12.md`。
+- **分支**：`debug-create-page`（已 push `8084ccd`，等柔部署/Muse 验收）。
+- **提交1**：`885b62d` — `fix(D33): supplement14 frontend - model empty-lines treated as failure`
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：模型返回空 lines 时抛错走前端规则解析（前端规则也空 → 失败分支 setLines([]) + onFailed(true)）
+- **提交2**：`8084ccd` — `fix(D33): supplement14 backend - product-alias guard + clear-and-rebind members + member-prefix binding`
+  - [nlu_api.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/nlu_api.py)：
+    - `parse` 路由加守卫：`_detect_product(text) is None` 时跳过模型直接走规则解析（避免 xyzxyz 被模型 hallucinate 成 PHOTO×3）
+    - `_model_parse` 后处理：先清空所有 line.member，再按规则重新绑定（模型经常错绑成员）
+    - 新增 `_apply_member_prefix_bindings`：「<成员><商品>」句式（「楷灿 PHOTO SET×3」）绑该商品行
+- **单元测试**（python）：`楷灿 PHOTO SET×3 + INVITATION×1` → PHOTO×3 HAECHAN、INV×1 不限 ✓；`xyzxyz` 无商品别名 → 跳过模型 ✓
+- **浏览器实测证据**（dev @5193）：PHOTO×5 → 3 卡；xyzxyz 解析后**仍显示 3 卡且无失败提示**——证实是模型通道 hallucinate 而非前端规则失败分支，故加后端守卫
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **待 Muse 线上复测**：xyzxyz 失败提示、无卡片、无高亮、无示例；点载入示例后示例正常出现；主案例 PHOTO 行 HAECHAN、车②整单 ¥301；补项十三通过项不回退。
+
 ## 当前状态（2026-12-12 收尾·D33 补项十三）
 
 - **简报**：`Trae修复简报-D33补项十三-2026-12-12.md`。

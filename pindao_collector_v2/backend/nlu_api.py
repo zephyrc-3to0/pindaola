@@ -133,6 +133,12 @@ _PREFERENCE_MEMBER_RE = re.compile(
     r"(?P<product>[^\s，,、和与。!！?？;；]+?)\s*要\s*(?P<member>[\u4e00-\u9fa5A-Za-z]+?)\s*(?:的|吧|呢|！|!)"
 )
 
+# 补项十四修复2：成员前置句式（「楷灿 PHOTO SET×3」/「HAECHAN 蛋糕娃娃」）
+# 成员紧邻商品名前出现，成员绑该商品行。同一成员只绑一处提及行，不全局覆盖。
+_MEMBER_PREFIX_PRODUCT_RE = re.compile(
+    r"(?P<member>[\u4e00-\u9fa5A-Za-z]{1,15}?)\s+(?P<product>[A-Za-z][A-Za-z0-9 ]+|[^\s，,、和与。!！?？;；]{2,})"
+)
+
 
 def _find_product_key(product_frag: str) -> Optional[str]:
     """从 product_frag 找 product_key——双向包含判断（「蛋糕娃」命中「蛋糕娃娃」别名）。"""
@@ -165,6 +171,29 @@ def _apply_preference_bindings(text: str, lines: list[ParsedLine]) -> None:
         for line in lines:
             if line.product_key == target_key and not line.member:
                 line.member = member_code
+                break
+
+
+def _apply_member_prefix_bindings(text: str, lines: list[ParsedLine]) -> None:
+    """「<成员><商品>」句式（「楷灿 PHOTO SET×3」/「HAECHAN 蛋糕娃娃」）：成员紧邻商品名前出现，
+    绑该商品行的 member。同一成员只绑一处提及行，不全局覆盖。就地修改 lines。"""
+    bound_keys: set[str] = set()  # 已绑过 member 的 (product_key)，避免同一商品多行被绑同一成员
+    for m in _MEMBER_PREFIX_PRODUCT_RE.finditer(text):
+        member_alias = m.group("member").strip()
+        product_frag = m.group("product").strip()
+        member_code = _alias_to_code(member_alias)
+        if not member_code:
+            continue
+        target_key = _find_product_key(product_frag)
+        if not target_key:
+            continue
+        # 同一商品键只绑一次（第一处提及生效），避免把后面行也绑了
+        if target_key in bound_keys:
+            continue
+        for line in lines:
+            if line.product_key == target_key and not line.member:
+                line.member = member_code
+                bound_keys.add(target_key)
                 break
 
 
@@ -529,9 +558,19 @@ def _model_parse(text: str, knowledge: Optional[list[dict]] = None) -> Optional[
         name = PRODUCT_DICT.get(key, [f"商品#{key}"])[0]
         lines.append(ParsedLine(product_key=key, product_name=name, quantity=qty, member=member))
 
+    # 补项十四修复2：主案例成员绑行——清空模型给出的所有 member，按原文规则重新绑定。
+    # 模型经常错绑成员（如「楷灿 PHOTO×3 + INV×1」把 HAECHAN 绑到 INV 行）；
+    # 成员绑定是确定性规则可解决的，不交给模型判断。
+    for line in lines:
+        line.member = None
+
     # 补项十三修复1：偏好短语后处理——「<商品>要<成员>」类，把成员绑到对应 productKey 已有行。
     # 例：「PHOTO SET 3个，INVITATION KIT 1个，PHOTO 要楷灿的」→ PHOTO 行绑 HAECHAN，INV 行保持 null。
     _apply_preference_bindings(text, lines)
+
+    # 补项十四修复2：成员前置句式——「楷灿 PHOTO SET×3」成员紧邻商品名前出现，绑该商品行。
+    # 例：「楷灿 PHOTO SET×3 + INVITATION×1」→ PHOTO 行绑 HAECHAN，INV 行保持 null。
+    _apply_member_prefix_bindings(text, lines)
 
     # 补项十三修复2：多成员枚举展开——「<成员1>，<成员2>和<成员3>的<商品>」按成员逐个展开行。
     # 例：「渽民，楷灿和帝努的蛋糕娃」→ 三行（JAEMIN/HAECHAN/JENO 各×1）。
@@ -960,6 +999,10 @@ def create_nlu_router() -> APIRouter:
     @router.post("/parse", response_model=ParseResponse)
     def parse(req: ParseRequest, request: Request):
         _check_rate(request.client.host if request.client else "unknown")
+        # 补项十四修复1：原文不含任何商品别名时，跳过模型直接走规则解析——
+        # 避免模型对「xyzxyz」类无意义文本误识别成默认商品（前端表现为失败态仍显示示例三卡）。
+        if _detect_product(req.text) is None:
+            return parse_text(req.text)
         # 优先模型通道（注入事件级商品知识库，D30），失败回退规则
         knowledge = _event_knowledge_from_request(req.event_id, request)
         model_result = _model_parse(req.text, knowledge)
