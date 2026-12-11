@@ -8,7 +8,7 @@
  * 推荐卡「定位到这辆车」滚动到主区种子车卡（锚点 seed-{carId}）。
  * 即时显示：cars 尚未加载时不阻塞，cars 为空时给空态；cars 加载完成后立即显示。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { productKeyTail, type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 import type { EventProduct } from '../types'
 import { memberCn } from '../lib/memberNames'
@@ -90,6 +90,32 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
     return covered
   }
 
+  /**
+   * 补项十修复3：推荐卡按行写来源——哪行买到几件、哪行缺几件。
+   * 与 coveredQty / recommendForCar 同口径：先指定成员行、再剩余总量满足不限行。
+   */
+  function perRowBreakdown(r: Recommendation): { productTail: string; member?: string; bought: number; gap: number }[] {
+    const consumed = new Map<string, number>()
+    const rows: { productTail: string; member?: string; bought: number; gap: number }[] = []
+    // 指定成员行：先买
+    for (const line of req.filter((l) => l.member)) {
+      const cells = r.replay.cells.filter((c) => c.productTail === line.productTail && c.member === line.member)
+      const free = cells.reduce((s, c) => s + c.freeSlots, 0)
+      const used = Math.min(free, line.quantity)
+      consumed.set(`${line.productTail}::${line.member}`, (consumed.get(`${line.productTail}::${line.member}`) ?? 0) + used)
+      rows.push({ productTail: line.productTail, member: line.member, bought: used, gap: line.quantity - used })
+    }
+    // 不限行：只吃剩余
+    for (const line of req.filter((l) => !l.member)) {
+      const allCells = r.replay.cells.filter((c) => c.productTail === line.productTail)
+      const totalFree = allCells.reduce((s, c) => s + c.freeSlots, 0)
+      const consumedAmt = allCells.reduce((s, c) => s + (consumed.get(`${c.productTail}::${c.member}`) ?? 0), 0)
+      const used = Math.min(totalFree - consumedAmt, line.quantity)
+      rows.push({ productTail: line.productTail, member: undefined, bought: used, gap: line.quantity - used })
+    }
+    return rows
+  }
+
   // 自开金额复用计算器同口径：取可计算平台中预计合计最低者（与 PurchaseCalculatorPanel 同口径）
   const selfOpenTotal = useMemo(() => {
     if (isSample) return null // 示例清单不预载价格
@@ -99,23 +125,27 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
     return Math.min(...comparable.map((c) => c.grandTotal ?? Infinity))
   }, [calculations, isSample])
 
-  // 补项九修复4：自动分级高亮派生——从当前有效推荐直接派生，不用 effect 同步两份状态。
-  // 失败/无推荐时派生为空集（高亮自然全清）。
-  const pickedIdsKey = useMemo(() => {
-    if (failed || cars === null) return ''
+  // 补项十修复1：面板最终展示列表（过滤零覆盖→排序→截取≤3）单一来源。
+  // 高亮从这份列表直接派生——推荐卡与高亮同一份列表，首帧即生效，等级=顺序。
+  const picked: Recommendation[] = useMemo(() => {
+    if (failed || cars === null) return []
     const fullN = recs.filter((r) => r.coversAll)
     const pricedN = fullN.filter((r) => r.costComplete && r.knownTotal !== null).sort((a, b) => (a.knownTotal ?? 0) - (b.knownTotal ?? 0))
     const unpricedN = fullN.filter((r) => !r.costComplete)
-    const pickedN: Recommendation[] = []
-    pickedN.push(...pricedN, ...unpricedN)
-    for (const r of recs) {
-      if (pickedN.length >= 3) break
-      if (!r.coversAll && coveredQty(r) > 0) pickedN.push(r)
+    const partialN = recs.filter((r) => !r.coversAll && coveredQty(r) > 0).sort((a, b) => coveredQty(b) - coveredQty(a))
+    const out: Recommendation[] = []
+    out.push(...pricedN, ...unpricedN)
+    for (const p of partialN) {
+      if (out.length >= 3) break
+      out.push(p)
     }
-    return pickedN.map((r) => `seed-${r.car.id}`).join(',')
+    return out.slice(0, 3)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recs, failed])
-  useEffect(() => {
+
+  // 高亮从 picked 直接派生（useLayoutEffect 保证首帧同步，不依赖手动触发）
+  const pickedIdsKey = picked.map((r) => `seed-${r.car.id}`).join(',')
+  useLayoutEffect(() => {
     if (pickedIdsKey === lastAutoRef.current) return
     lastAutoRef.current = pickedIdsKey
     onAutoHighlight?.(pickedIdsKey ? pickedIdsKey.split(',') : [])
@@ -130,21 +160,7 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
   // 待确认态：清单有成员未定 → 提示可选任意成员位（不阻塞推荐）
   const hasPending = req.some((r) => !r.member)
 
-  const full = recs.filter((r) => r.coversAll)
-  const fullPriced = full.filter((r) => r.costComplete && r.knownTotal !== null)
-  fullPriced.sort((a, b) => (a.knownTotal ?? 0) - (b.knownTotal ?? 0))
-  const fullUnpriced = full.filter((r) => !r.costComplete)
-
-  const partial = recs
-    .filter((r) => !r.coversAll && coveredQty(r) > 0)
-    .sort((a, b) => coveredQty(b) - coveredQty(a))
-
-  const picked: Recommendation[] = []
-  picked.push(...fullPriced, ...fullUnpriced)
-  for (const p of partial) {
-    if (picked.length >= 3) break
-    picked.push(p)
-  }
+  // picked 已在上方 useMemo 派生（单一来源），此处直接复用
 
   // 补项七修复：解析失败态——不显示示例/旧推荐，只显示核对入口
   if (failed) {
@@ -184,21 +200,15 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
 
       {picked.map((r, idx) => {
         const cq = r.coversAll ? reqTotalQty : coveredQty(r)
-        // 补项九修复5：缺项文案直写「缺 N 件」，成员缺项写对成员名（不重复）
-        const missingText = !r.coversAll && r.missing.length > 0
-          ? r.missing.map((m) => {
-              const line = req.find((x) => x.productTail === m.productTail)
-              // 从 reason 解析缺口件数（需 X、可用 Y）
-              const needMatch = m.reason.match(/需\s*(\d+)/)
-              const availMatch = m.reason.match(/可用\s*(\d+)/)
-              const need = needMatch ? parseInt(needMatch[1], 10) : (line?.quantity ?? 0)
-              const avail = availMatch ? parseInt(availMatch[1], 10) : 0
-              const gap = Math.max(0, need - avail)
-              const memberLabel = line?.member ? ` · ${memberCn(line.member)}` : ''
-              return `缺 ${nameOf(m.productTail)}${memberLabel} ${gap} 件`
-            }).join('、')
-          : ''
-        // 补项七修复：分级高亮——首选最深、第二中、第三最浅
+        // 补项十修复3/4：按行写来源 + 缺项直写「缺 N 件」、成员名正确（不重复）
+        const rows = perRowBreakdown(r)
+        const rowText = rows.map((row) => {
+          const memberLabel = row.member ? `·${memberCn(row.member)}` : '·任意'
+          const nameLabel = nameOf(row.productTail)
+          if (row.gap === 0) return `${nameLabel}${memberLabel} 买${row.bought}件`
+          return `${nameLabel}${memberLabel} 买${row.bought}件 缺${row.gap}件`
+        }).join(' / ')
+        // 分级高亮——首选最深、第二中、第三最浅
         const isHighlighted = highlightedCarIds.has(`seed-${r.car.id}`)
         const highlightClass = isHighlighted
           ? idx === 0
@@ -232,8 +242,10 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
             </div>
             <p className="mt-0.5 text-[11px] text-muted">
               {r.coversAll ? `可买整单（${cq}/${reqTotalQty} 件）` : `可买 ${cq}/${reqTotalQty} 件`}
-              {!r.coversAll && missingText && ` · ${missingText}`}
             </p>
+            {!r.coversAll && rows.some((row) => row.gap > 0) && (
+              <p className="text-[11px] text-muted">{rowText}</p>
+            )}
             <p className="text-[10px] text-muted">截止 {r.car.deadline.slice(0, 10)}</p>
           </div>
         )

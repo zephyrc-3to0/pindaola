@@ -11,7 +11,7 @@ import { calculateRecommendations, summarizeConclusion, sameProductKey, type Cal
 import { parseNaturalLanguage, explainCalculations, type ExperienceRef } from '../lib/nluApi'
 import { parseTextFrontend, detectAmbiguity, normalizeMemberName } from '../lib/frontendNluParser'
 import { buildTemplateExplain, deriveContextTags, matchExperiments, loadExperienceLibrary, type ExperienceCase } from '../lib/explainBuilder'
-import { money } from '../utils'
+import { money, uid } from '../utils'
 
 export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCalculationsChange, onFailed }: { eventId: string; products: EventProduct[]; onLinesChange?: (lines: CalculatorLine[]) => void; onCalculationsChange?: (calcs: PlatformCalculation[]) => void; onFailed?: (failed: boolean) => void }) {
   const [platforms, setPlatforms] = useState<Awaited<ReturnType<typeof fetchPlatformOffers>>['platforms']>([])
@@ -48,6 +48,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
         const parsedLines: CalculatorLine[] = result.lines.map((l) => {
           const fullKey = products.find((p) => sameProductKey(p.id, l.product_key))?.id ?? l.product_key
           return {
+            rowId: uid('row'),
             productId: fullKey,
             quantity: l.quantity,
             member: l.member ?? undefined,
@@ -62,7 +63,8 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
         // ①失败 → ②前端规则解析（Pages 混合内容被拦时仍可用）
         const frontend = parseTextFrontend(nlText, products)
         if (frontend.lines.length > 0) {
-          setLines(frontend.lines)
+          // 补项十：补 rowId（双行独立键），同商品双行不合并
+          setLines(frontend.lines.map((l) => ({ rowId: uid('row'), productId: l.productId, quantity: l.quantity, member: l.member })))
           setNlPreference(frontend.preference ?? null)
           setNlNote(`${frontend.note} · 来源：本地规则解析${frontend.preference ? ` · 偏好：${frontend.preference}` : ''}`)
         } else {
@@ -186,8 +188,8 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
   }, [calculations, summary, nlPreference, contextTags, experienceLibrary])
 
   const addLine = (productId: string) => {
-    if (lines.some((line) => line.productId === productId)) return
-    setLines([...lines, { productId, quantity: 1 }])
+    // 补项十修复2：同商品可加第二行（行 id 为键，不再按 productId 去重）
+    setLines([...lines, { rowId: uid('row'), productId, quantity: 1 }])
   }
 
   return (
@@ -242,12 +244,12 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
           <p className="text-xs font-semibold text-ink">选择商品加入清单：</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {products.map((product) => {
-              const added = lines.some((line) => line.productId === product.id)
+              // 补项十修复2：同商品可重复添加（按钮不禁用，行 id 独立）
+              const added = lines.some((line) => sameProductKey(line.productId, product.id))
               return (
                 <button
-                  key={product.id}
+                  key={product.id + '-' + added}
                   type="button"
-                  disabled={added}
                   onClick={() => addLine(product.id)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                     added
@@ -269,7 +271,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
                   const product = products.find((p) => sameProductKey(p.id, line.productId))
                   const candidates = (line as { ambiguousCandidates?: Array<{ productId: string; name: string }> }).ambiguousCandidates
                   return (
-                    <li key={line.productId} className="flex items-center gap-2 text-xs">
+                    <li key={line.rowId} className="flex items-center gap-2 text-xs">
                       <div className="flex-1">
                         <span className="text-ink">{product?.name ?? line.productId}</span>
                         {candidates && candidates.length > 1 && (
@@ -283,7 +285,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
                         value={line.member ?? ''}
                         onChange={(e) => {
                           const member = normalizeMemberName(e.target.value.trim())
-                          setLines(lines.map((item) => (item.productId === line.productId ? { ...item, member: member || undefined } : item)))
+                          setLines(lines.map((item) => (item.rowId === line.rowId ? { ...item, member: member || undefined } : item)))
                         }}
                         type="text"
                         placeholder="成员(可选)"
@@ -294,7 +296,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
                         value={line.quantity}
                         onChange={(e) => {
                           const qty = Math.max(1, Math.floor(Number(e.target.value) || 1))
-                          setLines(lines.map((item) => (item.productId === line.productId ? { ...item, quantity: qty } : item)))
+                          setLines(lines.map((item) => (item.rowId === line.rowId ? { ...item, quantity: qty } : item)))
                         }}
                         type="number"
                         min="1"
@@ -302,7 +304,7 @@ export function PurchaseCalculatorPanel({ eventId, products, onLinesChange, onCa
                       <button
                         type="button"
                         className="text-[11px] text-muted hover:text-red-600"
-                        onClick={() => setLines(lines.filter((item) => item.productId !== line.productId))}
+                        onClick={() => setLines(lines.filter((item) => item.rowId !== line.rowId))}
                       >
                         移除
                       </button>

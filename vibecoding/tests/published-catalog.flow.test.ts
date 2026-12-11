@@ -435,8 +435,8 @@ console.log(`\n验收记录 ID：carpool=${carpoolId} order=${orderId} chat=${ch
   // 主案例报价（与线上快照一致口径）：PHOTO×3 + INVITATION×1
   const calcs = calculateRecommendations(
     [
-      { productId: '29726', quantity: 3 },
-      { productId: '29729', quantity: 1 },
+      { rowId: 'test-r1', productId: '29726', quantity: 3 },
+      { rowId: 'test-r2', productId: '29729', quantity: 1 },
     ],
     [
       {
