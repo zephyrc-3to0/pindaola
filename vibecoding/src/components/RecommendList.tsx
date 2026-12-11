@@ -8,7 +8,7 @@
  * 推荐卡「定位到这辆车」滚动到主区种子车卡（锚点 seed-{carId}）。
  * 即时显示：cars 尚未加载时不阻塞，cars 为空时给空态；cars 加载完成后立即显示。
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { productKeyTail, type CalculatorLine, type PlatformCalculation } from '../lib/purchaseCalculator'
 import type { EventProduct } from '../types'
 import { memberCn } from '../lib/memberNames'
@@ -34,12 +34,15 @@ interface Props {
   highlightedCarIds?: Set<string>
   /** 切换某辆车的高亮 */
   onToggleHighlight?: (carId: string) => void
+  /** 推荐结果变化时回调（自动分级高亮 ≤3 车） */
+  onAutoHighlight?: (carIds: string[]) => void
   /** 主区车卡滚动定位回调（传入原始 carId） */
   onLocate?: (carId: string) => void
 }
 
-export function RecommendList({ eventId, calcLines, products, calculations = [], failed = false, highlightedCarIds = new Set(), onToggleHighlight, onLocate }: Props) {
+export function RecommendList({ eventId, calcLines, products, calculations = [], failed = false, highlightedCarIds = new Set(), onToggleHighlight, onAutoHighlight, onLocate }: Props) {
   const [cars, setCars] = useState<SimCar[] | null>(null)
+  const lastAutoRef = useRef<string>('')
 
   useEffect(() => {
     let alive = true

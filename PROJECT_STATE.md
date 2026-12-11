@@ -1,5 +1,20 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-11 收尾·D33 补项八）
+
+- **简报**：`Trae修复简报-D33补项八-2026-12-11.md`。
+- **分支**：`debug-create-page`（已 push `1fa3063`，等柔部署/Muse 验收）。
+- **提交**：`1fa3063` — `fix(D33): supplement8 - GPT-aligned seed data, parser fixes, remove MARK, dual-row match`
+  - [simulatedCars.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/simulatedCars.ts)：SimOpenSlot 加 `ownerSelfQty`；SimCar 加 `riderClaims`（指定车员逐笔认领）
+  - [simulated-cars.json](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/public/simulated-cars.json)：逐笔对齐 GPT（车⑤14/20、车⑥1/4、车⑧2/4）；删车⑥/车⑧马克
+  - [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：SEED_VERSION=20261211；先占车主自购位、再按 riderClaims 占车员位
+  - [frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)：×数量格式、多成员枚举展开、normalizeMemberName 导出
+  - [simulatedCars.ts recommendForCar](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/simulatedCars.ts)：同商品双行余位只消费一次
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：手动分级高亮切换
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）；build 通过。
+- **浏览器走查**（dev @5190）：车⑤14/20(70%)、车⑥1/4(25%)、车⑧2/4(50%)、马克零命中、手动高亮 2 卡描边+推荐标。
+- **遗留**：自动分级高亮（推荐生成即高亮）因 React Hooks 顺序问题回退为手动切换；`fix-import.patch` 残留。
+
 ## 当前状态（2026-12-11 收尾·D33 补项七）
 
 - **简报**：`Trae修复简报-D33补项七-2026-12-11.md`。

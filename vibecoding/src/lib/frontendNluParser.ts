@@ -65,7 +65,7 @@ const ALIAS_TO_TAIL: Record<string, string> = {
   '压力球': '29744', 'STRESS BALL': '29744', '球': '29744',
   '手套': '29745', 'GLOVES': '29745', 'GLOVES SET': '29745',
   '10CM玩偶': '29746', '10CM DOLL': '29746',
-  '蛋糕玩偶': '29747', '蛋糕娃娃': '29747', 'CAKE DOLL': '29747',
+  '蛋糕玩偶': '29747', '蛋糕娃娃': '29747', '蛋糕娃': '29747', 'CAKE DOLL': '29747',
   '随机徽章': '29748', 'RANDOM DOLL BADGE': '29748',
   '随机 tin 盒钥匙扣': '29749', 'RANDOM TIN': '29749',
   'MALANG钥匙扣': '29750', 'MALANG KEYRING': '29750',
@@ -177,6 +177,12 @@ function detectAllProducts(text: string): Array<{ tail: string; aliasLen: number
 }
 
 function detectQuantity(chunk: string): number {
+  // 「商品×3 / 蛋糕娃×2」格式：乘号紧跟数字（D33 补项八）
+  const xm = chunk.match(/[xX×＊*]\s*(\d+)/)
+  if (xm) {
+    const q = parseInt(xm[1], 10)
+    if (q) return q
+  }
   const m = chunk.match(/(\d+|[一二两三四五六七八九十]+)\s*(件|张|套|个|本|盒|顶|册|包)/)
   if (m) {
     const q = toInt(m[1])
@@ -186,12 +192,20 @@ function detectQuantity(chunk: string): number {
 }
 
 // 中文/别名 → 英文代码反向映射（补项七：成员名归一，一处做全链路）
-const CN_TO_EN: Record<string, string> = Object.fromEntries(
+// 导出供手动成员输入框同样归一（D33 补项八：手填「楷灿」也要归一成 HAECHAN）
+export const CN_TO_EN: Record<string, string> = Object.fromEntries(
   Object.entries(MEMBER_CN).flatMap(([en, cn]) => [[cn, en], [en, en]])
 )
 // 额外别名
 CN_TO_EN['诺诺'] = 'JENO'
 CN_TO_EN['李马克'] = 'MARK'
+
+/** 把中文成员名/别名归一成英文代码；未知输入原样返回（供手动输入框复用）。 */
+export function normalizeMemberName(raw: string): string {
+  const t = (raw ?? '').trim()
+  if (!t) return ''
+  return CN_TO_EN[t] ?? t
+}
 
 function detectMember(text: string): string | undefined {
   for (const m of MEMBERS) if (text.includes(m)) {
@@ -213,6 +227,50 @@ function detectBudget(text: string): number | undefined {
   return m ? parseFloat(m[1]) : undefined
 }
 
+/** 按文本出现顺序找出所有成员（归一为英文代码），去重。 */
+function membersInTextOrdered(text: string): string[] {
+  const hits: Array<{ idx: number; en: string }> = []
+  for (const m of MEMBERS) {
+    const idx = text.indexOf(m)
+    if (idx >= 0) {
+      const en = CN_TO_EN[m] ?? m
+      if (!hits.some((h) => h.en === en)) hits.push({ idx, en })
+    }
+  }
+  hits.sort((a, b) => a.idx - b.idx)
+  return hits.map((h) => h.en)
+}
+
+/** 文本中最早出现的商品别名位置与尾号。 */
+function firstProductAlias(text: string): { idx: number; tail: string } | null {
+  const lower = text.toLowerCase()
+  let best: { idx: number; tail: string } | null = null
+  for (const [alias, tail] of Object.entries(ALIAS_TO_TAIL)) {
+    const idx = lower.indexOf(alias.toLowerCase())
+    if (idx >= 0 && (!best || idx < best.idx)) best = { idx, tail }
+  }
+  return best
+}
+
+/**
+ * D33 补项八：多成员枚举展开。
+ * 「A，B和C的<product>」/「A、B和C<product>」→ 每个成员一行 ×1（共享同一商品）。
+ * 仅当商品别名之前的前缀里能数出 ≥2 个成员时才触发，否则返回 null 走常规分句。
+ */
+function detectEnumerationLines(
+  text: string,
+  tailToId: Map<string, string>,
+): FrontendParsedLine[] | null {
+  const anchor = firstProductAlias(text)
+  if (!anchor) return null
+  const prefix = text.slice(0, anchor.idx)
+  const mems = membersInTextOrdered(prefix)
+  if (mems.length < 2) return null
+  const productId = tailToId.get(anchor.tail)
+  if (!productId) return null
+  return mems.map((member) => ({ productId, quantity: 1, member }))
+}
+
 /** 前端规则解析主入口。products 为已发布目录商品列表。 */
 export function parseTextFrontend(text: string, products: EventProduct[]): FrontendParseResult {
   // 建 tail → productId 映射
@@ -226,8 +284,19 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
   const preference = detectPreference(text)
   const budgetCap = detectBudget(text)
 
-  // 按「和/与/、」分句，逐句找商品与数量
-  const chunks = text.split(/[和与、,，;；]/)
+  // D33 补项八：多成员枚举（「A，B和C的<product>」）优先展开为多行，
+  // 否则按「、/和」分句会把成员枚举打散成 0 行。
+  const enumLines = detectEnumerationLines(text, tailToId)
+  if (enumLines) {
+    lines.push(...enumLines)
+    const note = lines.length > 0
+      ? '本地规则解析（Pages 环境），结果可编辑，确认后再计算'
+      : '未识别到商品，请改用手动清单或换一种说法'
+    return { lines, preference, budgetCap, parseSource: 'rule', note }
+  }
+
+  // 按「和/与/、」分句，逐句找商品与数量；「+」用于「商品×3 + 商品×1」并列多商品
+  const chunks = text.split(/[和与、,，;；+＋]/)
   for (const chunk of chunks) {
     // 先检测精确限定别名（如「40CM 娃娃」「蛋糕娃娃」），含明确前缀则跳过歧义
     const preciseFound = detectAllProducts(chunk)
