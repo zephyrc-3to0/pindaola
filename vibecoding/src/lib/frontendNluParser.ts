@@ -191,6 +191,17 @@ function detectQuantity(chunk: string): number {
   return 1
 }
 
+// 补项十二：判断 chunk 是否含「明确数量词」（区别于默认 1）。
+// 用于识别「PHOTO 要楷灿的」这类偏好短语——无明确数量、只表达成员偏好，
+// 应绑定到同 productId 的已有行，不新增独立行。
+function hasExplicitQuantity(chunk: string): boolean {
+  return /[xX×＊*]\s*\d+/.test(chunk)
+    || /(\d+|[一二两三四五六七八九十]+)\s*(件|张|套|个|本|盒|顶|册|包)/.test(chunk)
+}
+
+// 补项十二：偏好短语特征词（不含数量，只表达成员/款式偏好）
+const PREFERENCE_PHRASE_RE = /要|请|希望|偏好|给|来|最好|尽量|优先/
+
 // 中文/别名 → 英文代码反向映射（补项七：成员名归一，一处做全链路）
 // 导出供手动成员输入框同样归一（D33 补项八：手填「楷灿」也要归一成 HAECHAN）
 export const CN_TO_EN: Record<string, string> = Object.fromEntries(
@@ -393,10 +404,19 @@ export function parseTextFrontend(text: string, products: EventProduct[]): Front
     const tail = found[0].tail
     const productId = tailToId.get(tail)
     if (!productId) continue
+    // 补项十二：偏好短语（「PHOTO 要楷灿的」）→ 绑定到同 productId 已有行的成员，不新增独立行。
+    // 判定条件：chunk 命中商品 + chunk 内有成员 + 无明确数量 + 含偏好特征词。
+    const chunkMember = memberOfChunk(chunk)
+    if (chunkMember && !hasExplicitQuantity(chunk) && PREFERENCE_PHRASE_RE.test(chunk)) {
+      const existing = lines.find((l) => l.productId === productId)
+      if (existing && !existing.member) {
+        existing.member = chunkMember
+      }
+      continue
+    }
     const qty = detectQuantity(chunk)
     // 补项十一：不再按 productId 合并（「楷灿 PHOTO×1 + PHOTO×1」保留两行）
-    const member = memberOfChunk(chunk)
-    lines.push({ productId, quantity: qty, member })
+    lines.push({ productId, quantity: qty, member: chunkMember })
   }
 
   const note = lines.length > 0
