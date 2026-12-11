@@ -6,6 +6,26 @@
   [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts) 的 `SEED_VERSION`（当前 `20261212`）。
   否则旧 profile 不会覆盖种子数据，新配置不生效。
 
+## 当前状态（2026-12-12 收尾·D33 补项十三）
+
+- **简报**：`Trae修复简报-D33补项十三-2026-12-12.md`。
+- **分支**：`debug-create-page`（已 push `c9409b8`，等柔部署/Muse 验收）。
+- **提交1**：`4a3d917` — `fix(D33): supplement13 frontend - rowPoolConsume, draft restore, failed-zero, manual-add guard`
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：`rowPoolConsume` 全行单一池游标（指定成员行先扣、任意行按行序共享剩余池）；`failed=true` 时 req 返回 []、picked 空、高亮全清（xyzxyz 不回退示例三卡）
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：按 eventId 草稿持久化（localStorage `pindaola_calc_draft_<eventId>`，lines+nlText 保存与恢复）；手动添加区条件从 `platforms.length > 0` 改为 `products.length > 0`（aespa 无平台报价时也能手动建清单）
+  - [PriceAssistantFab.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PriceAssistantFab.tsx)：PurchaseCalculatorPanel 加 `key={eventId}`，切活动时重新挂载恢复对应草稿
+- **提交2**：`c9409b8` — `fix(D33): supplement13 backend - model preference binding + multi-member enumeration expansion`
+  - [nlu_api.py](file:///d:/Desktop/课程/项目：ai拼车助手/project/pindao_collector_v2/backend/nlu_api.py)：
+    - 删除 `text_member` 全局覆盖（修复「PHOTO 3个+INV 1个+PHOTO 要楷灿的」INV 行被绑 HAECHAN）
+    - `_PREFERENCE_MEMBER_RE` + `_apply_preference_bindings`：「<商品>要<成员>」绑到已有行 member，不新增行
+    - `_ENUM_MEMBERS_RE` + `_expand_member_enumeration`：「<M1>，<M2>和<M3>的<商品>」按成员逐个展开 N 行
+    - `_find_product_key` 双向包含匹配（「蛋糕娃」命中「蛋糕娃娃」别名）
+- **后端单元测试**（python）：
+  - 偏好绑定：PHOTO×3 HAECHAN、INV×1 不限 ✓
+  - 枚举展开：JAEMIN×1、HAECHAN×1、JENO×1（蛋糕娃娃三行三成员）✓
+- **测试**：`npm run build` 通过；`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）。
+- **待 Muse 线上复测**：偏好句 PHOTO 行 HAECHAN + 车②整单 ¥301；蛋糕娃句三行三成员；三行场景全车封顶 3/7；切活动/刷新草稿恢复；xyzxyz 归零无示例；aespa 可手动建清单；所有补项 1-12 不回退。
+
 ## 当前状态（2026-12-12 收尾·D33 收口轮）
 
 - **简报**：`D33收口包-2026-12-12.md`。一轮做完两个简报，分开 commit。

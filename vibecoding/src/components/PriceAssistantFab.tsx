@@ -130,7 +130,7 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines,
                   <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
                   <div className="space-y-4 p-3">
                     <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；草稿按活动自动保存。</p>
-                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} onCalculationsChange={handleCalculationsChange} onFailed={setCalcFailed} />
+                    <PurchaseCalculatorPanel key={eventId} eventId={eventId} products={products} onLinesChange={onLinesChange} onCalculationsChange={handleCalculationsChange} onFailed={setCalcFailed} />
                   </div>
                 </details>
               </>
