@@ -15,6 +15,8 @@ import type { PlatformOffer, PlatformOfferProduct } from './platformOffersApi'
 
 /** 用户输入的一行购买清单 */
 export interface CalculatorLine {
+  /** 行唯一 id（补项十：双行独立键，同商品可加第二行） */
+  rowId: string
   productId: string
   quantity: number
   member?: string
