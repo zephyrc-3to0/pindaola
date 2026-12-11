@@ -1,5 +1,25 @@
 # 拼到啦 · 项目状态（所有 AI 工具开工前必读，收尾必更新）
 
+## 当前状态（2026-12-11 收尾·D33 补项七）
+
+- **简报**：`Trae修复简报-D33补项七-2026-12-11.md`。
+- **分支**：`debug-create-page`（已 push `1648b52`，等柔部署/Muse 验收）。
+- **提交**：`1648b52` — `fix(D33): supplement7 - ownerSelfQty positions, member normalization, failure cleanup, graded highlight`
+  - [simulatedCars.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/simulatedCars.ts)：SimOpenSlot 加 `ownerSelfQty?: number` 字段
+  - [seedCarpools.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/seedCarpools.ts)：positions 总量 = open + ownerSelfQty；前 ownerSelfQty 个占给车主
+  - [frontendNluParser.ts](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/lib/frontendNluParser.ts)：加 CN_TO_EN 反向映射（楷灿→HAECHAN 等），detectMember 返回英文代码
+  - [RecommendList.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/RecommendList.tsx)：coveredQty 用 replay.cells 计算实际可买量；failed prop 显示核对入口；分级高亮（≤3车、持续保持、各自切换）
+  - [PurchaseCalculatorPanel.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PurchaseCalculatorPanel.tsx)：加 onFailed 回调
+  - [PriceAssistantFab.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/components/PriceAssistantFab.tsx)：本地失败态 calcLines 有数据时自动清除
+  - [EventSquarePage.tsx](file:///d:/Desktop/课程/项目：ai拼车助手/project/vibecoding/src/pages/EventSquarePage.tsx)：highlightedCarIds Set（≤3车同时高亮）
+- **测试**：`npm run test:all` 全绿（81/81 + 13/13 NLU + 13/13 sim）；`npm run build` 通过。
+- **浏览器走查**（dev @5188）：
+  - 车⑤：12/20 份（自购 4 件计入 positions，不再是 12/16）
+  - 失败态：输入 xyzxyz → 推荐区显示「上次解析未识别到商品，请核对输入或手动添加清单」
+  - 示例加载后自动清除失败态
+- **待验收**（Muse 复测）：车⑤ positions 含自购位 / 成员名归一不丢行 / 空成员部分匹配卡 / 失败清旧推荐 / 多车分级高亮。
+- **遗留**：`fix-import.patch` 残留临时文件未提交。
+
 ## 当前状态（2026-12-11 收尾·D33 补项六）
 
 - **简报**：`Trae修复简报-D33补项六-2026-12-10.md`。
