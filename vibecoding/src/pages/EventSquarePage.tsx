@@ -32,8 +32,10 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
   const [selectedProduct, setSelectedProduct] = useState<EventProduct | null>(null)
   // 计算器当前购买清单（提升到父级，驱动模拟车推荐）
   const [calcLines, setCalcLines] = useState<CalculatorLine[]>([])
-  // 补项六：定位高亮车卡 id（滚动到后描边+推荐标，3 秒后移除）
-  const [highlightedCarId, setHighlightedCarId] = useState<string | null>(null)
+  // 补项七：多车分级高亮车卡 id 集合（≤3 车同时高亮、持续保持、各自按键切换）
+  const [highlightedCarIds, setHighlightedCarIds] = useState<Set<string>>(new Set())
+  // 补项七：解析失败态（控制推荐区显示核对入口）
+  const [calcFailed, setCalcFailed] = useState(false)
 
   const products = productsOf(data, eventId)
   const categoryOptions = productCategoriesOf(data, eventId)
@@ -252,7 +254,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
                   <Card
                     key={carpool.id}
                     id={carpool.id}
-                    className={highlightedCarId === carpool.id
+                    className={highlightedCarIds.has(carpool.id)
                       ? 'p-5 sm:p-6 border-2 border-sageDeep shadow-md'
                       : 'p-5 sm:p-6'}
                   >
@@ -269,7 +271,7 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
                           className="mt-3 block max-w-full text-left font-serif text-lg font-semibold leading-7 tracking-tight text-bark transition-colors duration-300 hover:text-barkDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60"
                           onClick={() => navigate(`/detail/${carpool.id}`)}
                         >
-                          {highlightedCarId === carpool.id && (
+                          {highlightedCarIds.has(carpool.id) && (
                             <span className="mr-1.5 rounded-full bg-sageDeep px-1.5 py-0.5 text-[9px] font-bold text-white align-middle">推荐</span>
                           )}
                           {carpool.title}
@@ -326,16 +328,28 @@ export function EventSquarePage({ groupId, eventId, backQuery = '' }: { groupId:
       <PriceAssistantFab
         eventId={eventId}
         products={products}
-        onLinesChange={setCalcLines}
+        onLinesChange={(lines) => { setCalcLines(lines); if (lines.length > 0) setCalcFailed(false) }}
         calcLines={calcLines}
+        failed={calcFailed}
+        highlightedCarIds={highlightedCarIds}
+        onToggleHighlight={(carId) => {
+          // 补项七：切换高亮（最多 3 辆，持续保持，不自动移除）
+          const targetId = `seed-${carId}`
+          setHighlightedCarIds((prev) => {
+            const next = new Set(prev)
+            if (next.has(targetId)) next.delete(targetId)
+            else {
+              if (next.size >= 3) next.delete([...next][0]) // 超过 3 辆时移除最早的
+              next.add(targetId)
+            }
+            return next
+          })
+        }}
         onLocate={(carId) => {
           // 推荐卡传入的是原始模拟车 id（如 car-1），锚点为种子车实体 id（seed-car-1）
           const targetId = `seed-${carId}`
           const el = document.getElementById(targetId)
           el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          // 补项六：滚动后给目标车卡加描边+推荐标（3 秒后自动移除）
-          setHighlightedCarId(targetId)
-          window.setTimeout(() => setHighlightedCarId(null), 3000)
         }}
       />
     </>

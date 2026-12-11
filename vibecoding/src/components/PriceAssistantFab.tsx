@@ -22,21 +22,34 @@ interface Props {
   calcLines: CalculatorLine[]
   /** 计算器逐平台结果（驱动推荐卡「自开金额复用」） */
   onCalculationsChange?: (calcs: PlatformCalculation[]) => void
+  /** 解析失败态 */
+  failed?: boolean
+  /** 当前高亮的车卡 id 集合（多车分级） */
+  highlightedCarIds?: Set<string>
+  /** 切换某辆车的高亮 */
+  onToggleHighlight?: (carId: string) => void
   /** 定位到主区车卡（carId） */
   onLocate?: (carId: string) => void
 }
 
-export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines, onCalculationsChange, onLocate }: Props) {
+export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines, onCalculationsChange, failed = false, highlightedCarIds = new Set(), onToggleHighlight, onLocate }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [tool, setTool] = useState<Tool | null>(null)
 
   // 计算器逐平台结果（推荐卡「自开金额复用」同口径）
   const [calculations, setCalculations] = useState<PlatformCalculation[]>([])
+  // 补项七：解析失败态
+  const [calcFailed, setCalcFailed] = useState(false)
 
   const handleCalculationsChange = (calcs: PlatformCalculation[]) => {
     setCalculations(calcs)
     onCalculationsChange?.(calcs)
   }
+
+  // 补项七：解析失败态——lines 有数据时自动清除失败
+  useEffect(() => {
+    if (calcLines.length > 0) setCalcFailed(false)
+  }, [calcLines])
 
   // 按活动记忆上次打开的工具（收起重开恢复）
   useEffect(() => {
@@ -110,12 +123,12 @@ export function PriceAssistantFab({ eventId, products, onLinesChange, calcLines,
           <div className="space-y-4 p-4">
             {tool === 'calc' && (
               <>
-                <RecommendList eventId={eventId} calcLines={calcLines} products={products} onLocate={onLocate} calculations={calculations} />
+                <RecommendList eventId={eventId} calcLines={calcLines} products={products} onLocate={onLocate} calculations={calculations} failed={failed || calcFailed} highlightedCarIds={highlightedCarIds} onToggleHighlight={onToggleHighlight} />
                 <details className="rounded-lg border border-linen bg-white">
                   <summary className="cursor-pointer px-3 py-2 text-[11px] font-bold text-muted">需求输入与清单核对</summary>
                   <div className="space-y-4 p-3">
                     <p className="text-[11px] text-muted">输入需求（如「PHOTO SET 3个，INVITATION 1个」）或手动添加商品；草稿按活动自动保存。</p>
-                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} onCalculationsChange={handleCalculationsChange} />
+                    <PurchaseCalculatorPanel eventId={eventId} products={products} onLinesChange={onLinesChange} onCalculationsChange={handleCalculationsChange} onFailed={setCalcFailed} />
                   </div>
                 </details>
               </>

@@ -12,7 +12,7 @@
 export interface SimOpenSlot {
   productTail: string
   unitPrice: number | null
-  slots: Array<{ member: string; open: number }>
+  slots: Array<{ member: string; open: number; ownerSelfQty?: number }>
 }
 
 export interface SimCarEvent {

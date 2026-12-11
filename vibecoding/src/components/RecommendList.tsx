@@ -28,11 +28,17 @@ interface Props {
   products: EventProduct[]
   /** 计算器逐平台结果（自开金额同口径复用） */
   calculations?: PlatformCalculation[]
+  /** 解析失败态：true 时不显示示例/旧推荐，只显示核对入口 */
+  failed?: boolean
+  /** 当前高亮的车卡 id 集合（多车分级） */
+  highlightedCarIds?: Set<string>
+  /** 切换某辆车的高亮 */
+  onToggleHighlight?: (carId: string) => void
   /** 主区车卡滚动定位回调（传入原始 carId） */
   onLocate?: (carId: string) => void
 }
 
-export function RecommendList({ eventId, calcLines, products, calculations = [], onLocate }: Props) {
+export function RecommendList({ eventId, calcLines, products, calculations = [], failed = false, highlightedCarIds = new Set(), onToggleHighlight, onLocate }: Props) {
   const [cars, setCars] = useState<SimCar[] | null>(null)
 
   useEffect(() => {
@@ -61,11 +67,15 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
 
   function coveredQty(r: Recommendation): number {
     if (r.coversAll) return reqTotalQty
-    const missingQty = r.missing.reduce((s, m) => {
-      const line = req.find((x) => x.productTail === m.productTail)
-      return s + (line?.quantity ?? 0)
-    }, 0)
-    return reqTotalQty - missingQty
+    // 补项七修复：按每行实际可买量累加（用该推荐车的 replay 结果）
+    let covered = 0
+    for (const line of req) {
+      const cells = r.replay.cells.filter((c) => c.productTail === line.productTail)
+      const targetCells = line.member ? cells.filter((c) => c.member === line.member) : cells
+      const free = targetCells.reduce((s, c) => s + c.freeSlots, 0)
+      covered += Math.min(free, line.quantity)
+    }
+    return covered
   }
 
   // 自开金额复用计算器同口径：取可计算平台中预计合计最低者（与 PurchaseCalculatorPanel 同口径）
@@ -101,6 +111,18 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
     picked.push(p)
   }
 
+  // 补项七修复：解析失败态——不显示示例/旧推荐，只显示核对入口
+  if (failed) {
+    return (
+      <div className="space-y-2">
+        <h3 className="text-sm font-black text-bark">结论</h3>
+        <p className="rounded-lg bg-cream p-3 text-[11px] text-muted">
+          上次解析未识别到商品，请核对输入或手动添加清单
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -133,22 +155,35 @@ export function RecommendList({ eventId, calcLines, products, calculations = [],
               return `缺 ${nameOf(m.productTail)}${line?.member ? ` · ${memberCn(line.member)}` : ''} ×${line?.quantity ?? ''}`
             }).join('、')
           : ''
-        const isTop = idx === 0 && r.costComplete && r.knownTotal !== null
+        // 补项七修复：分级高亮——首选最深、第二中、第三最浅
+        const isHighlighted = highlightedCarIds.has(`seed-${r.car.id}`)
+        const highlightClass = isHighlighted
+          ? idx === 0
+            ? 'rounded-xl border-2 border-sageDeep bg-white p-3 shadow-md'
+            : idx === 1
+              ? 'rounded-xl border-2 border-sage/60 bg-white p-3 shadow-sm'
+              : 'rounded-xl border border-sage/30 bg-white p-3'
+          : 'rounded-xl border border-linen bg-white p-3'
+        const badgeClass = idx === 0 ? 'bg-sageDeep text-white' : idx === 1 ? 'bg-sage/60 text-white' : 'bg-sage/30 text-bark'
         return (
-          <div key={r.car.id} className={isTop
-            ? 'rounded-xl border-2 border-sageDeep bg-white p-3 shadow-sm'
-            : 'rounded-xl border border-linen bg-white p-3'}>
+          <div key={r.car.id} className={highlightClass}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-ink">
-                {isTop && <span className="mr-1.5 rounded-full bg-sageDeep px-1.5 py-0.5 text-[9px] font-bold text-white">推荐</span>}
+                {isHighlighted && <span className={`mr-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${badgeClass}`}>推荐</span>}
                 {r.car.platform}
                 <span className="ml-2 text-sm font-semibold text-sageDeep">
                   {r.costComplete && r.knownTotal !== null ? `约 ¥${r.knownTotal}` : '总价待确认'}
                 </span>
               </p>
               {onLocate && (
-                <button onClick={() => onLocate(r.car.id)} className="text-[10px] font-bold text-sageDeep underline">
-                  定位到这辆车
+                <button
+                  onClick={() => {
+                    onLocate(r.car.id)
+                    onToggleHighlight?.(r.car.id)
+                  }}
+                  className={`text-[10px] font-bold underline ${isHighlighted ? 'text-sageDeep' : 'text-sage'}`}
+                >
+                  {isHighlighted ? '取消定位' : '定位到这辆车'}
                 </button>
               )}
             </div>
